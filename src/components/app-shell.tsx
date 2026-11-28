@@ -48,8 +48,6 @@ interface NavItem {
   externo?: boolean;
 }
 
-/** Plataforma de cursos da igreja (Casa Atos), hospedada à parte. */
-const URL_CURSOS = "https://casaatos.vercel.app";
 
 const navGroups: { label: string; items: (NavItem & { color: string })[] }[] = [
   {
@@ -59,7 +57,7 @@ const navGroups: { label: string; items: (NavItem & { color: string })[] }[] = [
       { to: "/avisos", label: "Avisos", icon: Megaphone, color: "bg-amber-500/15 text-amber-400 border-amber-500/30" },
       { to: "/noticias", label: "Notícias", icon: Newspaper, color: "bg-emerald-500/15 text-emerald-400 border-emerald-500/30" },
       { to: "/agenda", label: "Agenda", icon: CalendarDays, color: "bg-purple-500/15 text-purple-400 border-purple-500/30" },
-      { to: URL_CURSOS, label: "Cursos", icon: GraduationCap, color: "bg-yellow-500/15 text-yellow-400 border-yellow-500/30", externo: true },
+      { to: "/cursos", label: "Cursos", icon: GraduationCap, color: "bg-yellow-500/15 text-yellow-400 border-yellow-500/30" },
     ],
   },
   {
@@ -134,10 +132,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                     <a
                       key={item.to}
                       href={item.to}
-                      target="_blank"
-                      rel="noopener noreferrer"
+                      // Outro app no mesmo endereço: carrega a página inteira (não é rota daqui).
+                      {...(item.to.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
                       onClick={() => setMobileMenuOpen(false)}
-                      aria-label={`${item.label} (abre em nova aba)`}
+                      aria-label={item.to.startsWith("http") ? `${item.label} (abre em nova aba)` : item.label}
                       className={`relative flex flex-col items-center justify-center gap-2 p-3 rounded-xl transition-all duration-300 group border text-center shadow-sm hover:shadow-md hover:-translate-y-1 text-sidebar-foreground/60 hover:text-sidebar-foreground border-transparent bg-sidebar-accent/10 active:scale-95 ${item.color.split(" ").map(c => `hover:${c}`).join(" ")}`}
                     >
                       <ExternalLink className="absolute right-2 top-2 h-3 w-3 opacity-50" aria-hidden="true" />
