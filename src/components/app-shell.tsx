@@ -25,6 +25,8 @@ import {
   HeartHandshake,
   Presentation,
   Smartphone,
+  GraduationCap,
+  ExternalLink,
 } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { useAuth, type AppRole } from "@/lib/auth-context";
@@ -42,7 +44,12 @@ interface NavItem {
   label: string;
   icon: any;
   requiredRoles?: AppRole[];
+  /** Link para outro site (abre em nova aba), em vez de uma rota daqui. */
+  externo?: boolean;
 }
+
+/** Plataforma de cursos da igreja (Casa Atos), hospedada à parte. */
+const URL_CURSOS = "https://casaatos.vercel.app";
 
 const navGroups: { label: string; items: (NavItem & { color: string })[] }[] = [
   {
@@ -52,6 +59,7 @@ const navGroups: { label: string; items: (NavItem & { color: string })[] }[] = [
       { to: "/avisos", label: "Avisos", icon: Megaphone, color: "bg-amber-500/15 text-amber-400 border-amber-500/30" },
       { to: "/noticias", label: "Notícias", icon: Newspaper, color: "bg-emerald-500/15 text-emerald-400 border-emerald-500/30" },
       { to: "/agenda", label: "Agenda", icon: CalendarDays, color: "bg-purple-500/15 text-purple-400 border-purple-500/30" },
+      { to: URL_CURSOS, label: "Cursos", icon: GraduationCap, color: "bg-yellow-500/15 text-yellow-400 border-yellow-500/30", externo: true },
     ],
   },
   {
@@ -119,8 +127,29 @@ export function AppShell({ children }: { children: ReactNode }) {
             </h3>
             <div className="grid grid-cols-2 gap-2">
               {group.items.map((item) => {
-                const active = pathname === item.to || pathname.startsWith(item.to + "/");
+                const active = !item.externo && (pathname === item.to || pathname.startsWith(item.to + "/"));
                 const Icon = item.icon;
+                if (item.externo) {
+                  return (
+                    <a
+                      key={item.to}
+                      href={item.to}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => setMobileMenuOpen(false)}
+                      aria-label={`${item.label} (abre em nova aba)`}
+                      className={`relative flex flex-col items-center justify-center gap-2 p-3 rounded-xl transition-all duration-300 group border text-center shadow-sm hover:shadow-md hover:-translate-y-1 text-sidebar-foreground/60 hover:text-sidebar-foreground border-transparent bg-sidebar-accent/10 active:scale-95 ${item.color.split(" ").map(c => `hover:${c}`).join(" ")}`}
+                    >
+                      <ExternalLink className="absolute right-2 top-2 h-3 w-3 opacity-50" aria-hidden="true" />
+                      <div className="p-2 rounded-lg transition-all duration-300 bg-sidebar-foreground/5 group-hover:bg-current/20 group-hover:scale-110">
+                        <Icon className="h-4 w-4 opacity-70 group-hover:text-current group-hover:opacity-100" />
+                      </div>
+                      <span className="text-[10px] leading-tight font-bold break-words px-1 uppercase tracking-tight">
+                        {item.label}
+                      </span>
+                    </a>
+                  );
+                }
                 return (
                   <Link
                     key={item.to}
