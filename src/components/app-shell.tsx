@@ -48,8 +48,8 @@ interface NavItem {
   externo?: boolean;
 }
 
-/** Plataforma de cursos da igreja (Casa Atos), hospedada à parte. */
-const URL_CURSOS = "https://casaatos.vercel.app";
+/** Laboratório de Cursos (cópia do Casa Atos), servido em /cursos/ deste mesmo site. */
+const URL_CURSOS = "/cursos/";
 
 const navGroups: { label: string; items: (NavItem & { color: string })[] }[] = [
   {
@@ -134,10 +134,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                     <a
                       key={item.to}
                       href={item.to}
-                      target="_blank"
-                      rel="noopener noreferrer"
+                      // Outro app no mesmo endereço: carrega a página inteira (não é rota daqui).
+                      {...(item.to.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
                       onClick={() => setMobileMenuOpen(false)}
-                      aria-label={`${item.label} (abre em nova aba)`}
+                      aria-label={item.to.startsWith("http") ? `${item.label} (abre em nova aba)` : item.label}
                       className={`relative flex flex-col items-center justify-center gap-2 p-3 rounded-xl transition-all duration-300 group border text-center shadow-sm hover:shadow-md hover:-translate-y-1 text-sidebar-foreground/60 hover:text-sidebar-foreground border-transparent bg-sidebar-accent/10 active:scale-95 ${item.color.split(" ").map(c => `hover:${c}`).join(" ")}`}
                     >
                       <ExternalLink className="absolute right-2 top-2 h-3 w-3 opacity-50" aria-hidden="true" />

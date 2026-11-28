@@ -39,6 +39,7 @@ import { Route as AuthenticatedPregacoesRouteImport } from './routes/_authentica
 import { Route as AuthenticatedRedesRouteImport } from './routes/_authenticated/redes'
 import { Route as AuthenticatedVisitantesRouteImport } from './routes/_authenticated/visitantes'
 import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
+import { Route as CursosSplatRouteImport } from './routes/cursos.$'
 import { Route as KidsVisitanteRouteImport } from './routes/kids.visitante'
 import { Route as AuthenticatedKidsRetiradaCheckinIdRouteImport } from './routes/_authenticated/kids-retirada.$checkinId'
 import { Route as AuthenticatedKidsRelatoriosRouteImport } from './routes/_authenticated/kids.relatorios'
@@ -203,6 +204,11 @@ const AuthCallbackRoute = AuthCallbackRouteImport.update({
   path: '/callback',
   getParentRoute: () => AuthRoute,
 } as any)
+const CursosSplatRoute = CursosSplatRouteImport.update({
+  id: '/cursos/$',
+  path: '/cursos/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const KidsVisitanteRoute = KidsVisitanteRouteImport.update({
   id: '/kids/visitante',
   path: '/kids/visitante',
@@ -304,6 +310,7 @@ export interface FileRoutesByFullPath {
   '/redes': typeof AuthenticatedRedesRoute
   '/visitantes': typeof AuthenticatedVisitantesRoute
   '/auth/callback': typeof AuthCallbackRoute
+  '/cursos/$': typeof CursosSplatRoute
   '/kids/visitante': typeof KidsVisitanteRoute
   '/kids-retirada/$checkinId': typeof AuthenticatedKidsRetiradaCheckinIdRoute
   '/kids/relatorios': typeof AuthenticatedKidsRelatoriosRoute
@@ -348,6 +355,7 @@ export interface FileRoutesByTo {
   '/redes': typeof AuthenticatedRedesRoute
   '/visitantes': typeof AuthenticatedVisitantesRoute
   '/auth/callback': typeof AuthCallbackRoute
+  '/cursos/$': typeof CursosSplatRoute
   '/kids/visitante': typeof KidsVisitanteRoute
   '/kids-retirada/$checkinId': typeof AuthenticatedKidsRetiradaCheckinIdRoute
   '/kids/relatorios': typeof AuthenticatedKidsRelatoriosRoute
@@ -394,6 +402,7 @@ export interface FileRoutesById {
   '/_authenticated/redes': typeof AuthenticatedRedesRoute
   '/_authenticated/visitantes': typeof AuthenticatedVisitantesRoute
   '/auth/callback': typeof AuthCallbackRoute
+  '/cursos/$': typeof CursosSplatRoute
   '/kids/visitante': typeof KidsVisitanteRoute
   '/_authenticated/kids-retirada/$checkinId': typeof AuthenticatedKidsRetiradaCheckinIdRoute
   '/_authenticated/kids/relatorios': typeof AuthenticatedKidsRelatoriosRoute
@@ -440,6 +449,7 @@ export interface FileRouteTypes {
     | '/redes'
     | '/visitantes'
     | '/auth/callback'
+    | '/cursos/$'
     | '/kids/visitante'
     | '/kids-retirada/$checkinId'
     | '/kids/relatorios'
@@ -484,6 +494,7 @@ export interface FileRouteTypes {
     | '/redes'
     | '/visitantes'
     | '/auth/callback'
+    | '/cursos/$'
     | '/kids/visitante'
     | '/kids-retirada/$checkinId'
     | '/kids/relatorios'
@@ -529,6 +540,7 @@ export interface FileRouteTypes {
     | '/_authenticated/redes'
     | '/_authenticated/visitantes'
     | '/auth/callback'
+    | '/cursos/$'
     | '/kids/visitante'
     | '/_authenticated/kids-retirada/$checkinId'
     | '/_authenticated/kids/relatorios'
@@ -551,6 +563,7 @@ export interface RootRouteChildren {
   BoasVindasRoute: typeof BoasVindasRoute
   ConfigVercelRoute: typeof ConfigVercelRoute
   InstalarRoute: typeof InstalarRoute
+  CursosSplatRoute: typeof CursosSplatRoute
   KidsVisitanteRoute: typeof KidsVisitanteRoute
   ApiPublicImportCifraRoute: typeof ApiPublicImportCifraRoute
   ApiPublicKidsVisitorRoute: typeof ApiPublicKidsVisitorRoute
@@ -774,6 +787,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthCallbackRouteImport
       parentRoute: typeof AuthRoute
     }
+    '/cursos/$': {
+      id: '/cursos/$'
+      path: '/cursos/$'
+      fullPath: '/cursos/$'
+      preLoaderRoute: typeof CursosSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/kids/visitante': {
       id: '/kids/visitante'
       path: '/kids/visitante'
@@ -958,6 +978,7 @@ const rootRouteChildren: RootRouteChildren = {
   BoasVindasRoute: BoasVindasRoute,
   ConfigVercelRoute: ConfigVercelRoute,
   InstalarRoute: InstalarRoute,
+  CursosSplatRoute: CursosSplatRoute,
   KidsVisitanteRoute: KidsVisitanteRoute,
   ApiPublicImportCifraRoute: ApiPublicImportCifraRoute,
   ApiPublicKidsVisitorRoute: ApiPublicKidsVisitorRoute,
