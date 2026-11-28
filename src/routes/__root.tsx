@@ -15,6 +15,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { AuthProvider } from "../lib/auth-context";
 import { Toaster } from "@/components/ui/sonner";
 import { GlobalErrorBoundary } from "@/components/error-boundary";
+import { AtualizarVersao } from "@/components/atualizar-versao";
 
 const PushRegistration = lazy(() => import("@/components/auth/push-registration"));
 
@@ -197,6 +198,7 @@ function RootComponent() {
             </Suspense>
           </div>
           <Toaster richColors position="top-right" closeButton />
+          <AtualizarVersao />
         </AuthProvider>
       </GlobalErrorBoundary>
     </QueryClientProvider>

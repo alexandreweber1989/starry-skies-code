@@ -40,3 +40,6 @@ dist-ssr
 
 # Saída da migração do Supabase (dados pessoais e hashes de senha — nunca comitar)
 migracao-saida/
+
+# Gerado no build (vite.config.ts)
+public/versao.json
