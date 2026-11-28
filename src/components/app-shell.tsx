@@ -48,8 +48,6 @@ interface NavItem {
   externo?: boolean;
 }
 
-/** Laboratório de Cursos (cópia do Casa Atos), servido em /cursos/ deste mesmo site. */
-const URL_CURSOS = "/cursos/";
 
 const navGroups: { label: string; items: (NavItem & { color: string })[] }[] = [
   {
@@ -59,7 +57,7 @@ const navGroups: { label: string; items: (NavItem & { color: string })[] }[] = [
       { to: "/avisos", label: "Avisos", icon: Megaphone, color: "bg-amber-500/15 text-amber-400 border-amber-500/30" },
       { to: "/noticias", label: "Notícias", icon: Newspaper, color: "bg-emerald-500/15 text-emerald-400 border-emerald-500/30" },
       { to: "/agenda", label: "Agenda", icon: CalendarDays, color: "bg-purple-500/15 text-purple-400 border-purple-500/30" },
-      { to: URL_CURSOS, label: "Cursos", icon: GraduationCap, color: "bg-yellow-500/15 text-yellow-400 border-yellow-500/30", externo: true },
+      { to: "/cursos", label: "Cursos", icon: GraduationCap, color: "bg-yellow-500/15 text-yellow-400 border-yellow-500/30" },
     ],
   },
   {

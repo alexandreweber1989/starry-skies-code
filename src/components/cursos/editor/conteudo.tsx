@@ -1,0 +1,245 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { ArrowDown, ArrowUp, Eye, EyeOff, Pencil, Plus, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { ICONE_TIPO } from "@/components/cursos/ui";
+import { cursosDb, mensagemErro, type Aula, type Modulo } from "@/lib/cursos/db";
+import type { CursoCompleto } from "@/lib/cursos/queries";
+import { AulaDialog } from "./aula-dialog";
+
+type Confirmacao = { titulo: string; texto: string; acao: () => Promise<void> } | null;
+
+export function EditorConteudo({ dados }: { dados: CursoCompleto }) {
+  const qc = useQueryClient();
+  const { curso, modulos, aulas } = dados;
+  const [moduloEdit, setModuloEdit] = useState<{ modulo: Modulo | null; titulo: string } | null>(null);
+  const [aulaEdit, setAulaEdit] = useState<{ moduloId: string; aula: Aula | null } | null>(null);
+  const [confirmar, setConfirmar] = useState<Confirmacao>(null);
+  const atualizar = () => qc.invalidateQueries({ queryKey: ["cursos"] });
+
+  async function mover<T extends { id: string }>(tabela: "modulos" | "aulas", lista: T[], i: number, dir: -1 | 1) {
+    const j = i + dir;
+    if (j < 0 || j >= lista.length) return;
+    const nova = [...lista];
+    [nova[i], nova[j]] = [nova[j], nova[i]];
+    const r = await Promise.all(nova.map((x, k) => cursosDb().from(tabela).update({ ordem: k + 1 }).eq("id", x.id)));
+    const erro = r.find((x: { error: unknown }) => x.error);
+    if (erro) toast.error(mensagemErro(erro.error));
+    atualizar();
+  }
+
+  async function salvarModulo() {
+    if (!moduloEdit || moduloEdit.titulo.trim().length < 2) return;
+    const r = moduloEdit.modulo
+      ? await cursosDb().from("modulos").update({ titulo: moduloEdit.titulo.trim() }).eq("id", moduloEdit.modulo.id)
+      : await cursosDb()
+          .from("modulos")
+          .insert({ curso_id: curso.id, titulo: moduloEdit.titulo.trim(), ordem: modulos.length + 1 });
+    if (r.error) return toast.error(mensagemErro(r.error));
+    setModuloEdit(null);
+    atualizar();
+  }
+
+  async function alternarPublicada(a: Aula) {
+    const { error } = await cursosDb().from("aulas").update({ publicada: !a.publicada }).eq("id", a.id);
+    if (error) return toast.error(mensagemErro(error));
+    atualizar();
+  }
+
+  return (
+    <div className="space-y-4">
+      {modulos.length === 0 && <p className="text-sm text-muted-foreground">Crie o primeiro módulo para começar a adicionar aulas.</p>}
+      <ol className="space-y-4">
+        {modulos.map((m, mi) => {
+          const doModulo = aulas.filter((a) => a.modulo_id === m.id);
+          return (
+            <li key={m.id} className="overflow-hidden rounded-2xl border border-border">
+              <div className="flex items-center gap-1 bg-muted/50 py-2 pl-4 pr-1">
+                <div className="min-w-0 flex-1">
+                  <div className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">Módulo {mi + 1}</div>
+                  <div className="truncate font-semibold">{m.titulo}</div>
+                </div>
+                <Button variant="ghost" size="icon" className="h-10 w-10" aria-label="Subir módulo" disabled={mi === 0} onClick={() => mover("modulos", modulos, mi, -1)}>
+                  <ArrowUp className="h-4 w-4" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-10 w-10"
+                  aria-label="Descer módulo"
+                  disabled={mi === modulos.length - 1}
+                  onClick={() => mover("modulos", modulos, mi, 1)}
+                >
+                  <ArrowDown className="h-4 w-4" />
+                </Button>
+                <Button variant="ghost" size="icon" className="h-10 w-10" aria-label="Renomear módulo" onClick={() => setModuloEdit({ modulo: m, titulo: m.titulo })}>
+                  <Pencil className="h-4 w-4" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-10 w-10"
+                  aria-label="Excluir módulo"
+                  onClick={() =>
+                    setConfirmar({
+                      titulo: `Excluir “${m.titulo}”?`,
+                      texto: doModulo.length
+                        ? `As ${doModulo.length} aulas deste módulo e o progresso dos alunos nelas também serão apagados.`
+                        : "O módulo está vazio.",
+                      acao: async () => {
+                        const { error } = await cursosDb().from("modulos").delete().eq("id", m.id);
+                        if (error) throw error;
+                      },
+                    })
+                  }
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </div>
+              <ul className="divide-y divide-border">
+                {doModulo.map((a, ai) => {
+                  const Icone = ICONE_TIPO[a.tipo];
+                  return (
+                    <li key={a.id} className="flex items-center gap-1 py-1.5 pl-4 pr-1">
+                      <Icone className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+                      <button type="button" className="min-h-[44px] min-w-0 flex-1 px-2 text-left text-sm hover:underline" onClick={() => setAulaEdit({ moduloId: m.id, aula: a })}>
+                        <span className="line-clamp-2">{a.titulo}</span>
+                      </button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className={a.publicada ? "h-9 rounded-full text-emerald-700" : "h-9 rounded-full text-muted-foreground"}
+                        onClick={() => alternarPublicada(a)}
+                        aria-label={a.publicada ? "Despublicar aula" : "Publicar aula"}
+                      >
+                        {a.publicada ? <Eye className="h-4 w-4" aria-hidden /> : <EyeOff className="h-4 w-4" aria-hidden />}
+                        <span className="hidden sm:inline">{a.publicada ? "Publicada" : "Rascunho"}</span>
+                      </Button>
+                      <Button variant="ghost" size="icon" className="h-10 w-10" aria-label="Subir aula" disabled={ai === 0} onClick={() => mover("aulas", doModulo, ai, -1)}>
+                        <ArrowUp className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-10 w-10"
+                        aria-label="Descer aula"
+                        disabled={ai === doModulo.length - 1}
+                        onClick={() => mover("aulas", doModulo, ai, 1)}
+                      >
+                        <ArrowDown className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-10 w-10"
+                        aria-label="Excluir aula"
+                        onClick={() =>
+                          setConfirmar({
+                            titulo: `Excluir a aula “${a.titulo}”?`,
+                            texto: "Os materiais e o progresso dos alunos nesta aula também serão apagados.",
+                            acao: async () => {
+                              const { error } = await cursosDb().from("aulas").delete().eq("id", a.id);
+                              if (error) throw error;
+                            },
+                          })
+                        }
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </li>
+                  );
+                })}
+                <li>
+                  <button
+                    type="button"
+                    className="flex min-h-[48px] w-full items-center gap-2 px-4 text-sm font-medium text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+                    onClick={() => setAulaEdit({ moduloId: m.id, aula: null })}
+                  >
+                    <Plus className="h-4 w-4" aria-hidden /> Adicionar aula
+                  </button>
+                </li>
+              </ul>
+            </li>
+          );
+        })}
+      </ol>
+      <Button variant="outline" className="h-12 w-full rounded-full" onClick={() => setModuloEdit({ modulo: null, titulo: "" })}>
+        <Plus className="h-4 w-4" aria-hidden /> Novo módulo
+      </Button>
+
+      <Dialog open={!!moduloEdit} onOpenChange={(v) => !v && setModuloEdit(null)}>
+        <DialogContent className="rounded-3xl">
+          <DialogHeader>
+            <DialogTitle>{moduloEdit?.modulo ? "Renomear módulo" : "Novo módulo"}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-2">
+            <Label htmlFor="modulo-titulo">Nome do módulo</Label>
+            <Input
+              id="modulo-titulo"
+              className="h-12"
+              autoFocus
+              value={moduloEdit?.titulo ?? ""}
+              onChange={(e) => setModuloEdit((x) => (x ? { ...x, titulo: e.target.value } : x))}
+              onKeyDown={(e) => e.key === "Enter" && salvarModulo()}
+            />
+          </div>
+          <DialogFooter>
+            <Button className="h-12 w-full rounded-full" onClick={salvarModulo}>
+              Salvar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <AulaDialog
+        aberto={!!aulaEdit}
+        onFechar={() => setAulaEdit(null)}
+        cursoId={curso.id}
+        moduloId={aulaEdit?.moduloId ?? ""}
+        aula={aulaEdit?.aula ?? null}
+        proximaOrdem={aulas.filter((a) => a.modulo_id === aulaEdit?.moduloId).length + 1}
+      />
+
+      <AlertDialog open={!!confirmar} onOpenChange={(v) => !v && setConfirmar(null)}>
+        <AlertDialogContent className="rounded-3xl">
+          <AlertDialogHeader>
+            <AlertDialogTitle>{confirmar?.titulo}</AlertDialogTitle>
+            <AlertDialogDescription>{confirmar?.texto}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="h-11 rounded-full">Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              className="h-11 rounded-full bg-red-600 hover:bg-red-700"
+              onClick={async () => {
+                try {
+                  await confirmar?.acao();
+                  atualizar();
+                } catch (e) {
+                  toast.error(mensagemErro(e));
+                } finally {
+                  setConfirmar(null);
+                }
+              }}
+            >
+              Excluir
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}

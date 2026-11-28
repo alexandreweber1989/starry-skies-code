@@ -1,0 +1,240 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { ImagePlus, Loader2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
+import { Capa } from "@/components/cursos/ui";
+import { useAuth } from "@/lib/auth-context";
+import { cursosDb, mensagemErro, MODO_ROTULO, NIVEL_ROTULO, type Curso, type ModoInscricao, type NivelCurso } from "@/lib/cursos/db";
+import { useCategorias } from "@/lib/cursos/queries";
+
+const MODOS_DISPONIVEIS: ModoInscricao[] = ["livre", "lider"];
+const MODOS_EM_BREVE: ModoInscricao[] = ["aprovacao", "turma"];
+
+export function EditorDados({ curso }: { curso: Curso }) {
+  const qc = useQueryClient();
+  const { isAdmin } = useAuth();
+  const categorias = useCategorias();
+  const [f, setF] = useState(curso);
+  const [salvando, setSalvando] = useState(false);
+  const [enviandoCapa, setEnviandoCapa] = useState(false);
+  const arquivo = useRef<HTMLInputElement>(null);
+  useEffect(() => setF(curso), [curso]);
+
+  const set = <K extends keyof Curso>(k: K, v: Curso[K]) => setF((x) => ({ ...x, [k]: v }));
+  const alterado = JSON.stringify(f) !== JSON.stringify(curso);
+
+  async function salvar() {
+    if (f.titulo.trim().length < 2) return toast.error("O título precisa de pelo menos 2 letras.");
+    if (!f.modos_inscricao.length) return toast.error("Escolha pelo menos uma forma de inscrição.");
+    setSalvando(true);
+    try {
+      const { error } = await cursosDb()
+        .from("cursos")
+        .update({
+          titulo: f.titulo.trim(),
+          subtitulo: f.subtitulo?.trim() || null,
+          descricao: f.descricao?.trim() || null,
+          categoria_id: f.categoria_id,
+          nivel: f.nivel,
+          carga_horaria_min: f.carga_horaria_min,
+          modos_inscricao: f.modos_inscricao,
+          sequencial: f.sequencial,
+          emite_certificado: f.emite_certificado,
+          ...(isAdmin ? { destaque: f.destaque } : {}),
+        })
+        .eq("id", curso.id);
+      if (error) throw error;
+      toast.success("Alterações salvas.");
+      qc.invalidateQueries({ queryKey: ["cursos"] });
+    } catch (e) {
+      toast.error(mensagemErro(e));
+    } finally {
+      setSalvando(false);
+    }
+  }
+
+  async function enviarCapa(file: File) {
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return toast.error("Use uma imagem JPG, PNG ou WebP.");
+    if (file.size > 5 * 1024 * 1024) return toast.error("A imagem pode ter no máximo 5 MB.");
+    setEnviandoCapa(true);
+    try {
+      const ext = file.type.split("/")[1].replace("jpeg", "jpg");
+      const caminho = `${curso.id}/capa-${Date.now()}.${ext}`;
+      const { error } = await supabase.storage.from("cursos-capas").upload(caminho, file, { contentType: file.type });
+      if (error) throw error;
+      const url = supabase.storage.from("cursos-capas").getPublicUrl(caminho).data.publicUrl;
+      const { error: e2 } = await cursosDb().from("cursos").update({ capa_url: url }).eq("id", curso.id);
+      if (e2) throw e2;
+      toast.success("Capa atualizada.");
+      qc.invalidateQueries({ queryKey: ["cursos"] });
+    } catch (e) {
+      toast.error(mensagemErro(e));
+    } finally {
+      setEnviandoCapa(false);
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="space-y-2">
+        <Label>Capa (16:9)</Label>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+          <Capa curso={{ ...f, capa_url: curso.capa_url }} className="aspect-video w-full rounded-2xl sm:w-72" />
+          <input
+            ref={arquivo}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            className="hidden"
+            onChange={(e) => e.target.files?.[0] && enviarCapa(e.target.files[0])}
+          />
+          <Button variant="outline" className="h-11 rounded-full" onClick={() => arquivo.current?.click()} disabled={enviandoCapa}>
+            {enviandoCapa ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <ImagePlus className="h-4 w-4" aria-hidden />}
+            {curso.capa_url ? "Trocar capa" : "Enviar capa"}
+          </Button>
+        </div>
+        <p className="text-xs text-muted-foreground">Dica: 1280×720 px. Sem capa, usamos um fundo com as iniciais do curso.</p>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-2 sm:col-span-2">
+          <Label htmlFor="titulo">Título</Label>
+          <Input id="titulo" className="h-12" value={f.titulo} maxLength={140} onChange={(e) => set("titulo", e.target.value)} />
+        </div>
+        <div className="space-y-2 sm:col-span-2">
+          <Label htmlFor="subtitulo">Frase de apresentação</Label>
+          <Input
+            id="subtitulo"
+            className="h-12"
+            value={f.subtitulo ?? ""}
+            placeholder="Uma frase que resume o curso"
+            onChange={(e) => set("subtitulo", e.target.value)}
+          />
+        </div>
+        <div className="space-y-2 sm:col-span-2">
+          <Label htmlFor="descricao">Sobre o curso</Label>
+          <Textarea
+            id="descricao"
+            rows={6}
+            value={f.descricao ?? ""}
+            placeholder="Para quem é, o que a pessoa vai aprender, como funciona…"
+            onChange={(e) => set("descricao", e.target.value)}
+          />
+          <p className="text-xs text-muted-foreground">Aceita **negrito**, listas com “-” e títulos com “##”.</p>
+        </div>
+        <div className="space-y-2">
+          <Label>Categoria</Label>
+          <Select value={f.categoria_id ?? "nenhuma"} onValueChange={(v) => set("categoria_id", v === "nenhuma" ? null : v)}>
+            <SelectTrigger className="h-12">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="nenhuma">Sem categoria</SelectItem>
+              {(categorias.data ?? []).map((c) => (
+                <SelectItem key={c.id} value={c.id}>
+                  {c.nome}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="space-y-2">
+          <Label>Nível</Label>
+          <Select value={f.nivel} onValueChange={(v) => set("nivel", v as NivelCurso)}>
+            <SelectTrigger className="h-12">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {(Object.keys(NIVEL_ROTULO) as NivelCurso[]).map((n) => (
+                <SelectItem key={n} value={n}>
+                  {NIVEL_ROTULO[n]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="carga">Carga horária (horas)</Label>
+          <Input
+            id="carga"
+            className="h-12"
+            type="number"
+            inputMode="decimal"
+            min={0}
+            step={0.5}
+            value={f.carga_horaria_min ? f.carga_horaria_min / 60 : ""}
+            placeholder="Somamos as aulas se ficar vazio"
+            onChange={(e) => set("carga_horaria_min", Math.max(0, Math.round(Number(e.target.value || 0) * 60)))}
+          />
+        </div>
+      </div>
+
+      <fieldset className="space-y-3 rounded-2xl border border-border p-4">
+        <legend className="px-1 text-sm font-semibold">Como as pessoas entram no curso</legend>
+        {MODOS_DISPONIVEIS.map((m) => (
+          <label key={m} className="flex min-h-[44px] items-center gap-3">
+            <Checkbox
+              checked={f.modos_inscricao.includes(m)}
+              onCheckedChange={(v) =>
+                set("modos_inscricao", v ? [...f.modos_inscricao, m] : f.modos_inscricao.filter((x) => x !== m))
+              }
+            />
+            <span className="text-sm">
+              {MODO_ROTULO[m]}
+              <span className="block text-xs text-muted-foreground">
+                {m === "livre" ? "Qualquer membro que vê o curso se inscreve com um toque." : "O líder ou professor inscreve as pessoas."}
+              </span>
+            </span>
+          </label>
+        ))}
+        {MODOS_EM_BREVE.map((m) => (
+          <div key={m} className="flex min-h-[44px] items-center gap-3 opacity-50">
+            <Checkbox disabled />
+            <span className="text-sm">
+              {MODO_ROTULO[m]} <span className="text-xs">(em breve)</span>
+            </span>
+          </div>
+        ))}
+      </fieldset>
+
+      <div className="space-y-1 rounded-2xl border border-border">
+        <label className="flex min-h-[56px] items-center justify-between gap-4 px-4 py-3">
+          <span className="text-sm">
+            Aulas em sequência
+            <span className="block text-xs text-muted-foreground">A próxima aula só abre quando a anterior é concluída.</span>
+          </span>
+          <Switch checked={f.sequencial} onCheckedChange={(v) => set("sequencial", v)} />
+        </label>
+        <label className="flex min-h-[56px] items-center justify-between gap-4 border-t border-border px-4 py-3">
+          <span className="text-sm">
+            Emitir certificado
+            <span className="block text-xs text-muted-foreground">PDF com QR code, liberado ao concluir todas as aulas.</span>
+          </span>
+          <Switch checked={f.emite_certificado} onCheckedChange={(v) => set("emite_certificado", v)} />
+        </label>
+        {isAdmin && (
+          <label className="flex min-h-[56px] items-center justify-between gap-4 border-t border-border px-4 py-3">
+            <span className="text-sm">
+              Destaque no início
+              <span className="block text-xs text-muted-foreground">Aparece na fileira “Destaques”.</span>
+            </span>
+            <Switch checked={f.destaque} onCheckedChange={(v) => set("destaque", v)} />
+          </label>
+        )}
+      </div>
+
+      <div className="sticky bottom-20 z-10 lg:bottom-4">
+        <Button className="h-12 w-full rounded-full shadow-lg sm:w-auto sm:px-8" onClick={salvar} disabled={!alterado || salvando}>
+          {salvando ? "Salvando…" : alterado ? "Salvar alterações" : "Tudo salvo"}
+        </Button>
+      </div>
+    </div>
+  );
+}
