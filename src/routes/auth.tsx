@@ -15,7 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 // deste app. Deixamos essa URL visível na tela e no console para facilitar o
 // cadastro em "URIs de redirecionamento autorizados" no Google Cloud Console.
 const SUPABASE_OAUTH_CALLBACK = `${
-  (import.meta.env["VITE_SUPABASE_URL"] || "https://zrdzocdadiucrhvwvxhq.supabase.co").replace(/\/$/, "")
+  (import.meta.env["VITE_SUPABASE_URL"] || "https://dcuncwvmoreagkqivqox.supabase.co").replace(/\/$/, "")
 }/auth/v1/callback`;
 
 
