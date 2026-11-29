@@ -25,37 +25,17 @@ export const MEMBERSHIP_STATUS = [
   { value: "inativo", label: "Inativo" },
   { value: "visitante", label: "Visitante" },
   { value: "transferido", label: "Transferido" },
-  { value: "disciplina", label: "Em disciplina" },
   { value: "falecido", label: "Falecido" },
 ] as const;
 
 export const BLOOD_TYPES = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"] as const;
 
-export const COURSE_OPTIONS = [
-  "Classe de integração",
-  "Encontro com Deus",
-  "Discipulado I",
-  "Discipulado II",
-  "Escola de líderes",
-  "Escola bíblica dominical",
-  "Curso de batismo",
-  "Curso de noivos",
-] as const;
 
 export const UFS = [
   "AC","AL","AP","AM","BA","CE","DF","ES","GO","MA","MT","MS","MG","PA","PB","PR",
   "PE","PI","RJ","RN","RS","RO","RR","SC","SP","SE","TO",
 ] as const;
 
-export const EDUCATION_LEVELS = [
-  "Fundamental incompleto",
-  "Fundamental completo",
-  "Médio incompleto",
-  "Médio completo",
-  "Superior incompleto",
-  "Superior completo",
-  "Pós-graduação",
-] as const;
 
 export function labelOf(
   options: readonly { value: string; label: string }[],

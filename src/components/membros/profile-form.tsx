@@ -4,7 +4,6 @@ import { toast } from "sonner";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Progress } from "@/components/ui/progress";
@@ -15,8 +14,6 @@ import { FamilyLinksEditor } from "./family-links-editor";
 import { initialsOf } from "@/lib/membros";
 import {
   BLOOD_TYPES,
-  COURSE_OPTIONS,
-  EDUCATION_LEVELS,
   GENDERS,
   MARITAL_STATUS,
   UFS,
@@ -49,8 +46,6 @@ const COMPLETION_FIELDS = [
   "neighborhood",
   "city",
   "state",
-  "emergency_contact_name",
-  "emergency_contact_phone",
   "conversion_date",
   "gifts",
   "availability",
@@ -82,13 +77,6 @@ export function ProfileForm({
   const set = (key: string) => (value: unknown) => setForm((prev) => ({ ...prev, [key]: value }));
   const str = (key: string) => (form[key] ?? "") as string;
 
-  const toggleCourse = (course: string, checked: boolean) => {
-    const current: string[] = Array.isArray(form.courses) ? form.courses : [];
-    setForm((prev) => ({
-      ...prev,
-      courses: checked ? [...current, course] : current.filter((c) => c !== course),
-    }));
-  };
 
   const completion = useMemo(() => {
     const filled = COMPLETION_FIELDS.filter((f) => {
@@ -126,9 +114,6 @@ export function ProfileForm({
         father_name: clean(form.father_name),
         mother_name: clean(form.mother_name),
         profession: clean(form.profession),
-        education: clean(form.education),
-        cpf: clean(form.cpf),
-        rg: clean(form.rg),
         zip_code: clean(form.zip_code),
         street: clean(form.street),
         street_number: clean(form.street_number),
@@ -136,15 +121,11 @@ export function ProfileForm({
         neighborhood: clean(form.neighborhood),
         city: clean(form.city),
         state: clean(form.state),
-        emergency_contact_name: clean(form.emergency_contact_name),
-        emergency_contact_phone: clean(form.emergency_contact_phone),
-        emergency_contact_relation: clean(form.emergency_contact_relation),
         conversion_date: clean(form.conversion_date),
         is_baptized: !!form.is_baptized,
         baptism_date: clean(form.baptism_date),
         baptism_church: clean(form.baptism_church),
         previous_church: clean(form.previous_church),
-        courses: Array.isArray(form.courses) ? form.courses : [],
         gifts: clean(form.gifts),
         availability: clean(form.availability),
         allergies: clean(form.allergies),
@@ -245,14 +226,6 @@ export function ProfileForm({
               <TextField label="Telefone / WhatsApp" value={str("phone")} onChange={set("phone")} />
               <TextField label="Data de nascimento" type="date" value={str("birth_date")} onChange={set("birth_date")} />
               <SelectField label="Sexo" value={str("gender")} onChange={set("gender")} options={GENDERS} />
-              <TextField label="CPF" value={str("cpf")} onChange={set("cpf")} maxLength={14} />
-              <TextField label="RG" value={str("rg")} onChange={set("rg")} maxLength={20} />
-              <SelectField
-                label="Escolaridade"
-                value={str("education")}
-                onChange={set("education")}
-                options={EDUCATION_LEVELS.map((e) => ({ value: e, label: e }))}
-              />
               <TextField label="Profissão" value={str("profession")} onChange={set("profession")} />
             </Section>
 
@@ -317,11 +290,6 @@ export function ProfileForm({
               />
             </Section>
 
-            <Section title="Contato de emergência">
-              <TextField label="Nome do contato" value={str("emergency_contact_name")} onChange={set("emergency_contact_name")} />
-              <TextField label="Telefone" value={str("emergency_contact_phone")} onChange={set("emergency_contact_phone")} />
-              <TextField label="Parentesco" value={str("emergency_contact_relation")} onChange={set("emergency_contact_relation")} />
-            </Section>
           </TabsContent>
 
           <TabsContent value="fe" className="mt-0 space-y-8">
@@ -353,22 +321,6 @@ export function ProfileForm({
 
           <TabsContent value="servico" className="mt-0 space-y-8">
             <Section title="Serviço e talentos">
-              <Field label="Cursos concluídos" full>
-                <div className="grid sm:grid-cols-2 gap-2">
-                  {COURSE_OPTIONS.map((c) => (
-                    <div key={c} className="flex items-center gap-2">
-                      <Checkbox
-                        id={`perfil-course-${c}`}
-                        checked={Array.isArray(form.courses) && form.courses.includes(c)}
-                        onCheckedChange={(checked) => toggleCourse(c, !!checked)}
-                      />
-                      <label htmlFor={`perfil-course-${c}`} className="text-sm leading-none">
-                        {c}
-                      </label>
-                    </div>
-                  ))}
-                </div>
-              </Field>
               <Field label="Dons e talentos" full>
                 <Textarea
                   value={str("gifts")}

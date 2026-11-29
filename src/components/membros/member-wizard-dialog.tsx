@@ -15,14 +15,11 @@ import {
 } from "@/lib/igreja";
 import {
   BLOOD_TYPES,
-  COURSE_OPTIONS,
-  EDUCATION_LEVELS,
   MEMBERSHIP_STATUS,
   MARITAL_STATUS,
   MEMBERSHIP_TYPES,
   ageFrom,
 } from "@/lib/membros";
-import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -46,10 +43,7 @@ interface WizardState {
   spouse_name: string;
   birth_date: string;
   wedding_date: string;
-  cpf: string;
-  rg: string;
   profession: string;
-  education: string;
   zip_code: string;
   street: string;
   street_number: string;
@@ -57,9 +51,6 @@ interface WizardState {
   neighborhood: string;
   city: string;
   state: string;
-  emergency_contact_name: string;
-  emergency_contact_phone: string;
-  emergency_contact_relation: string;
   conversion_date: string;
   is_baptized: boolean;
   baptism_date: string;
@@ -69,7 +60,6 @@ interface WizardState {
   previous_church: string;
   father_name: string;
   mother_name: string;
-  courses: string[];
   bio: string;
   member_since: string;
   gifts: string;
@@ -94,10 +84,7 @@ const EMPTY: WizardState = {
   spouse_name: "",
   birth_date: "",
   wedding_date: "",
-  cpf: "",
-  rg: "",
   profession: "",
-  education: "",
   zip_code: "",
   street: "",
   street_number: "",
@@ -105,9 +92,6 @@ const EMPTY: WizardState = {
   neighborhood: "",
   city: "",
   state: "",
-  emergency_contact_name: "",
-  emergency_contact_phone: "",
-  emergency_contact_relation: "",
   conversion_date: "",
   is_baptized: false,
   baptism_date: "",
@@ -117,7 +101,6 @@ const EMPTY: WizardState = {
   previous_church: "",
   father_name: "",
   mother_name: "",
-  courses: [],
   bio: "",
   member_since: "",
   gifts: "",
@@ -385,25 +368,13 @@ export function MemberWizardDialog() {
       {
         id: "documentos",
         eyebrow: "Dados pessoais",
-        question: "Documentos, profissão e escolaridade",
+        question: "Profissão e filiação",
         hint: "Opcional — pode ser preenchido depois na ficha do membro.",
         render: (s, up) => (
           <div className="grid sm:grid-cols-2 gap-4">
-            <Field label="CPF"><Input value={s.cpf} onChange={(e) => up({ cpf: e.target.value })} /></Field>
-            <Field label="RG"><Input value={s.rg} onChange={(e) => up({ rg: e.target.value })} /></Field>
             <Field label="Profissão">
               <Input value={s.profession} onChange={(e) => up({ profession: e.target.value })} />
             </Field>
-            <div className="sm:col-span-2">
-              <Field label="Escolaridade">
-                <ChoiceGrid
-                  options={EDUCATION_LEVELS.map((e) => ({ value: e, label: e }))}
-                  value={s.education}
-                  onChange={(v) => up({ education: v === s.education ? "" : v })}
-                  columns={3}
-                />
-              </Field>
-            </div>
             <Field label="Nome do pai">
               <Input value={s.father_name} onChange={(e) => up({ father_name: e.target.value })} />
             </Field>
@@ -446,35 +417,6 @@ export function MemberWizardDialog() {
             </Field>
             <Field label="Cidade"><Input value={s.city} onChange={(e) => up({ city: e.target.value })} /></Field>
             <Field label="Estado"><Input value={s.state} onChange={(e) => up({ state: e.target.value })} /></Field>
-          </div>
-        ),
-      },
-      {
-        id: "emergencia",
-        eyebrow: "Contato",
-        question: "Quem acionar em caso de emergência?",
-        render: (s, up) => (
-          <div className="space-y-4">
-            <Field label="Nome">
-              <Input
-                value={s.emergency_contact_name}
-                onChange={(e) => up({ emergency_contact_name: e.target.value })}
-              />
-            </Field>
-            <div className="grid sm:grid-cols-2 gap-4">
-              <Field label="Telefone">
-                <Input
-                  value={s.emergency_contact_phone}
-                  onChange={(e) => up({ emergency_contact_phone: e.target.value })}
-                />
-              </Field>
-              <Field label="Parentesco">
-                <Input
-                  value={s.emergency_contact_relation}
-                  onChange={(e) => up({ emergency_contact_relation: e.target.value })}
-                />
-              </Field>
-            </div>
           </div>
         ),
       },
@@ -550,35 +492,6 @@ export function MemberWizardDialog() {
             onChange={(v) => up({ membership_status: v })}
             columns={3}
           />
-        ),
-      },
-      {
-        id: "cursos",
-        eyebrow: "Formação",
-        question: "Quais cursos e encontros já concluiu?",
-        hint: "Opcional — marque quantos forem necessários.",
-        render: (s, up) => (
-          <div className="grid sm:grid-cols-2 gap-2">
-            {COURSE_OPTIONS.map((course) => {
-              const checked = s.courses.includes(course);
-              return (
-                <label key={course} className="flex items-center gap-2 text-sm">
-                  <Checkbox
-                    checked={checked}
-                    onCheckedChange={(v) =>
-                      up({
-                        courses:
-                          v === true
-                            ? [...s.courses, course]
-                            : s.courses.filter((c) => c !== course),
-                      })
-                    }
-                  />
-                  {course}
-                </label>
-              );
-            })}
-          </div>
         ),
       },
       {
@@ -711,10 +624,7 @@ export function MemberWizardDialog() {
             spouse_name: state.spouse_name,
             birth_date: state.birth_date,
             wedding_date: state.wedding_date,
-            cpf: state.cpf,
-            rg: state.rg,
             profession: state.profession,
-            education: state.education,
             zip_code: state.zip_code,
             street: state.street,
             street_number: state.street_number,
@@ -722,9 +632,6 @@ export function MemberWizardDialog() {
             neighborhood: state.neighborhood,
             city: state.city,
             state: state.state,
-            emergency_contact_name: state.emergency_contact_name,
-            emergency_contact_phone: state.emergency_contact_phone,
-            emergency_contact_relation: state.emergency_contact_relation,
             conversion_date: state.conversion_date,
             is_baptized: state.is_baptized,
             baptism_date: state.baptism_date,
@@ -733,7 +640,6 @@ export function MemberWizardDialog() {
             membership_status: state.membership_status || "ativo",
             father_name: state.father_name,
             mother_name: state.mother_name,
-            courses: state.courses,
             previous_church: state.previous_church,
             member_since: state.member_since,
             gifts: state.gifts,

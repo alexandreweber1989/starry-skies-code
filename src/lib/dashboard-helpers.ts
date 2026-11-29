@@ -57,7 +57,6 @@ const CAMPOS_PERFIL: { campo: string; rotulo: string }[] = [
   { campo: "gender", rotulo: "Gênero" },
   { campo: "marital_status", rotulo: "Estado civil" },
   { campo: "street", rotulo: "Endereço" },
-  { campo: "emergency_contact_name", rotulo: "Contato de emergência" },
 ];
 
 /** Percentual de completude e lista do que falta preencher. */
