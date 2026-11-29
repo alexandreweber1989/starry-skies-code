@@ -72,6 +72,18 @@ export const atualizarLiveAula = createServerFn({ method: "POST" })
       return { live_status: aula?.live_status ?? null };
     }
 
+    // Economia da cota gratuita do YouTube (10.000/dia): não importa quantas pessoas estejam
+    // com a página aberta, cada live é consultada no máximo a cada 2 min perto do horário
+    // (15 min antes até 6 h depois) e a cada 30 min fora disso.
+    const agora = Date.now();
+    const inicio = aula.live_inicio ? new Date(aula.live_inicio).getTime() : null;
+    if (inicio && agora < inicio - 15 * 60_000) return { live_status: aula.live_status };
+    const perto = !inicio || agora <= inicio + 6 * 3600_000;
+    const intervalo = perto ? "2 minutes" : "30 minutes";
+    // "Reserva" a consulta de forma atômica: só quem conseguir marcar o horário consulta o YouTube.
+    const { data: reservada } = await db.rpc("reservar_conferencia_live", { _aula: aula.id, _intervalo: intervalo });
+    if (!reservada) return { live_status: aula.live_status };
+
     const { buscarVideos } = await import("./youtube.server");
     let v;
     try {
