@@ -115,4 +115,9 @@ entrar numa segunda etapa se a funcionalidade for criada.
    232 matrículas (157 concluídas), 1.681 progressos, 2 certificados.
 4. Senhas: o dono gera na origem e cola no destino o UPDATE por **id** (as 3 contas que já
    existiam no destino têm outro id e ficam de fora, mantendo a senha atual).
-5. Pendente: redes (D1); conferência de login; apagar a chave secreta da importação e a extração local.
+5. Redes (D1), feito com `scripts/integracao-app-iba/redes.mjs`: 9 redes (Kavod reaproveitada,
+   Romanos, Huios, Boaz, Barak, Kairós, Elim, Resgate, Zion), 22 mesas ligadas, 14 pastores em
+   `rede_members` (só pastores, para não abrir as fichas da rede inteira). Sem rede, por não terem
+   pastor ligado na origem: Kavod - PR Rafael Alexandre, Claudia Santos, Mesa Fabrício e Millene,
+   Nicolly, Efatá.
+6. Pendente: conferência de login; apagar a chave secreta da importação e a extração local.
