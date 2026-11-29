@@ -118,8 +118,9 @@ entrar numa segunda etapa se a funcionalidade for criada.
 5. Redes (D1), feito com `scripts/integracao-app-iba/redes.mjs`: 9 redes (Kavod reaproveitada,
    Romanos, Huios, Boaz, Barak, Kairós, Elim, Resgate, Zion), 22 mesas ligadas, 14 pastores em
    `rede_members` (só pastores, para não abrir as fichas da rede inteira). Sem rede, por não terem
-   pastor ligado na origem: Kavod - PR Rafael Alexandre, Claudia Santos, Mesa Fabrício e Millene,
-   Nicolly, Efatá.
+   pastor ligado na origem: Kavod - PR Rafael Alexandre, Claudia Santos, Nicolly, Efatá.
+   A Mesa Fabrício e Millene foi ligada depois à Rede Kavod (Pr. Lincoln e Pra. Fernanda), por
+   confirmação do dono.
 6. Localização das mesas (para sugerir a mesa mais próxima), com
    `scripts/integracao-app-iba/coordenadas-mesas.mjs`: bairro lido do endereço da mesa; ponto da
    célula no App IBA quando plausível. 4 células usavam o centro da cidade como ponto "padrão" e 1
