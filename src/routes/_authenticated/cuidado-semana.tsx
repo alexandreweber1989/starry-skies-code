@@ -37,6 +37,7 @@ import {
 } from "@/components/ui/dialog";
 import { LoadingRegion, CardGridSkeleton } from "@/components/ui/loading-states";
 import { CHURCH_FUNCTION_LABEL } from "@/lib/igreja";
+import { InteressadosNaMesa } from "@/components/mesas/interessados-mesa";
 
 export const Route = createFileRoute("/_authenticated/cuidado-semana")({
   head: () => ({
@@ -338,6 +339,15 @@ function CuidadoSemanaPage() {
               </div>
               {total > 0 && <Progress value={pct} className="mt-4 h-2" />}
             </div>
+
+            {/* Quem pediu para participar (some quando não há pedidos abertos) */}
+            {activeMesa && (
+              <InteressadosNaMesa
+                mesaId={activeMesa}
+                mesaNome={mesas.find((m) => m.id === activeMesa)?.name ?? null}
+              />
+            )}
+            {isAdmin && <InteressadosNaMesa mesaId={null} mesaNome={null} />}
 
             {membersLoading ? (
               <LoadingRegion>

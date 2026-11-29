@@ -42,7 +42,7 @@ lida da API do próprio banco (OpenAPI do PostgREST) e o significado de cada cam
 | `telefone`                                                                              | `phone`                                                                              | como está, ex.: `(42) 99999-9999`                                                                           |
 | `data_nascimento`                                                                       | `birth_date`                                                                         | —                                                                                                           |
 | `address`, `numero_endereco`, `complemento`, `bairro`, `cep`, `city`, `state`           | `street`, `street_number`, `complement`, `neighborhood`, `zip_code`, `city`, `state` | UF em maiúsculas                                                                                            |
-| `cpf`, `profissao`                                                                      | `cpf`, `profession`                                                                  | —                                                                                                           |
+| `cpf`, `profissao`                                                                      | `profession`                                                                         | o CPF não é importado: saiu da ficha em 29/11 (LGPD, só o que a igreja usa)                                 |
 | `estado_civil`                                                                          | `marital_status`                                                                     | casado/casada→`casado`, divorciado→`divorciado`, etc.; sem correspondência → vazio                          |
 | `filhos`                                                                                | `children_count`, `has_children`                                                     | —                                                                                                           |
 | `igreja_id`                                                                             | `church_id`                                                                          | casa pela cidade; a sede do destino (sem cidade) é Ponta Grossa                                             |
@@ -118,6 +118,13 @@ entrar numa segunda etapa se a funcionalidade for criada.
 5. Redes (D1), feito com `scripts/integracao-app-iba/redes.mjs`: 9 redes (Kavod reaproveitada,
    Romanos, Huios, Boaz, Barak, Kairós, Elim, Resgate, Zion), 22 mesas ligadas, 14 pastores em
    `rede_members` (só pastores, para não abrir as fichas da rede inteira). Sem rede, por não terem
-   pastor ligado na origem: Kavod - PR Rafael Alexandre, Claudia Santos, Mesa Fabrício e Millene,
-   Nicolly, Efatá.
-6. Pendente: conferência de login; apagar a chave secreta da importação e a extração local.
+   pastor ligado na origem: Kavod - PR Rafael Alexandre, Claudia Santos, Nicolly, Efatá.
+   A Mesa Fabrício e Millene foi ligada depois à Rede Kavod (Pr. Lincoln e Pra. Fernanda), por
+   confirmação do dono.
+6. Localização das mesas (para sugerir a mesa mais próxima), com
+   `scripts/integracao-app-iba/coordenadas-mesas.mjs`: bairro lido do endereço da mesa; ponto da
+   célula no App IBA quando plausível. 4 células usavam o centro da cidade como ponto "padrão" e 1
+   estava fora do estado; essas ficaram com o centro do bairro. Para o mapa foi só "bairro, cidade".
+   26 de 27 mesas com ponto; sem ponto: Claudia Santos (sem endereço; basta informar o bairro na
+   edição da mesa).
+7. Pendente: conferência de login; apagar a chave secreta da importação e a extração local.

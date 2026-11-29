@@ -8,6 +8,7 @@ import { ChurchSelect } from "./church-select";
 import { MemberPicker } from "./member-picker";
 import { AddressManager } from "./address-manager";
 import { AddressAutocomplete } from "@/components/ui/address-autocomplete";
+import { localizarBairro } from "@/lib/mesas-proximas";
 
 
 
@@ -47,6 +48,9 @@ export interface MesaRecord {
   meeting_time?: string | null;
   meeting_location?: string | null;
   description?: string | null;
+  bairro?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
 }
 
 /**
@@ -81,6 +85,10 @@ export function MesaDialog({
   const [city, setCity] = useState("");
   const [uf, setUf] = useState("");
   const [fullAddress, setFullAddress] = useState("");
+  // Localização para sugerir a mesa a quem mora perto (quem procura vê só o bairro e
+  // uma distância aproximada; o ponto fica protegido como a própria mesa).
+  const [bairroMesa, setBairroMesa] = useState(mesa?.bairro ?? "");
+  const [pontoRua, setPontoRua] = useState<{ lat: number; lng: number } | null>(null);
   const { data: profiles } = useProfileOptions();
   const qc = useQueryClient();
 
@@ -129,6 +137,8 @@ export function MesaDialog({
     setCity("");
     setUf("");
     setFullAddress("");
+    setBairroMesa(mesa?.bairro ?? "");
+    setPontoRua(null);
   }
 
   /** Preenche os campos estruturados quando a pessoa escolhe uma rua na busca. */
@@ -139,8 +149,13 @@ export function MesaDialog({
     city?: string;
     state?: string;
     full: string;
+    lat?: number;
+    lng?: number;
   }) {
     setStreet(addr.street);
+    setPontoRua(
+      Number.isFinite(addr.lat) && Number.isFinite(addr.lng) ? { lat: addr.lat!, lng: addr.lng! } : null,
+    );
     setNeighborhood(addr.neighborhood ?? "");
     setCity(addr.city ?? "");
     setUf(addr.state ?? "");
@@ -168,10 +183,51 @@ export function MesaDialog({
       const inherited = redes?.find((r) => r.id === redeFinal)?.church_id ?? null;
       const churchFinal = churchId || inherited;
       if (!churchFinal) throw new Error("Selecione a igreja desta mesa.");
+      // o endereço da mesa exige número: sem ele a mesa seria criada sem endereço
+      if (!isEdit && street.trim() && !number.trim()) throw new Error("Informe o número do endereço.");
       // Na criação, o endereço buscado vira o resumo de meeting_location (usado nas
       // listagens e no mapa). Na edição, preservamos o que já existe — o AddressManager
       // abaixo cuida de atualizar o endereço.
       const addressSummary = buildAddressSummary();
+
+      // Ponto da mesa: o da rua escolhida na busca; senão o centro do bairro. Na edição,
+      // só é recalculado quando o bairro muda (sem contar maiúsculas/acentos) ou a mesa
+      // ainda não tem ponto. Bairro novo sem ponto novo => tira o ponto antigo (errado).
+      const bairroFinal = (isEdit ? bairroMesa : neighborhood).trim() || null;
+      const normalizar = (b: string | null | undefined) =>
+        (b ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+      const mudouBairro = isEdit && normalizar(bairroFinal) !== normalizar(mesa?.bairro);
+      let ponto: { latitude: number | null; longitude: number | null } | null = null;
+      let semLocalizacao = false;
+      if (!isEdit && pontoRua) {
+        ponto = { latitude: pontoRua.lat, longitude: pontoRua.lng };
+      } else if (bairroFinal && (!isEdit || mudouBairro || mesa?.latitude == null || mesa?.longitude == null)) {
+        let cidade = isEdit ? "" : city.trim();
+        let estado = isEdit ? "" : uf.trim();
+        if (!cidade) {
+          const { data: igreja, error: igrejaError } = await supabase
+            .from("churches")
+            .select("city, state, is_headquarters")
+            .eq("id", churchFinal)
+            .maybeSingle();
+          if (igrejaError) throw new Error(`Não foi possível ler a cidade da igreja: ${igrejaError.message}`);
+          // a sede não tem cidade cadastrada; outra igreja sem cidade fica sem ponto (com aviso)
+          cidade = igreja?.city || (igreja?.is_headquarters ? "Ponta Grossa" : "");
+          estado = igreja?.state || "PR";
+        }
+        try {
+          const p = cidade ? await localizarBairro({ bairro: bairroFinal, cidade, uf: estado || "PR" }) : null;
+          // o centro da cidade não serve de ponto de uma mesa
+          if (p?.precisao === "bairro") ponto = { latitude: p.lat, longitude: p.lng };
+        } catch {
+          // mapa fora do ar: fica sem ponto novo (aviso abaixo)
+        }
+        semLocalizacao = !ponto;
+      } else if (isEdit && mudouBairro && !bairroFinal) {
+        semLocalizacao = true; // bairro apagado
+      }
+      if (isEdit && mudouBairro && !ponto) ponto = { latitude: null, longitude: null };
+
       const payload = {
         name: name.trim(),
         rede_id: redeFinal,
@@ -180,12 +236,19 @@ export function MesaDialog({
         meeting_time: time || null,
         meeting_location: isEdit ? location.trim() || null : addressSummary || null,
         description: description.trim() || null,
+        bairro: bairroFinal,
+        ...(ponto ?? {}),
       };
 
       let mesaId = mesa?.id;
       if (isEdit) {
-        const { error } = await supabase.from("mesas").update(payload).eq("id", mesa!.id);
+        const { data: alteradas, error } = await supabase
+          .from("mesas")
+          .update(payload)
+          .eq("id", mesa!.id)
+          .select("id");
         if (error) throw error;
+        if (!alteradas?.length) throw new Error("A mesa não foi alterada (sem permissão ou removida).");
       } else {
         const { data, error } = await supabase.from("mesas").insert(payload).select("id").single();
         if (error) throw error;
@@ -196,18 +259,22 @@ export function MesaDialog({
       // Grava o endereço estruturado da mesa recém-criada como endereço principal,
       // para aparecer onde o endereço da mesa for necessário (eventos, mapa, etc.).
       if (!isEdit && street.trim()) {
-        const { error: addrError } = await supabase.from("mesa_addresses" as any).insert({
+        const { error: addrError } = await supabase.from("mesa_addresses").insert({
           mesa_id: mesaId,
           label: "Principal",
           street: street.trim(),
-          number: number.trim() || null,
+          number: number.trim(),
           neighborhood: neighborhood.trim() || null,
           city: city.trim() || null,
           state: uf.trim() || null,
           full_address: fullAddress || addressSummary,
           is_main: true,
         });
-        if (addrError) throw addrError;
+        if (addrError) {
+          throw new Error(
+            `Mesa criada, mas o endereço não foi salvo: ${addrError.message}. Edite a mesa; não crie de novo.`,
+          );
+        }
       }
 
       // Sincroniza responsáveis: remove quem saiu, insere quem entrou.
@@ -235,9 +302,15 @@ export function MesaDialog({
         const { error } = await supabase.from("mesa_members").insert(rows);
         if (error) throw error;
       }
+      return { semLocalizacao };
     },
-    onSuccess: () => {
+    onSuccess: (r) => {
       toast.success(isEdit ? "Mesa atualizada." : "Mesa criada.");
+      if (r?.semLocalizacao) {
+        toast.warning(
+          "Não achamos o bairro no mapa: a mesa ainda não aparece nas sugestões de mesa mais próxima. Confira o nome do bairro.",
+        );
+      }
       setOpen(false);
       if (!isEdit) {
         setName("");
@@ -252,6 +325,7 @@ export function MesaDialog({
         setCity("");
         setUf("");
         setFullAddress("");
+        setPontoRua(null);
       }
       void qc.invalidateQueries({ queryKey: ["mesa-addresses", mesa?.id] });
       void qc.invalidateQueries({ queryKey: ["mesas-full"] });
@@ -327,12 +401,26 @@ export function MesaDialog({
               <Input type="time" value={time} onChange={(e) => setTime(e.target.value)} />
             </div>
           </div>
+          {isEdit && (
+            <div className="space-y-2">
+              <Label>Bairro da mesa</Label>
+              <Input value={bairroMesa} onChange={(e) => setBairroMesa(e.target.value)} placeholder="Ex.: Uvaranas" />
+              <p className="text-xs text-muted-foreground">
+                Usado para sugerir esta mesa a quem mora perto. Quem procura vê só o bairro e a
+                distância aproximada, nunca o endereço.
+              </p>
+            </div>
+          )}
           {!isEdit && (
             <div className="space-y-2">
               <Label>Endereço da mesa</Label>
               <AddressAutocomplete
                 value={street}
-                onChange={setStreet}
+                onChange={(v) => {
+                  // texto digitado à mão: o ponto da rua escolhida antes não vale mais
+                  setStreet(v);
+                  setPontoRua(null);
+                }}
                 onAddressSelect={handleAddressSelect}
                 placeholder="Comece a digitar a rua..."
               />
@@ -349,6 +437,7 @@ export function MesaDialog({
               <p className="text-xs text-muted-foreground">
                 Busque a rua e selecione; depois informe o número. O endereço fica salvo na mesa
                 e aparece onde for necessário. Você poderá adicionar outros locais depois de criar.
+                Para sugerir a mesa a quem mora perto, quem procura vê só o bairro e a distância.
               </p>
             </div>
           )}

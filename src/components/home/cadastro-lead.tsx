@@ -4,18 +4,13 @@ import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { ArrowRight, Check, Loader2, MapPin } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useLocalidades } from "@/hooks/use-localidades";
-
-type Mesa = { perfil: string; rede: string; mesa: string; dia: string; hora: string; local: string; bairros: string[]; cidade?: string; lider: string; whatsapp: string; };
-
-const MESAS_EXEMPLO: Mesa[] = [
-  { perfil: "homem", rede: "Rede Zadoque", mesa: "Mesa Zadoque 1", dia: "Quarta", hora: "20h", local: "Uvaranas", bairros: ["Uvaranas", "Oficinas", "Chapada"], cidade: "Ponta Grossa", lider: "Ap. André", whatsapp: "5542999990001" },
-  { perfil: "homem", rede: "Rede Zadoque", mesa: "Mesa Zadoque 2", dia: "Quinta", hora: "20h", local: "Centro", bairros: ["Centro", "Nova Rússia", "Contorno"], cidade: "Ponta Grossa", lider: "Ap. Rafael", whatsapp: "5542999990002" },
-  { perfil: "mulher", rede: "Rede Sabaoth", mesa: "Mesa Sabaoth 1", dia: "Terça", hora: "20h", local: "Oficinas", bairros: ["Uvaranas", "Oficinas", "Boa Vista"], cidade: "Ponta Grossa", lider: "Ap. Débora", whatsapp: "5542999990003" },
-  { perfil: "mulher", rede: "Rede Sabaoth", mesa: "Mesa Sabaoth 2", dia: "Quinta", hora: "20h", local: "Centro", bairros: ["Centro", "Jardim Carvalho", "Colônia Dona Luíza"], cidade: "Ponta Grossa", lider: "Ap. Priscila", whatsapp: "5542999990004" },
-  { perfil: "jovem", rede: "Rede de Jovens", mesa: "Mesa dos Jovens", dia: "Sábado", hora: "19h", local: "Templo", bairros: [], cidade: "Ponta Grossa", lider: "Líder Lucas", whatsapp: "5542999990005" },
-  { perfil: "adolescente", rede: "Rede de Adolescentes", mesa: "Mesa dos Teens", dia: "Sábado", hora: "16h", local: "Sala Teens", bairros: [], cidade: "Ponta Grossa", lider: "Líder Ana", whatsapp: "5542999990006" },
-];
-const WHATSAPP_IGREJA = "5542900000000";
+import {
+  buscarMesasProximas,
+  distanciaAproximada,
+  localizarBairro,
+  quandoSeReune,
+  type MesaProxima,
+} from "@/lib/mesas-proximas";
 
 const PERFIS = [
   { v: "mulher", label: "Mulher" },
@@ -23,24 +18,6 @@ const PERFIS = [
   { v: "jovem", label: "Jovem (16+)" },
   { v: "adolescente", label: "Adolescente" },
 ];
-
-function acharMesa(perfil: string, bairro: string, cidade: string): Mesa | null {
-  const daRede = MESAS_EXEMPLO.filter((m) => m.perfil === perfil);
-  if (daRede.length === 0) return null;
-  const porBairro = daRede.find((m) => m.bairros.includes(bairro) && m.cidade === cidade);
-  if (porBairro) return porBairro;
-  const porCidade = daRede.find((m) => m.cidade === cidade);
-  if (porCidade) return porCidade;
-  return daRede[0];
-}
-
-function listarOutrasMesas(perfil: string, mesaAtual: Mesa | null): Mesa[] {
-  return MESAS_EXEMPLO.filter(m => m.perfil === perfil && m.mesa !== mesaAtual?.mesa);
-}
-
-function linkWhatsApp(numero: string, msg: string) {
-  return `https://wa.me/${numero}?text=${encodeURIComponent(msg)}`;
-}
 
 const CIDADES_HABILITADAS = [
   { id: 4104808, nome: "Cascavel", uf: "PR" },
@@ -60,7 +37,13 @@ export function CadastroLead() {
   
   const [form, setForm] = useState({ nome: "", whatsapp: "", perfil: "", uf: "", cidadeId: "", cidadeNome: "", bairro: "", bairroManual: "" });
   const [enviando, setEnviando] = useState(false);
-  const [resultado, setResultado] = useState<{ principal: Mesa | null; outras: Mesa[] } | undefined>(undefined);
+  const [erro, setErro] = useState<string | null>(null);
+  /** Mesas encontradas perto do bairro, para a pessoa escolher. */
+  const [opcoes, setOpcoes] = useState<{ mesas: MesaProxima[]; precisao: "bairro" | "cidade" } | undefined>(undefined);
+  /** Pedido registrado: com a mesa escolhida, ou `null` quando fica com a secretaria. */
+  const [confirmado, setConfirmado] = useState<{ mesa: MesaProxima | null; repetido?: boolean } | undefined>(undefined);
+  /** O mapa ou a busca falharam: o contato ainda pode ir para a secretaria. */
+  const [falhouBusca, setFalhouBusca] = useState(false);
 
   const formatWhatsApp = (value: string) => {
     const v = value.replace(/\D/g, "");
@@ -83,26 +66,71 @@ export function CadastroLead() {
     setForm(f => ({ ...f, [k]: value }));
   };
 
-  const valido = form.nome.length > 2 && form.whatsapp.replace(/\D/g, "").length >= 10 && form.perfil && form.cidadeId && (form.bairro === "Outro" ? form.bairroManual.length > 1 : form.bairro);
+  const valido = form.nome.trim().length >= 2 && form.whatsapp.replace(/\D/g, "").length >= 10 && form.perfil && form.cidadeId && (form.bairro === "Outro" ? form.bairroManual.trim().length > 1 : form.bairro);
 
+  const bairroFinal = () => (form.bairro === "Outro" ? form.bairroManual.trim() : form.bairro);
+
+  /** Busca as mesas mais perto do bairro informado (nada é gravado ainda). */
   async function enviar(e: React.FormEvent) {
     e.preventDefault();
     if (!valido || enviando) return;
     setEnviando(true);
-    const numericPhone = form.whatsapp.replace(/\D/g, "");
-    const bairroFinal = form.bairro === "Outro" ? form.bairroManual.trim() : form.bairro;
-    const mesaPrincipal = acharMesa(form.perfil, bairroFinal, form.cidadeNome);
-    
+    setErro(null);
+    setFalhouBusca(false);
     try {
-      await supabase.from("leads").insert({
-        name: form.nome.trim(), phone: numericPhone, profile: form.perfil,
-        neighborhood: bairroFinal, city: form.cidadeNome, state: form.uf,
-        suggested_mesa: mesaPrincipal?.mesa ?? null, status: "novo",
+      const ponto = await localizarBairro({ bairro: bairroFinal(), cidade: form.cidadeNome, uf: form.uf });
+      const mesas = ponto ? await buscarMesasProximas(ponto, 3) : [];
+      if (!mesas.length) {
+        // sem mesa por perto: o pedido fica com a secretaria
+        await registrar(null);
+        return;
+      }
+      setOpcoes({ mesas, precisao: ponto?.precisao ?? "cidade" });
+    } catch (err) {
+      setErro(err instanceof Error ? err.message : "Não foi possível buscar as mesas agora.");
+      setFalhouBusca(true);
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  /** Grava o pedido para a liderança da mesa escolhida (ou para a secretaria). */
+  async function registrar(mesa: MesaProxima | null) {
+    setEnviando(true);
+    setErro(null);
+    try {
+      const { data: sessao } = await supabase.auth.getSession();
+      const { error } = await supabase.from("leads").insert({
+        name: form.nome.trim(),
+        phone: form.whatsapp.replace(/\D/g, ""),
+        profile: form.perfil,
+        neighborhood: bairroFinal(),
+        city: form.cidadeNome,
+        state: form.uf,
+        suggested_mesa: mesa?.nome ?? null,
+        suggested_mesa_id: mesa?.mesa_id ?? null,
+        // quem já tem conta fica ligado ao pedido (o banco só aceita a própria conta)
+        user_id: sessao.session?.user.id ?? null,
+        status: "novo",
       });
-    } catch (err) {}
-    
-    setResultado({ principal: mesaPrincipal ?? null, outras: listarOutrasMesas(form.perfil, mesaPrincipal) });
-    setEnviando(false);
+      // 23505: já existe um pedido aberto deste telefone (ou desta conta) para esta mesa
+      if (error && error.code !== "23505") {
+        setErro(`Não conseguimos registrar seu pedido: ${error.message}`);
+        return;
+      }
+      setConfirmado({ mesa, repetido: error?.code === "23505" });
+    } catch (err) {
+      setErro(`Não conseguimos registrar seu pedido: ${err instanceof Error ? err.message : String(err)}`);
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  function recomecar() {
+    setOpcoes(undefined);
+    setConfirmado(undefined);
+    setErro(null);
+    setFalhouBusca(false);
   }
 
   const anim = !reduce ? { initial: { opacity: 0, y: 20 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, scale: 0.98 } } : {};
@@ -118,7 +146,7 @@ export function CadastroLead() {
 
         <div className="p-8 lg:p-16">
           <AnimatePresence mode="wait">
-            {!resultado ? (
+            {!opcoes && !confirmado ? (
               <motion.form key="form" onSubmit={enviar} {...anim} transition={{ duration: 0.5 }} className="w-full flex flex-col lg:flex-row gap-12">
                 
                 {/* Lado Esquerdo */}
@@ -127,7 +155,7 @@ export function CadastroLead() {
                     Conecte-se a<br/><span className="text-primary italic font-semibold">uma Mesa.</span>
                   </h3>
                   <p className="text-muted-foreground text-sm lg:text-base leading-relaxed mb-8">
-                    Não fomos feitos para caminhar sozinhos. Nos diga um pouco sobre você e encontraremos a célula mais próxima da sua casa.
+                    Não fomos feitos para caminhar sozinhos. Nos diga um pouco sobre você e mostramos as mesas mais perto da sua casa.
                   </p>
 
                                     <div className="mb-6 lg:mb-8">
@@ -188,38 +216,87 @@ export function CadastroLead() {
                     className="mt-6 w-full h-[64px] rounded-xl bg-foreground text-background font-bold text-lg flex items-center justify-center gap-3 transition-all duration-300 disabled:opacity-50 hover:bg-primary hover:text-primary-foreground active:scale-[0.98]"
                   >
                     {enviando ? <Loader2 className="animate-spin w-5 h-5"/> : (
-                      <>Mostrar meu próximo passo <ArrowRight className="w-5 h-5" /></>
+                      <>Ver mesas perto de mim <ArrowRight className="w-5 h-5" /></>
                     )}
                   </button>
+                  {erro && <p role="alert" className="text-sm text-destructive">{erro}</p>}
+                  {falhouBusca && (
+                    <button type="button" disabled={enviando} onClick={() => registrar(null)} className="self-start text-sm text-foreground underline underline-offset-4 hover:text-primary transition-colors disabled:opacity-50">
+                      Enviar meu contato para a secretaria da igreja
+                    </button>
+                  )}
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    Seu nome, WhatsApp e bairro vão só para a liderança da mesa que você escolher, para te chamar e combinar a primeira visita.
+                  </p>
                 </div>
               </motion.form>
+            ) : opcoes && !confirmado ? (
+              <motion.div key="opcoes" {...anim} className="w-full max-w-2xl mx-auto py-2">
+                <h3 className="font-serif text-3xl lg:text-4xl font-bold text-foreground mb-3">
+                  Mesas perto de você, {form.nome.trim().split(" ")[0]}
+                </h3>
+                <p className="text-muted-foreground text-base mb-8">
+                  Escolha a que fica melhor. A liderança dela vai te chamar no WhatsApp para combinar a primeira visita.
+                </p>
+                <ul className="space-y-4">
+                  {opcoes.mesas.map((m, i) => (
+                    <li
+                      key={m.mesa_id}
+                      className={`rounded-2xl border p-6 text-left flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between ${i === 0 ? "border-primary bg-primary/5" : "border-border bg-card"}`}
+                    >
+                      <div className="min-w-0">
+                        {m.rede && <div className="text-xs font-bold text-primary tracking-widest uppercase mb-1">{m.rede}</div>}
+                        <div className="text-2xl font-serif font-semibold text-foreground">{m.nome}</div>
+                        <div className="mt-2 text-sm text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-1">
+                          <span className="inline-flex items-center gap-1.5">
+                            <MapPin className="w-4 h-4" aria-hidden />
+                            {[m.bairro, distanciaAproximada(m.distancia_km)].filter(Boolean).join(" · ")}
+                          </span>
+                          <span>{quandoSeReune(m)}</span>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={enviando}
+                        onClick={() => registrar(m)}
+                        className={`shrink-0 inline-flex justify-center items-center gap-2 px-6 h-12 rounded-xl font-bold transition-opacity disabled:opacity-50 ${i === 0 ? "bg-primary text-primary-foreground hover:opacity-90" : "border border-border text-foreground hover:bg-muted"}`}
+                      >
+                        {enviando ? <Loader2 className="animate-spin w-4 h-4" /> : <>Quero esta <ArrowRight className="w-4 h-4" /></>}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                {opcoes.precisao === "cidade" && (
+                  <p className="mt-4 text-xs text-muted-foreground">Não achamos seu bairro no mapa; a distância foi medida a partir do centro da cidade.</p>
+                )}
+                {erro && <p role="alert" className="mt-4 text-sm text-destructive">{erro}</p>}
+                <div className="mt-8 flex flex-col sm:flex-row gap-4 sm:items-center sm:justify-between text-sm">
+                  <button type="button" onClick={recomecar} className="text-muted-foreground hover:text-foreground transition-colors uppercase tracking-widest">
+                    ← Voltar
+                  </button>
+                  <button type="button" disabled={enviando} onClick={() => registrar(null)} className="text-muted-foreground underline underline-offset-4 hover:text-foreground transition-colors disabled:opacity-50">
+                    Nenhuma serve? Peça ajuda à secretaria
+                  </button>
+                </div>
+              </motion.div>
             ) : (
-              <motion.div key="result" {...anim} className="w-full text-center py-6">
+              <motion.div key="confirmado" {...anim} className="w-full text-center py-6">
                 <div className="mx-auto w-16 h-16 rounded-full bg-primary/10 text-primary flex items-center justify-center mb-6">
                   <Check className="w-8 h-8" />
                 </div>
-                
-                <h3 className="font-serif text-3xl lg:text-5xl text-foreground mb-3">Conexão encontrada, {form.nome.split(" ")[0]}!</h3>
-                <p className="text-muted-foreground text-base max-w-lg mx-auto mb-10">Tudo centralizado e preparado. Só precisamos que você dê o um "Oi" para que seu líder te coloque no grupo.</p>
-
-                {resultado.principal ? (
-                  <div className="max-w-2xl mx-auto bg-card border border-border rounded-2xl p-8 text-left shadow-lg">
-                    <div className="text-xs font-bold text-primary tracking-widest uppercase mb-2">{resultado.principal.rede}</div>
-                    <div className="text-3xl lg:text-4xl font-serif text-foreground mb-3">{resultado.principal.mesa}</div>
-                    <div className="text-muted-foreground text-sm flex items-center gap-2 mb-8"><MapPin className="w-4 h-4"/> {resultado.principal.local} — Toda {resultado.principal.dia}, às {resultado.principal.hora}</div>
-                    
-                    <a href={linkWhatsApp(resultado.principal.whatsapp, `Olá, quero participar da ${resultado.principal.mesa}`)} target="_blank" rel="noopener noreferrer" className="w-full md:w-auto inline-flex justify-center items-center gap-2 bg-primary text-primary-foreground px-8 h-12 rounded-xl font-bold hover:opacity-90 transition-opacity">
-                      Falar direto no WhatsApp <ArrowRight className="w-4 h-4"/>
-                    </a>
-                  </div>
-                ) : (
-                  <a href={linkWhatsApp(WHATSAPP_IGREJA, "Olá! Vim pelo site...")} target="_blank" rel="noopener noreferrer" className="inline-flex justify-center items-center gap-2 bg-primary text-primary-foreground px-8 h-12 rounded-xl font-bold hover:opacity-90 transition-opacity">
-                    Falar com a Secretaria <ArrowRight className="w-4 h-4"/>
-                  </a>
+                <h3 className="font-serif text-3xl lg:text-5xl font-bold text-foreground mb-3">Pronto, {form.nome.trim().split(" ")[0]}!</h3>
+                <p className="text-muted-foreground text-base max-w-lg mx-auto">
+                  {confirmado?.repetido
+                    ? `Você já tinha pedido para participar ${confirmado.mesa ? `da ${confirmado.mesa.nome}` : "de uma mesa"}. Se ninguém te chamou ainda no WhatsApp ${form.whatsapp}, fale com a secretaria da igreja.`
+                    : confirmado?.mesa
+                    ? `A liderança da ${confirmado.mesa.nome} vai te chamar no WhatsApp ${form.whatsapp} para combinar a primeira visita.`
+                    : `A secretaria da igreja vai te chamar no WhatsApp ${form.whatsapp} para te ajudar a encontrar uma mesa.`}
+                </p>
+                {confirmado?.mesa && (
+                  <p className="text-muted-foreground text-sm mt-3">{quandoSeReune(confirmado.mesa)}</p>
                 )}
-                
-                <button onClick={() => setResultado(undefined)} className="block mx-auto mt-12 text-sm text-muted-foreground hover:text-foreground transition-colors uppercase tracking-widest">
-                  ← Voltar e refazer
+                <button onClick={recomecar} className="block mx-auto mt-12 text-sm text-muted-foreground hover:text-foreground transition-colors uppercase tracking-widest">
+                  ← Voltar ao início
                 </button>
               </motion.div>
             )}
