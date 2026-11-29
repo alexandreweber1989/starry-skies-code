@@ -89,18 +89,30 @@ entrar numa segunda etapa se a funcionalidade for criada.
   `cell_member_attendance`), convites de célula (`cell_invitations`), `solicitacoes_vinculo`.
 - Comentários de live, banners, menus, configurações, inscrições de push (dependem das chaves VAPID do app antigo).
 
-## 7. Decisões em aberto
+## 7. Decisões
 
-- **D1 — "pastor responsável" dos apascentadores.** O destino organiza igreja → **rede** → mesa.
-  Proposta: uma rede por pastor ("Rede Pr. Fulano"), com as mesas dos apascentadores dele. Não feito
-  nesta carga.
+- **D1 — redes.** Cada pastor (ou casal de pastores) tem uma rede, com os apascentadores dele dentro
+  (ex.: Rede Kavod). As redes são montadas numa etapa própria, depois da confirmação da lista proposta.
 - **D2 — o "admin" do App IBA** entra como membro; `admin_geral` só por decisão explícita.
-- **D3 — cursos restritos por igreja** ficam abertos a todos até existir restrição por igreja.
+- **D3 — cursos restritos por igreja continuam restritos.** Nova migration
+  `20261129160000_cursos_publico_igreja.sql` cria o tipo `igreja` em `cursos.curso_publico`
+  ("Integração Castro | Prova" → IBA Castro; "Seminário Cultura da Fidelidade" → matriz).
+- **Outras regras aplicadas pelo importador:**
+  - Inscrição com aprovação na origem → `modos_inscricao={aprovacao}`; inscrições fechadas → `{lider}`.
+  - Dono de todo curso importado = admin do destino (quem criava no App IBA não herda poder de apagar).
+  - Pastor/apascentador ainda não aprovado na origem entra como membro.
+  - E-mail confirmado só se já era confirmado na origem.
+  - Matrícula `concluida` quando a origem marcava concluída, há certificado ou todas as aulas foram concluídas.
 
-## 8. Ordem de execução
+## 8. Execução (29/11/2026)
 
-1. `ensaio` → conferir números.
-2. `--gravar`.
-3. Senhas: SQL gerado na origem, colado no destino.
-4. Conferência das contagens e teste de login com um membro.
-5. Depois de validado: apagar a chave secreta de importação e a extração local.
+1. Pré-requisito de segurança: a migration `20261116120000_proteger_papel_no_perfil.sql`
+   (impede um membro de se promover a pastor pelo próprio perfil) não estava aplicada — aplicada.
+2. Ensaio → teste de fumaça com 1 conta (`LIMITE_PESSOAS=1`) → carga completa. A segunda rodada
+   reconheceu o que já tinha entrado (nada duplicado).
+3. Resultado no destino: 237 contas (4 + 233), 42 pastores, 45 apascentadores, 150 membros,
+   27 mesas, 82 membros de mesa, 37 líderes de mesa, 7 cursos (com capa), 11 módulos, 77 aulas,
+   232 matrículas (157 concluídas), 1.681 progressos, 2 certificados.
+4. Senhas: o dono gera na origem e cola no destino o UPDATE por **id** (as 3 contas que já
+   existiam no destino têm outro id e ficam de fora, mantendo a senha atual).
+5. Pendente: redes (D1); conferência de login; apagar a chave secreta da importação e a extração local.
