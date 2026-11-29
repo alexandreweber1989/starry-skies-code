@@ -100,14 +100,6 @@ function PerfilPage() {
                   .join(", ") || null
               }
             />
-            <Row
-              label="Emergência"
-              value={
-                profile?.emergency_contact_name
-                  ? `${profile.emergency_contact_name} — ${profile.emergency_contact_phone ?? ""}`
-                  : null
-              }
-            />
           </div>
           <div className="border border-border bg-card p-8 rounded-sm space-y-4 text-sm">
             <div className="font-mono text-[10px] uppercase tracking-widest text-primary">Vida cristã</div>
@@ -117,7 +109,6 @@ function PerfilPage() {
             <Row label="Membro desde" value={formatDateBR(profile?.member_since)} />
             <Row label="Forma de entrada" value={labelOf(MEMBERSHIP_TYPES, profile?.membership_type)} />
             <Row label="Situação" value={labelOf(MEMBERSHIP_STATUS, profile?.membership_status)} />
-            <Row label="Cursos" value={profile?.courses?.length ? profile.courses.join(", ") : null} />
             <Row label="Dons" value={profile?.gifts} />
             <Row label="Disponibilidade" value={profile?.availability} />
           </div>

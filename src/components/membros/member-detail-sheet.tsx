@@ -134,16 +134,6 @@ export function MemberDetailSheet({
             <Line label="Nascimento" value={formatDateBR(profile.birth_date)} />
             <Line label="Endereço" value={address} />
             <Line label="CEP" value={profile.zip_code} />
-            <Line
-              label="Emergência"
-              value={
-                profile.emergency_contact_name
-                  ? `${profile.emergency_contact_name} — ${profile.emergency_contact_phone ?? ""} ${
-                      profile.emergency_contact_relation ? `(${profile.emergency_contact_relation})` : ""
-                    }`
-                  : null
-              }
-            />
           </Block>
           <Separator />
           <Block title="Pessoal">
@@ -151,7 +141,6 @@ export function MemberDetailSheet({
             <Line label="Cônjuge" value={profile.spouse_name} />
             <Line label="Filhos" value={profile.has_children ? `${profile.children_count ?? 0}` : null} />
             <Line label="Profissão" value={profile.profession} />
-            <Line label="Escolaridade" value={profile.education} />
           </Block>
           <Separator />
           <Block title="Família">
@@ -164,10 +153,6 @@ export function MemberDetailSheet({
             <Line label="Igreja do batismo" value={profile.baptism_church} />
             <Line label="Membro desde" value={formatDateBR(profile.member_since)} />
             <Line label="Forma de entrada" value={labelOf(MEMBERSHIP_TYPES, profile.membership_type)} />
-            <Line
-              label="Cursos"
-              value={Array.isArray(profile.courses) && profile.courses.length ? profile.courses.join(", ") : null}
-            />
             <Line label="Dons" value={profile.gifts} />
             <Line label="Disponibilidade" value={profile.availability} />
           </Block>

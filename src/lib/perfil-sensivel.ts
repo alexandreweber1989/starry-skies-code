@@ -12,8 +12,6 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
 export const CAMPOS_SENSIVEIS = [
-  "cpf",
-  "rg",
   "address",
   "zip_code",
   "street",
@@ -21,9 +19,6 @@ export const CAMPOS_SENSIVEIS = [
   "complement",
   "father_name",
   "mother_name",
-  "emergency_contact_name",
-  "emergency_contact_phone",
-  "emergency_contact_relation",
   "allergies",
   "health_notes",
   "blood_type",
@@ -31,7 +26,7 @@ export const CAMPOS_SENSIVEIS = [
 
 /** Colunas de `profiles` que a liderança pode ler (o mesmo GRANT da migration). */
 export const COLUNAS_PERFIL =
-  "id, full_name, email, phone, avatar_url, birth_date, bio, is_baptized, member_since, created_at, updated_at, gender, marital_status, spouse_name, wedding_date, profession, education, neighborhood, city, state, conversion_date, baptism_date, baptism_church, membership_type, previous_church, membership_status, membership_end_date, courses, gifts, availability, has_children, children_count, notes, church_id, church_function, ministerial_status" as const;
+  "id, full_name, email, phone, avatar_url, birth_date, bio, is_baptized, member_since, created_at, updated_at, gender, marital_status, spouse_name, wedding_date, profession, neighborhood, city, state, conversion_date, baptism_date, baptism_church, membership_type, previous_church, membership_status, membership_end_date, courses, gifts, availability, has_children, children_count, notes, church_id, church_function, ministerial_status" as const;
 
 export type DadosSensiveis = Partial<Record<(typeof CAMPOS_SENSIVEIS)[number], string | null>>;
 
