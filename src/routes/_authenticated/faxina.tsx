@@ -19,6 +19,31 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
+const CLEANING_PHOTO_BUCKET = "cleaning-photos";
+
+function isExternalUrl(value: string): boolean {
+  return /^https?:\/\//i.test(value);
+}
+
+/** Mostra a foto da faxina: caminho no bucket privado vira URL assinada; links antigos passam direto. */
+function CleaningPhotoImage({ value }: { value: string }) {
+  const { data: src } = useQuery({
+    queryKey: ["cleaning-photo-url", value],
+    enabled: !!value,
+    staleTime: 45 * 60 * 1000,
+    queryFn: async () => {
+      if (isExternalUrl(value)) return value;
+      const { data, error } = await supabase.storage
+        .from(CLEANING_PHOTO_BUCKET)
+        .createSignedUrl(value, 60 * 60);
+      if (error) throw error;
+      return data.signedUrl;
+    },
+  });
+  if (!src) return <div className="w-full h-full bg-muted animate-pulse" />;
+  return <img src={src} alt="Foto da faxina" className="object-cover w-full h-full" />;
+}
+
 export const Route = createFileRoute("/_authenticated/faxina")({
   component: CleaningSchedulePage,
 });
@@ -110,26 +135,22 @@ function CleaningSchedulePage() {
 
   const uploadPhoto = useMutation({
     mutationFn: async ({ taskId, scheduleId, file, type }: { taskId: string; scheduleId: string; file: File; type: 'before' | 'after' }) => {
-      const fileExt = file.name.split('.').pop();
-      const fileName = `${scheduleId}/${taskId}/${type}_${Math.random()}.${fileExt}`;
-      const filePath = `cleaning-photos/${fileName}`;
+      const fileExt = (file.name.split('.').pop() || 'jpg').toLowerCase();
+      // Bucket privado; no banco fica só o caminho e a tela usa URL assinada.
+      const filePath = `${scheduleId}/${taskId}/${type}_${crypto.randomUUID()}.${fileExt}`;
 
       const { error: uploadError } = await supabase.storage
-        .from('kids-documents-v2') // Using existing bucket or creating one
-        .upload(filePath, file);
+        .from(CLEANING_PHOTO_BUCKET)
+        .upload(filePath, file, { contentType: file.type || undefined });
 
       if (uploadError) throw uploadError;
-
-      const { data: { publicUrl } } = supabase.storage
-        .from('kids-documents-v2')
-        .getPublicUrl(filePath);
 
       const { error: dbError } = await supabase
         .from('cleaning_photos' as any)
         .insert({
           schedule_id: scheduleId,
           task_id: taskId,
-          url: publicUrl,
+          url: filePath,
           type,
           created_by: user?.id
         } as any);
@@ -144,11 +165,20 @@ function CleaningSchedulePage() {
 
   const deletePhoto = useMutation({
     mutationFn: async (photoId: string) => {
+      const { data: photo } = await supabase
+        .from('cleaning_photos' as any)
+        .select('url')
+        .eq('id', photoId)
+        .maybeSingle();
       const { error } = await supabase
         .from('cleaning_photos' as any)
         .delete()
         .eq('id', photoId);
       if (error) throw error;
+      const path = (photo as { url?: string } | null)?.url;
+      if (path && !isExternalUrl(path)) {
+        await supabase.storage.from(CLEANING_PHOTO_BUCKET).remove([path]);
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["cleaning-schedules"] });
@@ -471,7 +501,7 @@ function PhotoTabContent({ type, photos, onUpload, onDelete, canEdit }: {
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
         {photos.map((photo: any) => (
           <div key={photo.id} className="relative aspect-square group rounded-sm overflow-hidden border border-border/10">
-            <img src={photo.url} alt="Faxina" className="object-cover w-full h-full" />
+            <CleaningPhotoImage value={photo.url} />
             {canEdit && (
               <Button 
                 variant="destructive" 
