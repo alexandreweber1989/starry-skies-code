@@ -3,6 +3,7 @@ import type { Session, User } from "@supabase/supabase-js";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
+import { COLUNAS_PERFIL } from "@/lib/perfil-sensivel";
 
 export type AppRole =
   | "admin_geral"
@@ -97,7 +98,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           .eq("user_id", session.user.id),
         supabase
           .from("profiles")
-          .select("*")
+          .select(COLUNAS_PERFIL)
           .eq("id", session.user.id)
           .maybeSingle()
       ]);

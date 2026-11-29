@@ -29,6 +29,7 @@ import {
   initialsOf,
   labelOf,
 } from "@/lib/membros";
+import { usePerfilSensivel } from "@/lib/perfil-sensivel";
 
 type Profile = Record<string, any>;
 
@@ -55,7 +56,7 @@ function Block({ title, children }: { title: string; children: ReactNode }) {
 
 /** Painel lateral com a ficha completa do membro e seus vínculos. */
 export function MemberDetailSheet({
-  profile,
+  profile: perfilBase,
   open,
   onOpenChange,
   onEdit,
@@ -67,6 +68,9 @@ export function MemberDetailSheet({
   onEdit: () => void;
   canSeeNotes: boolean;
 }) {
+  // Documentos, endereço e saúde só chegam para o próprio membro e o admin.
+  const sensivel = usePerfilSensivel(perfilBase?.id as string | undefined, open);
+  const profile = perfilBase ? ({ ...perfilBase, ...(sensivel.data ?? {}) } as Profile) : null;
   const id = profile?.id as string | undefined;
   const { isAdmin, isPastoral, isLeadership } = useAuth();
 

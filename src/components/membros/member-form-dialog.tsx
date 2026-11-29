@@ -30,6 +30,7 @@ import {
   MEMBERSHIP_TYPES,
   UFS,
 } from "@/lib/membros";
+import { COLUNAS_PERFIL, semCamposSensiveis, usePerfilSensivel } from "@/lib/perfil-sensivel";
 
 export type MemberProfile = Record<string, any>;
 
@@ -70,7 +71,7 @@ export function MemberFormDialog({
         const loadSelf = async () => {
           const { data: { user } } = await supabase.auth.getUser();
           if (user) {
-            const { data } = await supabase.from("profiles").select("*").eq("id", user.id).maybeSingle();
+            const { data } = await supabase.from("profiles").select(COLUNAS_PERFIL).eq("id", user.id).maybeSingle();
             if (data) setForm(data);
           }
         };
@@ -78,6 +79,13 @@ export function MemberFormDialog({
       }
     }
   }, [open, profile]);
+
+  // Documentos, endereço e saúde: só o dono e o admin leem (canal próprio).
+  const sensivel = usePerfilSensivel((profile?.id as string) || (form.id as string), open);
+  const sensivelCarregado = sensivel.data != null;
+  useEffect(() => {
+    if (open && sensivel.data) setForm((prev) => ({ ...prev, ...sensivel.data }));
+  }, [open, sensivel.data]);
 
   const set = (key: string) => (value: unknown) =>
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -167,7 +175,11 @@ export function MemberFormDialog({
         }
       }
 
-      const { error } = await supabase.from("profiles").update(payload as any).eq("id", targetId);
+      // Sem os dados sensíveis carregados, eles não vão no payload (para não apagá-los).
+      const { error } = await supabase
+        .from("profiles")
+        .update(semCamposSensiveis(payload, sensivelCarregado) as any)
+        .eq("id", targetId);
       if (error) throw error;
     },
     onSuccess: () => {

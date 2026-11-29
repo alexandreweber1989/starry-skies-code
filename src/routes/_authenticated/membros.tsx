@@ -44,6 +44,7 @@ import {
   labelOf,
   matchesAgeBand,
 } from "@/lib/membros";
+import { COLUNAS_PERFIL } from "@/lib/perfil-sensivel";
 
 type Profile = Record<string, any>;
 
@@ -117,7 +118,9 @@ function MembrosPage() {
     queryFn: async () => {
       // Se não for admin, vê apenas a si mesmo ou nada dependendo da política
       // RLS cuidará do filtro no banco, mas mantemos o código limpo
-      const { data, error } = await supabase.from("profiles").select("*").order("full_name");
+      // Documentos, endereço e saúde não vêm na lista: só o dono e o admin leem,
+      // um perfil por vez (ver src/lib/perfil-sensivel.ts).
+      const { data, error } = await supabase.from("profiles").select(COLUNAS_PERFIL).order("full_name");
       if (error) throw error;
       return data as Profile[];
     },

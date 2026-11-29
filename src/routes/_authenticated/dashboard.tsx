@@ -39,6 +39,7 @@ import {
   aniversariantesProximos,
 } from "@/lib/dashboard-helpers";
 import { Button } from "@/components/ui/button";
+import { COLUNAS_PERFIL, carregarPerfilSensivel } from "@/lib/perfil-sensivel";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({ meta: [{ title: "Painel Principal — IB Atos" }] }),
@@ -87,9 +88,12 @@ function useMeuPerfil(userId?: string) {
     queryKey: ["dashboard-meu-perfil", userId],
     enabled: Boolean(userId),
     queryFn: async () => {
-      const { data, error } = await supabase.from("profiles").select("*").eq("id", userId!).maybeSingle();
+      const { data, error } = await supabase.from("profiles").select(COLUNAS_PERFIL).eq("id", userId!).maybeSingle();
       if (error) throw error;
-      return data as Record<string, unknown> | null;
+      if (!data) return null;
+      // Endereço e contato de emergência contam na completude, mas só o dono os lê.
+      const sensivel = await carregarPerfilSensivel(userId!);
+      return { ...data, ...(sensivel ?? {}) };
     },
   });
 }

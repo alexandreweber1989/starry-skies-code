@@ -19,6 +19,7 @@ import {
   formatDateBR,
   labelOf,
 } from "@/lib/membros";
+import { COLUNAS_PERFIL, carregarPerfilSensivel } from "@/lib/perfil-sensivel";
 
 export const Route = createFileRoute("/_authenticated/perfil")({
   head: () => ({ meta: [{ title: "Meu perfil — IB Atos" }] }),
@@ -48,9 +49,12 @@ function PerfilPage() {
     queryKey: ["profile", user?.id],
     enabled: !!user?.id,
     queryFn: async () => {
-      const { data, error } = await supabase.from("profiles").select("*").eq("id", user!.id).maybeSingle();
+      const { data, error } = await supabase.from("profiles").select(COLUNAS_PERFIL).eq("id", user!.id).maybeSingle();
       if (error) throw error;
-      return data;
+      if (!data) return data;
+      // A própria pessoa vê seus documentos, endereço e saúde.
+      const sensivel = await carregarPerfilSensivel(user!.id);
+      return { ...data, ...(sensivel ?? {}) };
     },
   });
 
