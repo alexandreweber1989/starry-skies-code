@@ -23,6 +23,7 @@ import {
 } from "@/lib/membros";
 import { cn } from "@/lib/utils";
 import { Heart, HeartPulse, Home, Loader2, Save, Sparkles, User } from "lucide-react";
+import { semCamposSensiveis, usePerfilSensivel } from "@/lib/perfil-sensivel";
 
 type ProfileData = Record<string, any>;
 
@@ -70,6 +71,13 @@ export function ProfileForm({
   useEffect(() => {
     if (profile) setForm({ ...profile });
   }, [profile]);
+
+  // Documentos, endereço e saúde chegam por um canal próprio (só o dono e o admin leem).
+  const sensivel = usePerfilSensivel((profile?.id as string) || userId);
+  const sensivelCarregado = sensivel.data != null;
+  useEffect(() => {
+    if (sensivel.data) setForm((prev) => ({ ...prev, ...sensivel.data }));
+  }, [sensivel.data]);
 
   const set = (key: string) => (value: unknown) => setForm((prev) => ({ ...prev, [key]: value }));
   const str = (key: string) => (form[key] ?? "") as string;
@@ -147,12 +155,23 @@ export function ProfileForm({
         bio: clean(form.bio),
       };
 
-      // Upsert cobre o caso de a ficha ainda não existir para o usuário.
-      const { error } = await supabase.from("profiles").upsert(payload as any, { onConflict: "id" });
+      // Sem os dados sensíveis carregados, eles não vão no payload (para não apagá-los).
+      const dados = semCamposSensiveis(payload, sensivelCarregado);
+      // Atualiza; se a ficha ainda não existir, cria. (Upsert não serve: o banco
+      // exige leitura das colunas sensíveis para "insert ... on conflict update".)
+      const { data: atualizado, error } = await supabase
+        .from("profiles")
+        .update(dados as any)
+        .eq("id", targetId)
+        .select("id");
       if (error) throw error;
+      if (!atualizado?.length) {
+        const { error: erroInsert } = await supabase.from("profiles").insert(dados as any);
+        if (erroInsert) throw erroInsert;
+      }
     },
     onSuccess: async () => {
-      toast.success("Ficha salva. Sua liderança já enxerga estes dados.");
+      toast.success("Ficha salva. Documentos, endereço e saúde ficam visíveis só para você e a administração.");
       await qc.invalidateQueries();
     },
     onError: (e: Error) => toast.error(e.message),
