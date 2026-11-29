@@ -48,6 +48,7 @@ export function EditorDados({ curso }: { curso: Curso }) {
           modos_inscricao: f.modos_inscricao,
           sequencial: f.sequencial,
           emite_certificado: f.emite_certificado,
+          permite_pular: f.permite_pular,
           ...(isAdmin ? { destaque: f.destaque } : {}),
         })
         .eq("id", curso.id);
@@ -211,6 +212,15 @@ export function EditorDados({ curso }: { curso: Curso }) {
             <span className="block text-xs text-muted-foreground">A próxima aula só abre quando a anterior é concluída.</span>
           </span>
           <Switch checked={f.sequencial} onCheckedChange={(v) => set("sequencial", v)} />
+        </label>
+        <label className="flex min-h-[56px] items-center justify-between gap-4 border-t border-border px-4 py-3">
+          <span className="text-sm">
+            Permitir pular partes do vídeo
+            <span className="block text-xs text-muted-foreground">
+              Desligado: o aluno só avança até onde já assistiu e conclui perto do fim do vídeo.
+            </span>
+          </span>
+          <Switch checked={f.permite_pular} onCheckedChange={(v) => set("permite_pular", v)} />
         </label>
         <label className="flex min-h-[56px] items-center justify-between gap-4 border-t border-border px-4 py-3">
           <span className="text-sm">

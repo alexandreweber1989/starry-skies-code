@@ -1,4 +1,4 @@
-import type { Aula, Curso, ProgressoAula } from "./db";
+import { contaProgresso, type Aula, type Curso, type ProgressoAula } from "./db";
 
 /**
  * Situação de cada aula para o aluno. Espelha cursos.aula_liberada() do banco
@@ -18,11 +18,11 @@ export function situacaoDasAulas(
     if (concluidas.has(a.id)) situacao.set(a.id, "concluida");
     else if (professor || (matriculado && (!curso.sequencial || !pendenteAntes))) situacao.set(a.id, "liberada");
     else situacao.set(a.id, "bloqueada");
-    if (a.tipo !== "ao_vivo" && !concluidas.has(a.id)) pendenteAntes = true;
+    if (contaProgresso(a) && !concluidas.has(a.id)) pendenteAntes = true;
   }
-  const contaveis = aulas.filter((a) => a.tipo !== "ao_vivo");
+  const contaveis = aulas.filter(contaProgresso);
   const feitas = contaveis.filter((a) => concluidas.has(a.id)).length;
-  const proxima = aulas.find((a) => situacao.get(a.id) === "liberada" && a.tipo !== "ao_vivo") ?? null;
+  const proxima = aulas.find((a) => situacao.get(a.id) === "liberada" && contaProgresso(a)) ?? null;
   return {
     situacao,
     proxima,

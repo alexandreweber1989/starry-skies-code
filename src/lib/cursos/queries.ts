@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth-context";
 import {
+  contaProgresso,
   cursosDb,
   ordenarAulas,
   type Aula,
@@ -76,15 +77,23 @@ export function useTotaisDeAulas(cursoIds: string[]) {
     queryKey: ["cursos", "totais", [...cursoIds].sort().join(",")],
     enabled: cursoIds.length > 0,
     queryFn: async () => {
-      const linhas = await dados<Pick<Aula, "curso_id" | "tipo">[]>(
-        cursosDb().from("aulas").select("curso_id, tipo").in("curso_id", cursoIds).eq("publicada", true),
+      // A ementa traz as aulas sem o link do vídeo (o aluno não lê aulas ainda bloqueadas).
+      const listas = await Promise.all(
+        cursoIds.map((id) => dados<EmentaLinha[]>(cursosDb().rpc("ementa_do_curso", { _curso: id }))),
       );
       const mapa: Record<string, number> = {};
-      for (const l of linhas) if (l.tipo !== "ao_vivo") mapa[l.curso_id] = (mapa[l.curso_id] ?? 0) + 1;
+      cursoIds.forEach((id, i) => {
+        mapa[id] = listas[i].filter((l) => l.publicada && contaProgresso(l)).length;
+      });
       return mapa;
     },
   });
 }
+
+type EmentaLinha = Pick<
+  Aula,
+  "id" | "curso_id" | "modulo_id" | "titulo" | "tipo" | "duracao_min" | "duracao_seg" | "ordem" | "publicada" | "live_inicio" | "live_status"
+>;
 
 export function useMeuProgresso() {
   const { user } = useAuth();
@@ -103,16 +112,25 @@ export interface CursoCompleto {
   equipe: MembroEquipe[];
 }
 
-export function useCurso(cursoId: string) {
+/**
+ * Curso com módulos e aulas. Sem `completo`, as aulas vêm da ementa (sem link do vídeo nem texto),
+ * que é o que o aluno pode ver. O editor usa `completo: true` (só quem ensina lê tudo).
+ */
+export function useCurso(cursoId: string, opcoes: { completo?: boolean } = {}) {
+  const completo = !!opcoes.completo;
   return useQuery({
-    queryKey: chaves.curso(cursoId),
+    queryKey: [...chaves.curso(cursoId), completo ? "completo" : "ementa"],
     enabled: !!cursoId,
     queryFn: async (): Promise<CursoCompleto | null> => {
       const db = cursosDb();
       const [curso, modulos, aulas, equipe] = await Promise.all([
         dados<Curso | null>(db.from("cursos").select("*").eq("id", cursoId).maybeSingle()),
         dados<Modulo[]>(db.from("modulos").select("*").eq("curso_id", cursoId).order("ordem")),
-        dados<Aula[]>(db.from("aulas").select("*").eq("curso_id", cursoId)),
+        completo
+          ? dados<Aula[]>(db.from("aulas").select("*").eq("curso_id", cursoId))
+          : dados<EmentaLinha[]>(db.rpc("ementa_do_curso", { _curso: cursoId })).then((linhas) =>
+              linhas.map((l): Aula => ({ ...l, youtube_id: null, conteudo: null, publicada_em: null })),
+            ),
         dados<MembroEquipe[]>(db.rpc("equipe_do_curso", { _curso: cursoId })),
       ]);
       if (!curso) return null;
@@ -195,6 +213,10 @@ export function useConcluirAula() {
   });
 }
 
-export async function salvarPosicao(aulaId: string, segundos: number) {
-  await cursosDb().rpc("salvar_posicao", { _aula: aulaId, _segundos: Math.floor(segundos) });
+export async function salvarPosicao(aulaId: string, segundos: number, maxAssistido?: number) {
+  await cursosDb().rpc("salvar_posicao", {
+    _aula: aulaId,
+    _segundos: Math.floor(segundos),
+    _max: maxAssistido == null ? null : Math.floor(maxAssistido),
+  });
 }
