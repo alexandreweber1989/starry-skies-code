@@ -91,16 +91,6 @@ export async function gerarCertificadoPdf(cert: Certificado, config: ConfigCerti
   };
   const xPastor = 230;
   const xProf = W - 330;
-  if (config.assinatura_url) {
-    try {
-      const bytes = await buscarBytes(config.assinatura_url);
-      const img = config.assinatura_url.toLowerCase().includes(".png") ? await pdf.embedPng(bytes) : await pdf.embedJpg(bytes);
-      const escala = Math.min(180 / img.width, 50 / img.height);
-      page.drawImage(img, { x: xPastor - (img.width * escala) / 2, y: linhaY + 4, width: img.width * escala, height: img.height * escala });
-    } catch {
-      /* segue sem a imagem da assinatura */
-    }
-  }
   assinatura(xPastor, cert.pastor_nome || config.pastor_nome, config.pastor_cargo || "Pastor Titular");
   assinatura(xProf, cert.professores || "", (cert.professores ?? "").includes(",") ? "Professores" : "Professor(a)");
 

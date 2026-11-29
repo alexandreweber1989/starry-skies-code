@@ -11,10 +11,32 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { capaYoutube, cursosDb, extrairYoutubeId, mensagemErro, type Aula, type Material, type TipoAula } from "@/lib/cursos/db";
 import { cn } from "@/lib/utils";
+import { SeloVideo, formatarSegundos, useInfoVideo } from "./video-info";
 
-type Rascunho = Pick<Aula, "titulo" | "tipo" | "youtube_id" | "conteudo" | "duracao_min" | "publicada">;
+type Rascunho = Pick<
+  Aula,
+  "titulo" | "tipo" | "youtube_id" | "conteudo" | "duracao_min" | "duracao_seg" | "publicada" | "live_inicio" | "live_status"
+>;
 
-const VAZIO: Rascunho = { titulo: "", tipo: "video", youtube_id: null, conteudo: "", duracao_min: 0, publicada: false };
+const VAZIO: Rascunho = {
+  titulo: "",
+  tipo: "video",
+  youtube_id: null,
+  conteudo: "",
+  duracao_min: 0,
+  duracao_seg: null,
+  publicada: false,
+  live_inicio: null,
+  live_status: null,
+};
+
+/** "2026-12-01T19:30" (horário local) ⇄ ISO */
+function paraCampoData(iso: string | null) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+}
 
 export function AulaDialog({
   aberto,
@@ -45,19 +67,44 @@ export function AulaDialog({
 
   const set = <K extends keyof Rascunho>(k: K, v: Rascunho[K]) => setF((x) => ({ ...x, [k]: v }));
   const idVideo = link ? extrairYoutubeId(link) : null;
+  const usaVideo = f.tipo === "video" || f.tipo === "ao_vivo";
+  const info = useInfoVideo(usaVideo ? link : "");
+
+  // Preenche título, duração e, se for live, a data — sem apagar o que a pessoa já escreveu.
+  useEffect(() => {
+    const v = info.data;
+    if (!v) return;
+    setF((x) => {
+      const n = { ...x };
+      if (!n.titulo.trim()) n.titulo = v.titulo;
+      if (v.duracao_seg) {
+        n.duracao_seg = v.duracao_seg;
+        n.duracao_min = Math.ceil(v.duracao_seg / 60);
+      }
+      if (v.live === "upcoming" || v.live === "live") {
+        n.tipo = "ao_vivo";
+        if (v.inicio && !n.live_inicio) n.live_inicio = v.inicio;
+      }
+      return n;
+    });
+  }, [info.data]);
 
   async function salvar() {
     if (f.titulo.trim().length < 2) return toast.error("Dê um título para a aula.");
     if (f.tipo === "video" && !idVideo) return toast.error("Cole o link do vídeo do YouTube.");
+    if (f.tipo === "ao_vivo" && !idVideo) return toast.error("Cole o link da live no YouTube.");
     setSalvando(true);
     try {
       const linha = {
         titulo: f.titulo.trim(),
         tipo: f.tipo,
-        youtube_id: f.tipo === "video" ? idVideo : null,
+        youtube_id: usaVideo ? idVideo : null,
         conteudo: f.conteudo?.trim() || null,
         duracao_min: f.duracao_min || 0,
+        duracao_seg: usaVideo && idVideo === aula?.youtube_id ? (f.duracao_seg ?? null) : usaVideo ? (info.data?.duracao_seg ?? null) : null,
         publicada: f.publicada,
+        live_inicio: f.tipo === "ao_vivo" ? f.live_inicio : null,
+        ...(f.tipo === "ao_vivo" ? { live_status: f.live_status ?? "agendada" } : {}),
       };
       const r = aula
         ? await cursosDb().from("aulas").update(linha).eq("id", aula.id)
@@ -75,6 +122,7 @@ export function AulaDialog({
 
   const tipos: { id: TipoAula; rotulo: string }[] = [
     { id: "video", rotulo: "Vídeo" },
+    { id: "ao_vivo", rotulo: "Ao vivo" },
     { id: "texto", rotulo: "Texto" },
   ];
 
@@ -110,23 +158,90 @@ export function AulaDialog({
                 </button>
               ))}
             </div>
-            <p className="text-xs text-muted-foreground">Provas e aulas ao vivo chegam na próxima etapa.</p>
+            <p className="text-xs text-muted-foreground">
+              {f.tipo === "ao_vivo"
+                ? "Anuncie a live com data e hora. Quando a transmissão terminar, ela vira aula gravada sozinha."
+                : "Provas chegam na próxima etapa."}
+            </p>
           </div>
 
-          {f.tipo === "video" && (
+          {usaVideo && (
             <div className="space-y-2">
-              <Label htmlFor="aula-link">Link do YouTube</Label>
+              <Label htmlFor="aula-link">{f.tipo === "ao_vivo" ? "Link da live no YouTube" : "Link do YouTube"}</Label>
               <Input
                 id="aula-link"
                 className="h-12"
                 value={link}
                 onChange={(e) => setLink(e.target.value)}
-                placeholder="https://youtu.be/…"
+                placeholder={f.tipo === "ao_vivo" ? "https://youtube.com/live/…" : "https://youtu.be/…"}
                 inputMode="url"
               />
-              <p className="text-xs text-muted-foreground">Pode ser um vídeo “não listado” do canal da igreja.</p>
+              <p className="text-xs text-muted-foreground">
+                Use vídeos “Não listados” do canal da igreja: não aparecem no canal nem na busca, mas tocam aqui. Vídeo
+                “Privado” não toca em nenhum site.
+              </p>
               {link && !idVideo && <p className="text-xs text-destructive">Não reconheci esse link.</p>}
-              {idVideo && <img src={capaYoutube(idVideo)} alt="" className="aspect-video w-48 rounded-xl object-cover" />}
+              {idVideo && (
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
+                  <img src={capaYoutube(idVideo)} alt="" className="aspect-video w-48 rounded-xl object-cover" />
+                  <div className="space-y-1 text-xs">
+                    {info.isLoading && <span className="text-muted-foreground">Conferindo no YouTube…</span>}
+                    {info.isError && (
+                      <span className="text-muted-foreground">
+                        Não consegui conferir no YouTube agora: {(info.error as Error)?.message} Você pode salvar mesmo assim.
+                      </span>
+                    )}
+                    {info.data === null && (
+                      <SeloVideo privacidade="private" incorporavel={false} />
+                    )}
+                    {info.data && (
+                      <>
+                        <div className="font-medium">{info.data.titulo}</div>
+                        {info.data.duracao_seg > 0 && (
+                          <div className="text-muted-foreground">Duração: {formatarSegundos(info.data.duracao_seg)}</div>
+                        )}
+                        <SeloVideo privacidade={info.data.privacidade} incorporavel={info.data.incorporavel} live={info.data.live} />
+                      </>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {f.tipo === "ao_vivo" && (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="aula-live-inicio">Data e hora da live</Label>
+                <Input
+                  id="aula-live-inicio"
+                  type="datetime-local"
+                  className="h-12"
+                  value={paraCampoData(f.live_inicio)}
+                  onChange={(e) => set("live_inicio", e.target.value ? new Date(e.target.value).toISOString() : null)}
+                />
+              </div>
+              {aula?.tipo === "ao_vivo" && (
+                <div className="space-y-2">
+                  <Label>Situação</Label>
+                  <div className="flex gap-2">
+                    {(["agendada", "ao_vivo", "gravada"] as const).map((st) => (
+                      <button
+                        key={st}
+                        type="button"
+                        onClick={() => set("live_status", st)}
+                        aria-pressed={f.live_status === st}
+                        className={cn(
+                          "h-12 flex-1 rounded-xl border text-xs font-medium",
+                          f.live_status === st ? "border-foreground bg-foreground text-background" : "border-border",
+                        )}
+                      >
+                        {st === "agendada" ? "Agendada" : st === "ao_vivo" ? "Ao vivo" : "Gravada"}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           )}
 

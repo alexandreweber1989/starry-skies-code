@@ -12,7 +12,7 @@ import {
   Lock,
   Paperclip,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -21,6 +21,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { BarraProgresso, EstadoVazio, ICONE_TIPO } from "@/components/cursos/ui";
 import { Markdown } from "@/components/cursos/markdown";
 import { YoutubePlayer } from "@/components/cursos/youtube-player";
+import { AulaAoVivo } from "@/components/cursos/aula-ao-vivo";
 import { cursosDb, mensagemErro, type Aula, type Material } from "@/lib/cursos/db";
 import { situacaoDasAulas } from "@/lib/cursos/liberacao";
 import {
@@ -47,6 +48,24 @@ function useAula(aulaId: string) {
       return data as Aula | null;
     },
   });
+}
+
+/** Curso da aula mesmo quando ela está bloqueada (aí a tabela de aulas não a devolve). */
+function useCursoDaAula(aulaId: string, habilitado: boolean) {
+  return useQuery({
+    queryKey: ["cursos", "curso-da-aula", aulaId],
+    enabled: habilitado,
+    queryFn: async () => {
+      const { data, error } = await cursosDb().rpc("curso_da_aula", { _aula: aulaId });
+      if (error) throw error;
+      return (data as string | null) ?? null;
+    },
+  });
+}
+
+/** Assistido o bastante: faltando até 25 s ou 90% (o menor dos dois); vídeos curtos, 90%. Igual ao banco. */
+function limiteParaConcluir(dur: number) {
+  return dur - 25 > 0 ? Math.min(dur * 0.9, dur - 25) : dur * 0.9;
 }
 
 function useMateriais(aulaId: string, habilitado: boolean) {
@@ -79,7 +98,8 @@ function PaginaAula() {
   const { aulaId } = Route.useParams();
   const navigate = useNavigate();
   const aula = useAula(aulaId);
-  const cursoId = aula.data?.curso_id ?? "";
+  const reserva = useCursoDaAula(aulaId, !aula.isLoading && !aula.data);
+  const cursoId = aula.data?.curso_id ?? reserva.data ?? "";
   const curso = useCurso(cursoId);
   const { data: professor } = useEProfessor(cursoId);
   const matriculas = useMinhasMatriculas();
@@ -87,6 +107,8 @@ function PaginaAula() {
   const concluir = useConcluirAula();
   const [listaAberta, setListaAberta] = useState(false);
   const [parabens, setParabens] = useState(false);
+  const [video, setVideo] = useState<{ max: number; duracao: number } | null>(null);
+  const ultimoAviso = useRef(0);
 
   const matricula = matriculas.data?.find((m) => m.curso_id === cursoId);
   const matriculado = matricula?.status === "ativa" || matricula?.status === "concluida";
@@ -103,8 +125,23 @@ function PaginaAula() {
   const indice = publicadas.findIndex((a) => a.id === aulaId);
   const anterior = indice > 0 ? publicadas[indice - 1] : null;
   const proxima = indice >= 0 && indice < publicadas.length - 1 ? publicadas[indice + 1] : null;
-  const posicao = meuProgresso.find((p) => p.aula_id === aulaId)?.posicao_seg ?? 0;
+  const meuRegistro = meuProgresso.find((p) => p.aula_id === aulaId);
+  const posicao = meuRegistro?.posicao_seg ?? 0;
   const jaConcluida = estado === "concluida";
+  const itemEmenta = publicadas.find((x) => x.id === aulaId);
+  const permitePular = !!curso.data?.curso.permite_pular || jaConcluida || !!professor;
+  useEffect(() => setVideo(null), [aulaId]);
+
+  // Pode concluir? Vídeo: assistido até faltar 25 s ou 90% (o banco confere de novo).
+  const podeConcluir = (() => {
+    const x = aula.data;
+    if (!x || jaConcluida || permitePular) return true;
+    if (x.tipo === "ao_vivo" && x.live_status !== "gravada") return false;
+    if (!x.youtube_id) return true;
+    const dur = video?.duracao || x.duracao_seg || x.duracao_min * 60;
+    const max = Math.max(video?.max ?? 0, meuRegistro?.max_assistido_seg ?? 0);
+    return !dur || max >= limiteParaConcluir(dur);
+  })();
 
   async function onConcluir() {
     try {
@@ -122,7 +159,7 @@ function PaginaAula() {
     }
   }
 
-  if (aula.isLoading || (cursoId && curso.isLoading)) {
+  if (aula.isLoading || reserva.isLoading || (cursoId && curso.isLoading)) {
     return (
       <div className="min-h-screen bg-background">
         <div className="aspect-video w-full bg-black lg:max-w-5xl" />
@@ -130,7 +167,7 @@ function PaginaAula() {
       </div>
     );
   }
-  if (!aula.data || !curso.data) {
+  if (!curso.data || (!aula.data && !itemEmenta)) {
     return (
       <div className="pt-16">
         <EstadoVazio
@@ -146,7 +183,7 @@ function PaginaAula() {
     );
   }
 
-  const a = aula.data;
+  const a: Aula = aula.data ?? { ...itemEmenta!, youtube_id: null, conteudo: null, publicada_em: null };
   const listaAulas = (
     <ol className="divide-y divide-border">
       {curso.data.modulos.map((m) => {
@@ -238,30 +275,47 @@ function PaginaAula() {
               }
               acao={
                 <Button asChild className="h-11 rounded-full px-5">
-                  <Link
-                    to={sit?.proxima && matriculado ? "/cursos/aula/$aulaId" : "/cursos/curso/$cursoId"}
-                    params={sit?.proxima && matriculado ? { aulaId: sit.proxima.id } : { cursoId }}
-                  >
-                    {matriculado ? "Ir para a próxima aula liberada" : "Ver o curso"}
-                  </Link>
+                  {sit?.proxima && matriculado ? (
+                    <Link to="/cursos/aula/$aulaId" params={{ aulaId: sit.proxima.id }}>
+                      Ir para a próxima aula liberada
+                    </Link>
+                  ) : (
+                    <Link to="/cursos/curso/$cursoId" params={{ cursoId }}>
+                      Ver o curso
+                    </Link>
+                  )}
                 </Button>
               }
             />
           </div>
         ) : (
           <>
-            {a.tipo === "video" && a.youtube_id && (
-              <div className="sticky top-14 z-20 bg-black lg:static">
-                <div className="mx-auto max-w-5xl">
-                  <YoutubePlayer
-                    key={a.id}
-                    videoId={a.youtube_id}
-                    inicio={jaConcluida ? 0 : posicao}
-                    titulo={a.titulo}
-                    onPosicao={(s) => matriculado && salvarPosicao(a.id, s)}
-                  />
+            {a.tipo === "ao_vivo" && a.live_status !== "gravada" ? (
+              <AulaAoVivo aula={a} tituloCurso={curso.data.curso.titulo} />
+            ) : (
+              a.youtube_id && (
+                <div className="sticky top-14 z-20 bg-black lg:static">
+                  <div className="mx-auto max-w-5xl">
+                    <YoutubePlayer
+                      key={a.id}
+                      videoId={a.youtube_id}
+                      inicio={jaConcluida ? 0 : posicao}
+                      maxInicial={meuRegistro?.max_assistido_seg ?? 0}
+                      permitePular={permitePular}
+                      titulo={a.titulo}
+                      onProgresso={(p) => {
+                        setVideo({ max: p.max, duracao: p.duracao });
+                        if (matriculado) void salvarPosicao(a.id, p.posicao, p.max);
+                      }}
+                      onBloqueio={() => {
+                        if (Date.now() - ultimoAviso.current < 4000) return;
+                        ultimoAviso.current = Date.now();
+                        toast.info("Assista até aqui para avançar. Você pode voltar quando quiser.");
+                      }}
+                    />
+                  </div>
                 </div>
-              </div>
+              )
             )}
 
             <article className="mx-auto max-w-3xl space-y-6 px-4 pb-32 pt-5 sm:px-6 lg:pb-16">
@@ -322,10 +376,12 @@ function PaginaAula() {
                   <Button
                     className={cn("h-12 flex-1 rounded-full text-base", jaConcluida && "bg-emerald-600 hover:bg-emerald-700")}
                     onClick={onConcluir}
-                    disabled={concluir.isPending || (!matriculado && !proxima)}
+                    disabled={concluir.isPending || (!matriculado && !proxima) || (!podeConcluir && !jaConcluida)}
                   >
                     {concluir.isPending ? (
                       "Salvando…"
+                    ) : !podeConcluir && !jaConcluida ? (
+                      a.tipo === "ao_vivo" ? "Conta depois da transmissão" : "Assista ao vídeo para concluir"
                     ) : jaConcluida ? (
                       <>
                         <CheckCircle2 className="h-5 w-5" aria-hidden /> {proxima ? "Concluída · próxima" : "Concluída"}

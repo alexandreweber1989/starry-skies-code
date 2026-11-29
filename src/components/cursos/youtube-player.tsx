@@ -4,6 +4,8 @@ import { useEffect, useRef } from "react";
 interface YTPlayer {
   getCurrentTime(): number;
   getDuration(): number;
+  getPlayerState(): number;
+  seekTo(seconds: number, allowSeekAhead: boolean): void;
   destroy(): void;
 }
 interface YTNamespace {
@@ -44,79 +46,122 @@ function carregarApi(): Promise<YTNamespace> {
   return carregando;
 }
 
+export interface ProgressoVideo {
+  posicao: number;
+  /** ponto mais longe assistido sem pular */
+  max: number;
+  duracao: number;
+}
+
 /**
- * Player do YouTube que começa de onde a pessoa parou e avisa a posição
- * a cada 15 s, ao pausar e ao sair da página.
+ * Player do YouTube:
+ * - começa de onde a pessoa parou e avisa o progresso a cada 15 s, ao pausar e ao sair;
+ * - sem `permitePular`, não deixa avançar além do ponto mais longe já assistido
+ *   (voltar, pausar, velocidade e tela cheia continuam livres).
  */
 export function YoutubePlayer({
   videoId,
   inicio = 0,
-  onPosicao,
+  maxInicial = 0,
+  permitePular = true,
+  onProgresso,
   onFim,
+  onBloqueio,
   titulo,
 }: {
   videoId: string;
   inicio?: number;
-  onPosicao?: (segundos: number) => void;
+  maxInicial?: number;
+  permitePular?: boolean;
+  onProgresso?: (p: ProgressoVideo) => void;
   onFim?: () => void;
+  onBloqueio?: (max: number) => void;
   titulo: string;
 }) {
   const alvo = useRef<HTMLDivElement>(null);
-  const cb = useRef({ onPosicao, onFim });
-  cb.current = { onPosicao, onFim };
+  const cb = useRef({ onProgresso, onFim, onBloqueio, permitePular });
+  cb.current = { onProgresso, onFim, onBloqueio, permitePular };
 
   useEffect(() => {
     let player: YTPlayer | null = null;
-    let timer: ReturnType<typeof setInterval> | null = null;
+    let relogio: ReturnType<typeof setInterval> | null = null;
+    let salvarTimer: ReturnType<typeof setInterval> | null = null;
     let cancelado = false;
-    const salvar = () => {
+    let max = Math.max(0, maxInicial);
+    let ultimo = Math.min(inicio, max || inicio);
+
+    const ler = () => {
       try {
-        const t = player?.getCurrentTime?.();
-        if (typeof t === "number" && t > 0) cb.current.onPosicao?.(t);
+        return { t: player?.getCurrentTime?.() ?? 0, d: player?.getDuration?.() ?? 0 };
       } catch {
-        /* player já destruído */
+        return { t: 0, d: 0 };
       }
+    };
+    const avisar = () => {
+      const { t, d } = ler();
+      if (t > 0 || max > 0) cb.current.onProgresso?.({ posicao: t, max, duracao: d });
+    };
+    // Confere a cada meio segundo: avanço normal aumenta o máximo; salto além dele volta.
+    const conferir = () => {
+      const { t } = ler();
+      if (!cb.current.permitePular && t > max + 2.5 && t - ultimo > 2.5) {
+        try {
+          player?.seekTo(max, true);
+        } catch {
+          /* ignora */
+        }
+        cb.current.onBloqueio?.(max);
+        ultimo = max;
+        return;
+      }
+      if (t - ultimo <= 2.5 || cb.current.permitePular) max = Math.max(max, t);
+      ultimo = t;
     };
 
     carregarApi().then((YT) => {
       if (cancelado || !alvo.current) return;
       const div = document.createElement("div");
       alvo.current.replaceChildren(div);
+      const comeco = Math.max(0, Math.floor(Math.min(inicio, cb.current.permitePular ? inicio : max || inicio) - 3));
       player = new YT.Player(div, {
         videoId,
         host: "https://www.youtube-nocookie.com",
-        playerVars: { start: Math.max(0, Math.floor(inicio - 3)), rel: 0, playsinline: 1, modestbranding: 1 },
+        playerVars: { start: comeco, rel: 0, playsinline: 1, modestbranding: 1, iv_load_policy: 3 },
         events: {
           onStateChange: (e) => {
             if (e.data === YT.PlayerState.PLAYING) {
-              if (!timer) timer = setInterval(salvar, 15_000);
+              if (!relogio) relogio = setInterval(conferir, 500);
+              if (!salvarTimer) salvarTimer = setInterval(avisar, 15_000);
             } else {
-              if (timer) clearInterval(timer);
-              timer = null;
-              salvar();
+              conferir();
+              if (relogio) clearInterval(relogio);
+              if (salvarTimer) clearInterval(salvarTimer);
+              relogio = salvarTimer = null;
+              avisar();
               if (e.data === YT.PlayerState.ENDED) cb.current.onFim?.();
             }
           },
         },
       });
-      const iframe = div.tagName === "IFRAME" ? div : alvo.current.querySelector("iframe");
+      const iframe = alvo.current.querySelector("iframe");
       iframe?.setAttribute("title", titulo);
     });
 
-    const aoEsconder = () => document.visibilityState === "hidden" && salvar();
+    const aoEsconder = () => document.visibilityState === "hidden" && avisar();
     document.addEventListener("visibilitychange", aoEsconder);
     return () => {
       cancelado = true;
       document.removeEventListener("visibilitychange", aoEsconder);
-      if (timer) clearInterval(timer);
-      salvar();
+      if (relogio) clearInterval(relogio);
+      if (salvarTimer) clearInterval(salvarTimer);
+      avisar();
       try {
         player?.destroy();
       } catch {
         /* ignora */
       }
     };
-    // a posição inicial só vale na montagem
+    // posição e máximo iniciais só valem na montagem
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [videoId]);
 

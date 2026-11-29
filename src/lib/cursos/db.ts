@@ -40,6 +40,7 @@ export interface Curso {
   nota_minima: number;
   emite_certificado: boolean;
   destaque: boolean;
+  permite_pular: boolean;
   criado_por: string;
   publicado_em: string | null;
   created_at: string;
@@ -63,9 +64,19 @@ export interface Aula {
   youtube_id: string | null;
   conteudo: string | null;
   duracao_min: number;
+  duracao_seg: number | null;
   ordem: number;
   publicada: boolean;
   publicada_em: string | null;
+  live_inicio: string | null;
+  live_status: "agendada" | "ao_vivo" | "gravada" | null;
+  origem?: "manual" | "playlist";
+  playlist_id?: string | null;
+}
+
+/** A aula conta para progresso/certificado? (live só depois de virar gravação) — espelha cursos.conta_progresso */
+export function contaProgresso(a: Pick<Aula, "tipo" | "live_status">) {
+  return a.tipo !== "ao_vivo" || a.live_status === "gravada";
 }
 
 export interface Material {
@@ -97,6 +108,7 @@ export interface ProgressoAula {
   aula_id: string;
   curso_id: string;
   posicao_seg: number;
+  max_assistido_seg: number;
   concluida: boolean;
   concluida_em: string | null;
   updated_at: string;

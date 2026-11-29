@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { ImagePlus, Loader2, Lock, Search, Trash2, UserPlus } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Lock, Search, Trash2, UserPlus } from "lucide-react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -41,8 +41,6 @@ function Certificado() {
   const config = useConfigCertificado();
   const [f, setF] = useState<ConfigCertificado>({ pastor_nome: "", pastor_cargo: "Pastor Titular", assinatura_url: null });
   const [salvando, setSalvando] = useState(false);
-  const [enviando, setEnviando] = useState(false);
-  const arquivo = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (config.data) setF(config.data);
   }, [config.data]);
@@ -54,24 +52,6 @@ function Certificado() {
     if (error) return toast.error(mensagemErro(error));
     toast.success("Configuração salva.");
     qc.invalidateQueries({ queryKey: chaves.config });
-  }
-
-  async function enviar(file: File) {
-    if (!/^image\/(png|jpeg)$/.test(file.type)) return toast.error("Use PNG (de preferência com fundo transparente) ou JPG.");
-    setEnviando(true);
-    try {
-      const caminho = `config/assinatura-${Date.now()}.${file.type === "image/png" ? "png" : "jpg"}`;
-      const { error } = await supabase.storage.from("cursos-capas").upload(caminho, file, { contentType: file.type });
-      if (error) throw error;
-      const url = supabase.storage.from("cursos-capas").getPublicUrl(caminho).data.publicUrl;
-      const novo = { ...f, assinatura_url: url };
-      setF(novo);
-      await salvar(novo);
-    } catch (e) {
-      toast.error(mensagemErro(e));
-    } finally {
-      setEnviando(false);
-    }
   }
 
   return (
@@ -90,23 +70,10 @@ function Certificado() {
           <Input id="cargo" className="h-12" value={f.pastor_cargo} onChange={(e) => setF({ ...f, pastor_cargo: e.target.value })} />
         </div>
       </div>
-      <div className="space-y-2">
-        <Label>Assinatura (imagem)</Label>
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <div className="grid h-20 w-56 place-items-center rounded-xl border border-dashed border-border bg-white">
-            {f.assinatura_url ? (
-              <img src={f.assinatura_url} alt="Assinatura atual" className="max-h-16 max-w-[200px] object-contain" />
-            ) : (
-              <span className="text-xs text-muted-foreground">Sem assinatura</span>
-            )}
-          </div>
-          <input ref={arquivo} type="file" accept="image/png,image/jpeg" className="hidden" onChange={(e) => e.target.files?.[0] && enviar(e.target.files[0])} />
-          <Button variant="outline" className="h-11 rounded-full" onClick={() => arquivo.current?.click()} disabled={enviando}>
-            {enviando ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <ImagePlus className="h-4 w-4" aria-hidden />}
-            Enviar assinatura
-          </Button>
-        </div>
-      </div>
+      <p className="rounded-xl bg-muted px-4 py-3 text-sm">
+        As assinaturas são feitas à mão: o certificado sai com as linhas em branco, com o nome e o cargo embaixo, pronto para
+        imprimir e assinar.
+      </p>
       <Button className="h-12 rounded-full px-6" onClick={() => salvar()} disabled={salvando}>
         {salvando ? "Salvando…" : "Salvar"}
       </Button>

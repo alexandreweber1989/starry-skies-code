@@ -36,7 +36,7 @@ const ABAS = [
 
 function EditarCurso() {
   const { cursoId } = Route.useParams();
-  const { data, isLoading } = useCurso(cursoId);
+  const { data, isLoading } = useCurso(cursoId, { completo: true });
   const { data: professor, isLoading: carregandoPerm } = useEProfessor(cursoId);
   const { user, isAdmin } = useAuth();
   const qc = useQueryClient();

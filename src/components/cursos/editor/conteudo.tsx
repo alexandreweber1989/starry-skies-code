@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, Eye, EyeOff, Pencil, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Eye, EyeOff, ListVideo, Pencil, Plus, Radio, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import {
@@ -20,6 +20,7 @@ import { ICONE_TIPO } from "@/components/cursos/ui";
 import { cursosDb, mensagemErro, type Aula, type Modulo } from "@/lib/cursos/db";
 import type { CursoCompleto } from "@/lib/cursos/queries";
 import { AulaDialog } from "./aula-dialog";
+import { ImportarPlaylist } from "./importar-playlist";
 
 type Confirmacao = { titulo: string; texto: string; acao: () => Promise<void> } | null;
 
@@ -29,6 +30,7 @@ export function EditorConteudo({ dados }: { dados: CursoCompleto }) {
   const [moduloEdit, setModuloEdit] = useState<{ modulo: Modulo | null; titulo: string } | null>(null);
   const [aulaEdit, setAulaEdit] = useState<{ moduloId: string; aula: Aula | null } | null>(null);
   const [confirmar, setConfirmar] = useState<Confirmacao>(null);
+  const [importar, setImportar] = useState(false);
   const atualizar = () => qc.invalidateQueries({ queryKey: ["cursos"] });
 
   async function mover<T extends { id: string }>(tabela: "modulos" | "aulas", lista: T[], i: number, dir: -1 | 1) {
@@ -118,6 +120,18 @@ export function EditorConteudo({ dados }: { dados: CursoCompleto }) {
                       <Icone className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
                       <button type="button" className="min-h-[44px] min-w-0 flex-1 px-2 text-left text-sm hover:underline" onClick={() => setAulaEdit({ moduloId: m.id, aula: a })}>
                         <span className="line-clamp-2">{a.titulo}</span>
+                        {a.tipo === "ao_vivo" && (
+                          <span className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+                            <Radio className="h-3 w-3" aria-hidden />
+                            {a.live_status === "gravada"
+                              ? "Live gravada"
+                              : a.live_status === "ao_vivo"
+                                ? "Ao vivo agora"
+                                : a.live_inicio
+                                  ? `Live em ${new Date(a.live_inicio).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}`
+                                  : "Live sem data"}
+                          </span>
+                        )}
                       </button>
                       <Button
                         variant="ghost"
@@ -177,9 +191,16 @@ export function EditorConteudo({ dados }: { dados: CursoCompleto }) {
           );
         })}
       </ol>
-      <Button variant="outline" className="h-12 w-full rounded-full" onClick={() => setModuloEdit({ modulo: null, titulo: "" })}>
-        <Plus className="h-4 w-4" aria-hidden /> Novo módulo
-      </Button>
+      <div className="grid gap-2 sm:grid-cols-2">
+        <Button variant="outline" className="h-12 rounded-full" onClick={() => setModuloEdit({ modulo: null, titulo: "" })}>
+          <Plus className="h-4 w-4" aria-hidden /> Novo módulo
+        </Button>
+        <Button variant="outline" className="h-12 rounded-full" onClick={() => setImportar(true)} disabled={!modulos.length}>
+          <ListVideo className="h-4 w-4" aria-hidden /> Importar playlist do YouTube
+        </Button>
+      </div>
+
+      <ImportarPlaylist aberto={importar} onFechar={() => setImportar(false)} cursoId={curso.id} modulos={modulos} aulas={aulas} />
 
       <Dialog open={!!moduloEdit} onOpenChange={(v) => !v && setModuloEdit(null)}>
         <DialogContent className="rounded-3xl">
