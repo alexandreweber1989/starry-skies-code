@@ -9,6 +9,7 @@ import { ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { MemberFormDialog } from "@/components/membros/member-form-dialog";
 import { ProfileForm } from "@/components/membros/profile-form";
+import { MesasPertoDeVoce } from "@/components/mesas/mesas-perto-de-voce";
 import { AtivarPush } from "@/components/notificacoes/ativar-push";
 import { InstalarApp } from "@/components/pwa/instalar-app";
 
@@ -78,6 +79,18 @@ function PerfilPage() {
         <div className="mb-8">
           <ProfileForm profile={profile ?? null} userId={user?.id} />
         </div>
+        {user?.id && (
+          <div className="mb-8">
+            <MesasPertoDeVoce
+              userId={user.id}
+              nome={profile?.full_name}
+              telefone={profile?.phone}
+              bairro={profile?.neighborhood}
+              cidade={profile?.city}
+              uf={profile?.state}
+            />
+          </div>
+        )}
         <div className="mb-6">
           <Button variant="outline" onClick={() => setEditing(true)}>Abrir ficha em janela</Button>
         </div>

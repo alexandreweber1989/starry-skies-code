@@ -28,6 +28,9 @@ interface Props {
     city?: string;
     state?: string;
     full: string;
+    /** Ponto da rua escolhida, quando o serviço de mapa informa. */
+    lat?: number;
+    lng?: number;
   }) => void;
   placeholder?: string;
   className?: string;
@@ -185,7 +188,16 @@ export function AddressAutocomplete({ value, onChange, onAddressSelect, placehol
     
     setOpen(false);
     
-    let finalAddress = {
+    let finalAddress: {
+      street: string;
+      number?: string;
+      neighborhood: string;
+      city: string;
+      state: string;
+      full: string;
+      lat?: number;
+      lng?: number;
+    } = {
       street: suggestion.structured_formatting.main_text,
       number: currentParsed.number,
       neighborhood: "",
@@ -209,7 +221,9 @@ export function AddressAutocomplete({ value, onChange, onAddressSelect, placehol
             neighborhood: getComp("sublocality_level_1") || getComp("neighborhood") || "",
             city: getComp("administrative_area_level_2") || getComp("locality") || "",
             state: getComp("administrative_area_level_1") || "",
-            full: res.formatted_address
+            full: res.formatted_address,
+            lat: res.geometry?.location?.lat?.(),
+            lng: res.geometry?.location?.lng?.(),
           };
           
           onChange(formatAddressString(finalAddress));
@@ -229,7 +243,9 @@ export function AddressAutocomplete({ value, onChange, onAddressSelect, placehol
         neighborhood: addr.suburb || addr.neighbourhood || addr.city_district || "",
         city: addr.city || addr.town || addr.village || "",
         state: addr.state || "",
-        full: suggestion.description
+        full: suggestion.description,
+        lat: suggestion.raw.lat != null ? Number(suggestion.raw.lat) : undefined,
+        lng: suggestion.raw.lon != null ? Number(suggestion.raw.lon) : undefined,
       };
       
       onChange(formatAddressString(finalAddress));

@@ -8,6 +8,7 @@ import { ChurchSelect } from "./church-select";
 import { MemberPicker } from "./member-picker";
 import { AddressManager } from "./address-manager";
 import { AddressAutocomplete } from "@/components/ui/address-autocomplete";
+import { localizarBairro } from "@/lib/mesas-proximas";
 
 
 
@@ -47,6 +48,9 @@ export interface MesaRecord {
   meeting_time?: string | null;
   meeting_location?: string | null;
   description?: string | null;
+  bairro?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
 }
 
 /**
@@ -81,6 +85,10 @@ export function MesaDialog({
   const [city, setCity] = useState("");
   const [uf, setUf] = useState("");
   const [fullAddress, setFullAddress] = useState("");
+  // Localização para sugerir a mesa a quem mora perto (quem procura vê só o bairro e
+  // uma distância aproximada; o ponto fica protegido como a própria mesa).
+  const [bairroMesa, setBairroMesa] = useState(mesa?.bairro ?? "");
+  const [pontoRua, setPontoRua] = useState<{ lat: number; lng: number } | null>(null);
   const { data: profiles } = useProfileOptions();
   const qc = useQueryClient();
 
@@ -129,6 +137,8 @@ export function MesaDialog({
     setCity("");
     setUf("");
     setFullAddress("");
+    setBairroMesa(mesa?.bairro ?? "");
+    setPontoRua(null);
   }
 
   /** Preenche os campos estruturados quando a pessoa escolhe uma rua na busca. */
@@ -139,8 +149,13 @@ export function MesaDialog({
     city?: string;
     state?: string;
     full: string;
+    lat?: number;
+    lng?: number;
   }) {
     setStreet(addr.street);
+    setPontoRua(
+      Number.isFinite(addr.lat) && Number.isFinite(addr.lng) ? { lat: addr.lat!, lng: addr.lng! } : null,
+    );
     setNeighborhood(addr.neighborhood ?? "");
     setCity(addr.city ?? "");
     setUf(addr.state ?? "");
@@ -172,6 +187,39 @@ export function MesaDialog({
       // listagens e no mapa). Na edição, preservamos o que já existe — o AddressManager
       // abaixo cuida de atualizar o endereço.
       const addressSummary = buildAddressSummary();
+
+      // Ponto da mesa: o da rua escolhida na busca; senão o centro do bairro. Na edição,
+      // só é recalculado quando o bairro muda ou a mesa ainda não tem ponto.
+      const bairroFinal = (isEdit ? bairroMesa : neighborhood).trim() || null;
+      let ponto: { latitude: number; longitude: number } | null = null;
+      let semLocalizacao = false;
+      if (!isEdit && pontoRua) {
+        ponto = { latitude: pontoRua.lat, longitude: pontoRua.lng };
+      } else if (
+        bairroFinal &&
+        (!isEdit || bairroFinal !== (mesa?.bairro ?? null) || mesa?.latitude == null || mesa?.longitude == null)
+      ) {
+        let cidade = isEdit ? "" : city.trim();
+        let estado = isEdit ? "" : uf.trim();
+        if (!cidade) {
+          const { data: igreja } = await supabase
+            .from("churches")
+            .select("city, state")
+            .eq("id", churchFinal)
+            .maybeSingle();
+          cidade = igreja?.city || "Ponta Grossa"; // a sede não tem cidade cadastrada
+          estado = igreja?.state || "PR";
+        }
+        try {
+          const p = await localizarBairro({ bairro: bairroFinal, cidade, uf: estado || "PR" });
+          // o centro da cidade não serve de ponto de uma mesa
+          if (p?.precisao === "bairro") ponto = { latitude: p.lat, longitude: p.lng };
+        } catch {
+          // mapa fora do ar: salva a mesa sem mexer no ponto
+        }
+        semLocalizacao = !ponto;
+      }
+
       const payload = {
         name: name.trim(),
         rede_id: redeFinal,
@@ -180,6 +228,8 @@ export function MesaDialog({
         meeting_time: time || null,
         meeting_location: isEdit ? location.trim() || null : addressSummary || null,
         description: description.trim() || null,
+        bairro: bairroFinal,
+        ...(ponto ?? {}),
       };
 
       let mesaId = mesa?.id;
@@ -235,9 +285,15 @@ export function MesaDialog({
         const { error } = await supabase.from("mesa_members").insert(rows);
         if (error) throw error;
       }
+      return { semLocalizacao };
     },
-    onSuccess: () => {
+    onSuccess: (r) => {
       toast.success(isEdit ? "Mesa atualizada." : "Mesa criada.");
+      if (r?.semLocalizacao) {
+        toast.warning(
+          "Não achamos o bairro no mapa: a mesa ainda não aparece nas sugestões de mesa mais próxima. Confira o nome do bairro.",
+        );
+      }
       setOpen(false);
       if (!isEdit) {
         setName("");
@@ -252,6 +308,7 @@ export function MesaDialog({
         setCity("");
         setUf("");
         setFullAddress("");
+        setPontoRua(null);
       }
       void qc.invalidateQueries({ queryKey: ["mesa-addresses", mesa?.id] });
       void qc.invalidateQueries({ queryKey: ["mesas-full"] });
@@ -327,12 +384,26 @@ export function MesaDialog({
               <Input type="time" value={time} onChange={(e) => setTime(e.target.value)} />
             </div>
           </div>
+          {isEdit && (
+            <div className="space-y-2">
+              <Label>Bairro da mesa</Label>
+              <Input value={bairroMesa} onChange={(e) => setBairroMesa(e.target.value)} placeholder="Ex.: Uvaranas" />
+              <p className="text-xs text-muted-foreground">
+                Usado para sugerir esta mesa a quem mora perto. Quem procura vê só o bairro e a
+                distância aproximada, nunca o endereço.
+              </p>
+            </div>
+          )}
           {!isEdit && (
             <div className="space-y-2">
               <Label>Endereço da mesa</Label>
               <AddressAutocomplete
                 value={street}
-                onChange={setStreet}
+                onChange={(v) => {
+                  // texto digitado à mão: o ponto da rua escolhida antes não vale mais
+                  setStreet(v);
+                  setPontoRua(null);
+                }}
                 onAddressSelect={handleAddressSelect}
                 placeholder="Comece a digitar a rua..."
               />
@@ -349,6 +420,7 @@ export function MesaDialog({
               <p className="text-xs text-muted-foreground">
                 Busque a rua e selecione; depois informe o número. O endereço fica salvo na mesa
                 e aparece onde for necessário. Você poderá adicionar outros locais depois de criar.
+                Para sugerir a mesa a quem mora perto, quem procura vê só o bairro e a distância.
               </p>
             </div>
           )}

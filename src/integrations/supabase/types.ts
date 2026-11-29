@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
+    PostgrestVersion: "14.18"
   }
   public: {
     Tables: {
@@ -546,6 +546,44 @@ export type Database = {
           },
         ]
       }
+      event_reminders: {
+        Row: {
+          created_at: string | null
+          event_id: string
+          id: string
+          remind_at: string
+          reminded_at: string | null
+          settings: Json | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          event_id: string
+          id?: string
+          remind_at: string
+          reminded_at?: string | null
+          settings?: Json | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          event_id?: string
+          id?: string
+          remind_at?: string
+          reminded_at?: string | null
+          settings?: Json | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_reminders_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       event_rsvps: {
         Row: {
           created_at: string
@@ -607,6 +645,7 @@ export type Database = {
           mesa_id: string | null
           ministry_id: string | null
           rede_id: string | null
+          reminder_settings: Json | null
           requires_rsvp: boolean
           scope: Database["public"]["Enums"]["event_scope"]
           starts_at: string
@@ -629,6 +668,7 @@ export type Database = {
           mesa_id?: string | null
           ministry_id?: string | null
           rede_id?: string | null
+          reminder_settings?: Json | null
           requires_rsvp?: boolean
           scope?: Database["public"]["Enums"]["event_scope"]
           starts_at: string
@@ -651,6 +691,7 @@ export type Database = {
           mesa_id?: string | null
           ministry_id?: string | null
           rede_id?: string | null
+          reminder_settings?: Json | null
           requires_rsvp?: boolean
           scope?: Database["public"]["Enums"]["event_scope"]
           starts_at?: string
@@ -1239,6 +1280,54 @@ export type Database = {
           },
         ]
       }
+      leader_touchpoints: {
+        Row: {
+          channel: string
+          created_at: string
+          id: string
+          leader_id: string
+          member_id: string
+          mesa_id: string
+          note: string | null
+          week_start: string
+        }
+        Insert: {
+          channel?: string
+          created_at?: string
+          id?: string
+          leader_id: string
+          member_id: string
+          mesa_id: string
+          note?: string | null
+          week_start: string
+        }
+        Update: {
+          channel?: string
+          created_at?: string
+          id?: string
+          leader_id?: string
+          member_id?: string
+          mesa_id?: string
+          note?: string | null
+          week_start?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "leader_touchpoints_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "leader_touchpoints_mesa_id_fkey"
+            columns: ["mesa_id"]
+            isOneToOne: false
+            referencedRelation: "mesas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       leads: {
         Row: {
           city: string | null
@@ -1251,6 +1340,8 @@ export type Database = {
           state: string | null
           status: string | null
           suggested_mesa: string | null
+          suggested_mesa_id: string | null
+          user_id: string | null
         }
         Insert: {
           city?: string | null
@@ -1263,6 +1354,8 @@ export type Database = {
           state?: string | null
           status?: string | null
           suggested_mesa?: string | null
+          suggested_mesa_id?: string | null
+          user_id?: string | null
         }
         Update: {
           city?: string | null
@@ -1275,8 +1368,18 @@ export type Database = {
           state?: string | null
           status?: string | null
           suggested_mesa?: string | null
+          suggested_mesa_id?: string | null
+          user_id?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "leads_suggested_mesa_id_fkey"
+            columns: ["suggested_mesa_id"]
+            isOneToOne: false
+            referencedRelation: "mesas"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       media_assets: {
         Row: {
@@ -1391,10 +1494,16 @@ export type Database = {
       }
       membership_requests: {
         Row: {
+          address: string | null
+          age_range: string | null
+          assigned_mesa_id: string | null
+          assigned_to: string | null
+          city: string | null
           created_at: string
           email: string
           full_name: string
           id: string
+          neighborhood: string | null
           notes: string | null
           phone: string | null
           profile_id: string | null
@@ -1402,14 +1511,22 @@ export type Database = {
           requester_name: string | null
           reviewed_at: string | null
           reviewed_by: string | null
+          state: string | null
           status: string
           updated_at: string
+          zip_code: string | null
         }
         Insert: {
+          address?: string | null
+          age_range?: string | null
+          assigned_mesa_id?: string | null
+          assigned_to?: string | null
+          city?: string | null
           created_at?: string
           email: string
           full_name: string
           id?: string
+          neighborhood?: string | null
           notes?: string | null
           phone?: string | null
           profile_id?: string | null
@@ -1417,14 +1534,22 @@ export type Database = {
           requester_name?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null
+          state?: string | null
           status?: string
           updated_at?: string
+          zip_code?: string | null
         }
         Update: {
+          address?: string | null
+          age_range?: string | null
+          assigned_mesa_id?: string | null
+          assigned_to?: string | null
+          city?: string | null
           created_at?: string
           email?: string
           full_name?: string
           id?: string
+          neighborhood?: string | null
           notes?: string | null
           phone?: string | null
           profile_id?: string | null
@@ -1432,10 +1557,27 @@ export type Database = {
           requester_name?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null
+          state?: string | null
           status?: string
           updated_at?: string
+          zip_code?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "membership_requests_assigned_mesa_id_fkey"
+            columns: ["assigned_mesa_id"]
+            isOneToOne: false
+            referencedRelation: "mesas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "membership_requests_assigned_to_fkey"
+            columns: ["assigned_to"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       mesa_addresses: {
         Row: {
@@ -1537,11 +1679,14 @@ export type Database = {
       }
       mesas: {
         Row: {
+          bairro: string | null
           church_id: string | null
           created_at: string
           description: string | null
           id: string
           is_active: boolean
+          latitude: number | null
+          longitude: number | null
           meeting_day: string | null
           meeting_location: string | null
           meeting_time: string | null
@@ -1551,11 +1696,14 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          bairro?: string | null
           church_id?: string | null
           created_at?: string
           description?: string | null
           id?: string
           is_active?: boolean
+          latitude?: number | null
+          longitude?: number | null
           meeting_day?: string | null
           meeting_location?: string | null
           meeting_time?: string | null
@@ -1565,11 +1713,14 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          bairro?: string | null
           church_id?: string | null
           created_at?: string
           description?: string | null
           id?: string
           is_active?: boolean
+          latitude?: number | null
+          longitude?: number | null
           meeting_day?: string | null
           meeting_location?: string | null
           meeting_time?: string | null
@@ -1727,33 +1878,42 @@ export type Database = {
       }
       notifications_history: {
         Row: {
+          audience: string | null
           body: string
           created_at: string | null
           id: string
           metadata: Json | null
+          sent_by: string | null
           status: string | null
           title: string
           type: string
+          url: string | null
           user_id: string | null
         }
         Insert: {
+          audience?: string | null
           body: string
           created_at?: string | null
           id?: string
           metadata?: Json | null
+          sent_by?: string | null
           status?: string | null
           title: string
           type: string
+          url?: string | null
           user_id?: string | null
         }
         Update: {
+          audience?: string | null
           body?: string
           created_at?: string | null
           id?: string
           metadata?: Json | null
+          sent_by?: string | null
           status?: string | null
           title?: string
           type?: string
+          url?: string | null
           user_id?: string | null
         }
         Relationships: []
@@ -1929,7 +2089,7 @@ export type Database = {
           created_at: string
           id: string
           is_private: boolean | null
-          mesa_id: string | null
+          mesa_id: string
           responded_at: string | null
           response: string | null
           status: string
@@ -1942,7 +2102,7 @@ export type Database = {
           created_at?: string
           id?: string
           is_private?: boolean | null
-          mesa_id?: string | null
+          mesa_id: string
           responded_at?: string | null
           response?: string | null
           status?: string
@@ -1955,7 +2115,7 @@ export type Database = {
           created_at?: string
           id?: string
           is_private?: boolean | null
-          mesa_id?: string | null
+          mesa_id?: string
           responded_at?: string | null
           response?: string | null
           status?: string
@@ -2032,13 +2192,8 @@ export type Database = {
           complement: string | null
           conversion_date: string | null
           courses: string[]
-          cpf: string | null
           created_at: string
-          education: string | null
           email: string | null
-          emergency_contact_name: string | null
-          emergency_contact_phone: string | null
-          emergency_contact_relation: string | null
           father_name: string | null
           full_name: string
           gender: string | null
@@ -2061,7 +2216,6 @@ export type Database = {
           phone: string | null
           previous_church: string | null
           profession: string | null
-          rg: string | null
           spouse_name: string | null
           state: string | null
           street: string | null
@@ -2087,13 +2241,8 @@ export type Database = {
           complement?: string | null
           conversion_date?: string | null
           courses?: string[]
-          cpf?: string | null
           created_at?: string
-          education?: string | null
           email?: string | null
-          emergency_contact_name?: string | null
-          emergency_contact_phone?: string | null
-          emergency_contact_relation?: string | null
           father_name?: string | null
           full_name: string
           gender?: string | null
@@ -2116,7 +2265,6 @@ export type Database = {
           phone?: string | null
           previous_church?: string | null
           profession?: string | null
-          rg?: string | null
           spouse_name?: string | null
           state?: string | null
           street?: string | null
@@ -2142,13 +2290,8 @@ export type Database = {
           complement?: string | null
           conversion_date?: string | null
           courses?: string[]
-          cpf?: string | null
           created_at?: string
-          education?: string | null
           email?: string | null
-          emergency_contact_name?: string | null
-          emergency_contact_phone?: string | null
-          emergency_contact_relation?: string | null
           father_name?: string | null
           full_name?: string
           gender?: string | null
@@ -2171,7 +2314,6 @@ export type Database = {
           phone?: string | null
           previous_church?: string | null
           profession?: string | null
-          rg?: string | null
           spouse_name?: string | null
           state?: string | null
           street?: string | null
@@ -2189,6 +2331,33 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      push_config: {
+        Row: {
+          created_at: string
+          id: boolean
+          private_key: string
+          public_key: string
+          subject: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: boolean
+          private_key: string
+          public_key: string
+          subject?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: boolean
+          private_key?: string
+          public_key?: string
+          subject?: string
+          updated_at?: string
+        }
+        Relationships: []
       }
       rede_members: {
         Row: {
@@ -2272,6 +2441,90 @@ export type Database = {
             columns: ["church_id"]
             isOneToOne: false
             referencedRelation: "churches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sermons: {
+        Row: {
+          base_verse: string | null
+          church_id: string | null
+          cover_image_url: string | null
+          created_at: string
+          created_by: string | null
+          dark: boolean
+          id: string
+          is_published: boolean
+          news_id: string | null
+          points: Json
+          preached_on: string | null
+          preacher: string | null
+          published_at: string | null
+          summary: string | null
+          tags: string[]
+          template: string
+          theme: string | null
+          title: string
+          updated_at: string
+          youtube_url: string | null
+        }
+        Insert: {
+          base_verse?: string | null
+          church_id?: string | null
+          cover_image_url?: string | null
+          created_at?: string
+          created_by?: string | null
+          dark?: boolean
+          id?: string
+          is_published?: boolean
+          news_id?: string | null
+          points?: Json
+          preached_on?: string | null
+          preacher?: string | null
+          published_at?: string | null
+          summary?: string | null
+          tags?: string[]
+          template?: string
+          theme?: string | null
+          title: string
+          updated_at?: string
+          youtube_url?: string | null
+        }
+        Update: {
+          base_verse?: string | null
+          church_id?: string | null
+          cover_image_url?: string | null
+          created_at?: string
+          created_by?: string | null
+          dark?: boolean
+          id?: string
+          is_published?: boolean
+          news_id?: string | null
+          points?: Json
+          preached_on?: string | null
+          preacher?: string | null
+          published_at?: string | null
+          summary?: string | null
+          tags?: string[]
+          template?: string
+          theme?: string | null
+          title?: string
+          updated_at?: string
+          youtube_url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sermons_church_id_fkey"
+            columns: ["church_id"]
+            isOneToOne: false
+            referencedRelation: "churches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sermons_news_id_fkey"
+            columns: ["news_id"]
+            isOneToOne: false
+            referencedRelation: "news"
             referencedColumns: ["id"]
           },
         ]
@@ -2533,27 +2786,42 @@ export type Database = {
       }
       user_push_tokens: {
         Row: {
+          auth: string | null
           created_at: string | null
           device_type: string | null
+          endpoint: string | null
           id: string
+          last_used_at: string | null
+          p256dh: string | null
           token: string
           updated_at: string | null
+          user_agent: string | null
           user_id: string | null
         }
         Insert: {
+          auth?: string | null
           created_at?: string | null
           device_type?: string | null
+          endpoint?: string | null
           id?: string
+          last_used_at?: string | null
+          p256dh?: string | null
           token: string
           updated_at?: string | null
+          user_agent?: string | null
           user_id?: string | null
         }
         Update: {
+          auth?: string | null
           created_at?: string | null
           device_type?: string | null
+          endpoint?: string | null
           id?: string
+          last_used_at?: string | null
+          p256dh?: string | null
           token?: string
           updated_at?: string | null
+          user_agent?: string | null
           user_id?: string | null
         }
         Relationships: []
@@ -3093,10 +3361,33 @@ export type Database = {
           first_name: string
         }[]
       }
+      lidera_mesa: { Args: { _mesa: string }; Returns: boolean }
+      lidera_pessoa: {
+        Args: { _lider: string; _pessoa: string }
+        Returns: boolean
+      }
+      mesas_proximas: {
+        Args: { _lat: number; _limite?: number; _lng: number }
+        Returns: {
+          bairro: string
+          dia: string
+          distancia_km: number
+          horario: string
+          mesa_id: string
+          nome: string
+          rede: string
+        }[]
+      }
       notify_cleaning_responsible: { Args: never; Returns: undefined }
+      perfil_sensivel: { Args: { _id: string }; Returns: Json }
+      pode_ver_familia: { Args: { _pessoa: string }; Returns: boolean }
       register_public_visitor: {
         Args: { _full_name: string; _whatsapp: string }
         Returns: Json
+      }
+      shares_group: {
+        Args: { _target: string; _viewer: string }
+        Returns: boolean
       }
     }
     Enums: {
@@ -3127,7 +3418,7 @@ export type Database = {
         | "evento"
         | "acao_social"
         | "treinamento"
-      event_scope: "igreja" | "ministerio" | "rede" | "mesa"
+      event_scope: "igreja" | "ministerio" | "rede" | "mesa" | "congregacao"
       event_status: "rascunho" | "publicado" | "cancelado" | "concluido"
       family_relation:
         | "conjuge"
@@ -3300,7 +3591,7 @@ export const Constants = {
         "acao_social",
         "treinamento",
       ],
-      event_scope: ["igreja", "ministerio", "rede", "mesa"],
+      event_scope: ["igreja", "ministerio", "rede", "mesa", "congregacao"],
       event_status: ["rascunho", "publicado", "cancelado", "concluido"],
       family_relation: [
         "conjuge",
