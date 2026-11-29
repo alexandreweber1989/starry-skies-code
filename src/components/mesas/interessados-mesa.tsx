@@ -68,7 +68,7 @@ export function InteressadosNaMesa({
   const qc = useQueryClient();
   const chave = ["interessados-mesa", mesaId ?? "sem-mesa"];
 
-  const { data: leads } = useQuery({
+  const { data: leads, error: erroLeitura } = useQuery({
     queryKey: chave,
     queryFn: async () => {
       let q = supabase
@@ -107,6 +107,19 @@ export function InteressadosNaMesa({
     onError: (e: Error) => toast.error(e.message),
   });
 
+  // Falha na leitura nunca pode parecer "ninguém pediu".
+  if (erroLeitura) {
+    return (
+      <PanelSection
+        label="Interessados"
+        title={mesaId ? "Interessados na sua mesa" : "Pedidos sem mesa por perto"}
+      >
+        <p role="alert" className="text-sm text-destructive">
+          Não foi possível carregar os interessados: {erroLeitura.message}
+        </p>
+      </PanelSection>
+    );
+  }
   // Sem pedidos abertos, a seção não aparece (o painel fica calmo).
   if (!leads?.length) return null;
 

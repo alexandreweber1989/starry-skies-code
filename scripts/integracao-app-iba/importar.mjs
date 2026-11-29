@@ -267,7 +267,7 @@ async function principal() {
     destUsers.filter((u) => u.email).map((u) => [u.email.trim().toLowerCase(), u]),
   );
   const CAMPOS =
-    "id,full_name,email,phone,birth_date,street,street_number,complement,neighborhood,zip_code,city,state,cpf,profession,marital_status,children_count,has_children,church_id,church_function,gender";
+    "id,full_name,email,phone,birth_date,street,street_number,complement,neighborhood,zip_code,city,state,profession,marital_status,children_count,has_children,church_id,church_function,gender";
   const destPerfis = new Map((await rest("profiles", `select=${CAMPOS}`)).map((p) => [p.id, p]));
   const destIgrejas = await rest(
     "churches",
@@ -342,7 +342,6 @@ async function principal() {
       zip_code: limpo(p.cep),
       city: limpo(p.city),
       state: limpo(p.state)?.toUpperCase() ?? null,
-      cpf: limpo(p.cpf),
       profession: limpo(p.profissao),
       marital_status: estado,
       children_count: filhos,

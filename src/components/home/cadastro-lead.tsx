@@ -41,7 +41,9 @@ export function CadastroLead() {
   /** Mesas encontradas perto do bairro, para a pessoa escolher. */
   const [opcoes, setOpcoes] = useState<{ mesas: MesaProxima[]; precisao: "bairro" | "cidade" } | undefined>(undefined);
   /** Pedido registrado: com a mesa escolhida, ou `null` quando fica com a secretaria. */
-  const [confirmado, setConfirmado] = useState<{ mesa: MesaProxima | null } | undefined>(undefined);
+  const [confirmado, setConfirmado] = useState<{ mesa: MesaProxima | null; repetido?: boolean } | undefined>(undefined);
+  /** O mapa ou a busca falharam: o contato ainda pode ir para a secretaria. */
+  const [falhouBusca, setFalhouBusca] = useState(false);
 
   const formatWhatsApp = (value: string) => {
     const v = value.replace(/\D/g, "");
@@ -64,7 +66,7 @@ export function CadastroLead() {
     setForm(f => ({ ...f, [k]: value }));
   };
 
-  const valido = form.nome.length > 2 && form.whatsapp.replace(/\D/g, "").length >= 10 && form.perfil && form.cidadeId && (form.bairro === "Outro" ? form.bairroManual.length > 1 : form.bairro);
+  const valido = form.nome.trim().length >= 2 && form.whatsapp.replace(/\D/g, "").length >= 10 && form.perfil && form.cidadeId && (form.bairro === "Outro" ? form.bairroManual.trim().length > 1 : form.bairro);
 
   const bairroFinal = () => (form.bairro === "Outro" ? form.bairroManual.trim() : form.bairro);
 
@@ -74,6 +76,7 @@ export function CadastroLead() {
     if (!valido || enviando) return;
     setEnviando(true);
     setErro(null);
+    setFalhouBusca(false);
     try {
       const ponto = await localizarBairro({ bairro: bairroFinal(), cidade: form.cidadeNome, uf: form.uf });
       const mesas = ponto ? await buscarMesasProximas(ponto, 3) : [];
@@ -85,6 +88,7 @@ export function CadastroLead() {
       setOpcoes({ mesas, precisao: ponto?.precisao ?? "cidade" });
     } catch (err) {
       setErro(err instanceof Error ? err.message : "Não foi possível buscar as mesas agora.");
+      setFalhouBusca(true);
     } finally {
       setEnviando(false);
     }
@@ -109,11 +113,14 @@ export function CadastroLead() {
         user_id: sessao.session?.user.id ?? null,
         status: "novo",
       });
-      // 23505: a pessoa logada já tinha pedido esta mesa — o pedido existe, segue igual
-      if (error && error.code !== "23505") throw error;
-      setConfirmado({ mesa });
-    } catch {
-      setErro("Não conseguimos registrar seu pedido agora. Tente de novo em instantes.");
+      // 23505: já existe um pedido aberto deste telefone (ou desta conta) para esta mesa
+      if (error && error.code !== "23505") {
+        setErro(`Não conseguimos registrar seu pedido: ${error.message}`);
+        return;
+      }
+      setConfirmado({ mesa, repetido: error?.code === "23505" });
+    } catch (err) {
+      setErro(`Não conseguimos registrar seu pedido: ${err instanceof Error ? err.message : String(err)}`);
     } finally {
       setEnviando(false);
     }
@@ -123,6 +130,7 @@ export function CadastroLead() {
     setOpcoes(undefined);
     setConfirmado(undefined);
     setErro(null);
+    setFalhouBusca(false);
   }
 
   const anim = !reduce ? { initial: { opacity: 0, y: 20 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, scale: 0.98 } } : {};
@@ -212,6 +220,11 @@ export function CadastroLead() {
                     )}
                   </button>
                   {erro && <p role="alert" className="text-sm text-destructive">{erro}</p>}
+                  {falhouBusca && (
+                    <button type="button" disabled={enviando} onClick={() => registrar(null)} className="self-start text-sm text-foreground underline underline-offset-4 hover:text-primary transition-colors disabled:opacity-50">
+                      Enviar meu contato para a secretaria da igreja
+                    </button>
+                  )}
                   <p className="text-xs text-muted-foreground leading-relaxed">
                     Seu nome, WhatsApp e bairro vão só para a liderança da mesa que você escolher, para te chamar e combinar a primeira visita.
                   </p>
@@ -273,7 +286,9 @@ export function CadastroLead() {
                 </div>
                 <h3 className="font-serif text-3xl lg:text-5xl font-bold text-foreground mb-3">Pronto, {form.nome.trim().split(" ")[0]}!</h3>
                 <p className="text-muted-foreground text-base max-w-lg mx-auto">
-                  {confirmado?.mesa
+                  {confirmado?.repetido
+                    ? `Você já tinha pedido para participar ${confirmado.mesa ? `da ${confirmado.mesa.nome}` : "de uma mesa"}. Se ninguém te chamou ainda no WhatsApp ${form.whatsapp}, fale com a secretaria da igreja.`
+                    : confirmado?.mesa
                     ? `A liderança da ${confirmado.mesa.nome} vai te chamar no WhatsApp ${form.whatsapp} para combinar a primeira visita.`
                     : `A secretaria da igreja vai te chamar no WhatsApp ${form.whatsapp} para te ajudar a encontrar uma mesa.`}
                 </p>

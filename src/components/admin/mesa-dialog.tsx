@@ -183,42 +183,50 @@ export function MesaDialog({
       const inherited = redes?.find((r) => r.id === redeFinal)?.church_id ?? null;
       const churchFinal = churchId || inherited;
       if (!churchFinal) throw new Error("Selecione a igreja desta mesa.");
+      // o endereço da mesa exige número: sem ele a mesa seria criada sem endereço
+      if (!isEdit && street.trim() && !number.trim()) throw new Error("Informe o número do endereço.");
       // Na criação, o endereço buscado vira o resumo de meeting_location (usado nas
       // listagens e no mapa). Na edição, preservamos o que já existe — o AddressManager
       // abaixo cuida de atualizar o endereço.
       const addressSummary = buildAddressSummary();
 
       // Ponto da mesa: o da rua escolhida na busca; senão o centro do bairro. Na edição,
-      // só é recalculado quando o bairro muda ou a mesa ainda não tem ponto.
+      // só é recalculado quando o bairro muda (sem contar maiúsculas/acentos) ou a mesa
+      // ainda não tem ponto. Bairro novo sem ponto novo => tira o ponto antigo (errado).
       const bairroFinal = (isEdit ? bairroMesa : neighborhood).trim() || null;
-      let ponto: { latitude: number; longitude: number } | null = null;
+      const normalizar = (b: string | null | undefined) =>
+        (b ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+      const mudouBairro = isEdit && normalizar(bairroFinal) !== normalizar(mesa?.bairro);
+      let ponto: { latitude: number | null; longitude: number | null } | null = null;
       let semLocalizacao = false;
       if (!isEdit && pontoRua) {
         ponto = { latitude: pontoRua.lat, longitude: pontoRua.lng };
-      } else if (
-        bairroFinal &&
-        (!isEdit || bairroFinal !== (mesa?.bairro ?? null) || mesa?.latitude == null || mesa?.longitude == null)
-      ) {
+      } else if (bairroFinal && (!isEdit || mudouBairro || mesa?.latitude == null || mesa?.longitude == null)) {
         let cidade = isEdit ? "" : city.trim();
         let estado = isEdit ? "" : uf.trim();
         if (!cidade) {
-          const { data: igreja } = await supabase
+          const { data: igreja, error: igrejaError } = await supabase
             .from("churches")
-            .select("city, state")
+            .select("city, state, is_headquarters")
             .eq("id", churchFinal)
             .maybeSingle();
-          cidade = igreja?.city || "Ponta Grossa"; // a sede não tem cidade cadastrada
+          if (igrejaError) throw new Error(`Não foi possível ler a cidade da igreja: ${igrejaError.message}`);
+          // a sede não tem cidade cadastrada; outra igreja sem cidade fica sem ponto (com aviso)
+          cidade = igreja?.city || (igreja?.is_headquarters ? "Ponta Grossa" : "");
           estado = igreja?.state || "PR";
         }
         try {
-          const p = await localizarBairro({ bairro: bairroFinal, cidade, uf: estado || "PR" });
+          const p = cidade ? await localizarBairro({ bairro: bairroFinal, cidade, uf: estado || "PR" }) : null;
           // o centro da cidade não serve de ponto de uma mesa
           if (p?.precisao === "bairro") ponto = { latitude: p.lat, longitude: p.lng };
         } catch {
-          // mapa fora do ar: salva a mesa sem mexer no ponto
+          // mapa fora do ar: fica sem ponto novo (aviso abaixo)
         }
         semLocalizacao = !ponto;
+      } else if (isEdit && mudouBairro && !bairroFinal) {
+        semLocalizacao = true; // bairro apagado
       }
+      if (isEdit && mudouBairro && !ponto) ponto = { latitude: null, longitude: null };
 
       const payload = {
         name: name.trim(),
@@ -234,8 +242,13 @@ export function MesaDialog({
 
       let mesaId = mesa?.id;
       if (isEdit) {
-        const { error } = await supabase.from("mesas").update(payload).eq("id", mesa!.id);
+        const { data: alteradas, error } = await supabase
+          .from("mesas")
+          .update(payload)
+          .eq("id", mesa!.id)
+          .select("id");
         if (error) throw error;
+        if (!alteradas?.length) throw new Error("A mesa não foi alterada (sem permissão ou removida).");
       } else {
         const { data, error } = await supabase.from("mesas").insert(payload).select("id").single();
         if (error) throw error;
@@ -246,18 +259,22 @@ export function MesaDialog({
       // Grava o endereço estruturado da mesa recém-criada como endereço principal,
       // para aparecer onde o endereço da mesa for necessário (eventos, mapa, etc.).
       if (!isEdit && street.trim()) {
-        const { error: addrError } = await supabase.from("mesa_addresses" as any).insert({
+        const { error: addrError } = await supabase.from("mesa_addresses").insert({
           mesa_id: mesaId,
           label: "Principal",
           street: street.trim(),
-          number: number.trim() || null,
+          number: number.trim(),
           neighborhood: neighborhood.trim() || null,
           city: city.trim() || null,
           state: uf.trim() || null,
           full_address: fullAddress || addressSummary,
           is_main: true,
         });
-        if (addrError) throw addrError;
+        if (addrError) {
+          throw new Error(
+            `Mesa criada, mas o endereço não foi salvo: ${addrError.message}. Edite a mesa; não crie de novo.`,
+          );
+        }
       }
 
       // Sincroniza responsáveis: remove quem saiu, insere quem entrou.

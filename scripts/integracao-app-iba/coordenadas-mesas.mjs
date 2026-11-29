@@ -78,7 +78,12 @@ export function lerEndereco(texto, cidadesConhecidas) {
   const cidade = expandidas[iCidade].replace(/[\s-]+[A-Za-z]{2}$/, "").trim();
   let bairro = expandidas[iCidade - 1];
   // o que vem antes da cidade não pode ser só o número da casa
-  if (/^(n[º°o.]?\s*)?\d+[a-z]?$/i.test(bairro)) return { cidade, uf };
+  // nem rua: com número ou começando por tipo de logradouro, não é bairro
+  if (
+    /\d/.test(bairro) ||
+    /^(rua|r\.|av\.?|avenida|travessa|tv\.?|alameda|rodovia|estrada|pra[cç]a)(\s|$)/i.test(bairro)
+  )
+    return { cidade, uf };
   // "Jardim carvalho" → "Jardim Carvalho" (palavra a palavra; "da", "de", "do" ficam)
   bairro = bairro
     .split(/\s+/)
@@ -109,7 +114,9 @@ async function centro(consulta) {
   ultimo = Date.now();
   const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=br&limit=1&q=${encodeURIComponent(consulta)}`;
   const r = await fetch(url, { headers: { "User-Agent": UA, "Accept-Language": "pt-BR" } });
-  const j = r.ok ? await r.json() : [];
+  // falha do mapa não é "bairro desconhecido": para e avisa (nada fica gravado em cache)
+  if (!r.ok) throw new Error(`O mapa respondeu ${r.status} para "${consulta}". Tente mais tarde.`);
+  const j = await r.json();
   const ponto = j[0] ? { lat: Number(j[0].lat), lng: Number(j[0].lon) } : null;
   cacheMapa.set(consulta, ponto);
   return ponto;
@@ -120,6 +127,7 @@ const mesas = await api(
   "GET",
   `${DEST}/rest/v1/mesas?select=id,name,meeting_location,latitude,longitude,bairro,church_id&order=name`,
 );
+if (!mesas.length) throw new Error("Nenhuma mesa lida: a chave não tem acesso às mesas?");
 const igrejas = await api("GET", `${DEST}/rest/v1/churches?select=id,city,state`);
 const cidadeDaIgreja = new Map(igrejas.map((c) => [c.id, c.city || "Ponta Grossa"]));
 const cidadesConhecidas = new Set(
@@ -151,7 +159,8 @@ for (const m of mesas) {
   const end = lerEndereco(m.meeting_location, cidadesConhecidas);
   const cidade = end.cidade ?? cidadeDaIgreja.get(m.church_id) ?? "Ponta Grossa";
   const uf = end.uf ?? "PR";
-  const bairro = end.bairro ?? m.bairro ?? null;
+  // o bairro já gravado (ex.: corrigido pelo admin) vale mais que o lido do endereço
+  const bairro = m.bairro ?? end.bairro ?? null;
   const centroBairro = bairro ? await centro(`${bairro}, ${cidade}, ${uf}, Brasil`) : null;
 
   let ponto = null;

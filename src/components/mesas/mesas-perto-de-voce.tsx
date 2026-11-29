@@ -81,7 +81,13 @@ export function MesasPertoDeVoce({
       if (pedidos.error) throw pedidos.error;
       return {
         participa: new Set(membro.data.map((m) => m.mesa_id)),
-        pediu: new Set(pedidos.data.map((p) => p.suggested_mesa_id).filter(Boolean) as string[]),
+        // só pedidos abertos: depois de arquivado, dá para pedir de novo
+        pediu: new Set(
+          pedidos.data
+            .filter((p) => p.status === "novo" || p.status === "em_atendimento")
+            .map((p) => p.suggested_mesa_id)
+            .filter(Boolean) as string[],
+        ),
       };
     },
   });
