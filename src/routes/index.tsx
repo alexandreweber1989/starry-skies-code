@@ -9,24 +9,32 @@ import {
   useMotionValueEvent,
   type MotionValue,
 } from "framer-motion";
-import { useRef, useState, useEffect, type ReactNode } from "react";
+import { useRef, useState, useEffect, lazy, Suspense, type ReactNode } from "react";
 import {
   Church,
   ArrowRight,
   Music,
-  Camera,
-  Sparkles,
   Users,
-  UserSquare2,
   Flame,
-  Baby,
-  HeartHandshake,
-  Compass,
+  UtensilsCrossed,
+  Hand,
+  MicVocal,
+  Clapperboard,
+  Wind,
+  Crown,
+  Shield,
+  Rocket,
+  Balloon,
+  HandHeart,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { Button } from "@/components/ui/button";
 import { CadastroLead } from "@/components/home/cadastro-lead";
 import { ChurchLogo } from "@/components/ui/church-logo";
+import type { CenaNumero } from "@/components/home/numeros-remotion";
+
+// As cenas do Remotion só carregam no navegador e sob demanda.
+const NumeroRemotion = lazy(() => import("@/components/home/numeros-remotion"));
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -80,40 +88,45 @@ const pilares = [
   {
     n: "01",
     nome: "Mesa",
+    icon: UtensilsCrossed,
     desc: "Comunhão semanal, oração e Palavra ao redor da mesa — o berço dos discípulos.",
   },
   {
     n: "02",
     nome: "Sacerdócio",
+    icon: Flame,
     desc: "Cada filho um sacerdote, servindo a Deus e ao próximo com vida consagrada.",
   },
   {
     n: "03",
     nome: "Paternidade",
+    icon: Users,
     desc: "Referência, cuidado e formação de identidade que sustenta gerações.",
   },
   {
     n: "04",
     nome: "Adoração",
+    icon: Music,
     desc: "Um povo que se ajoelha, entrega e vive uma vida inteira como louvor.",
   },
   {
     n: "05",
     nome: "Ministério Quíntuplo",
+    icon: Hand,
     desc: "Apóstolos, profetas, evangelistas, pastores e mestres edificando o corpo.",
   },
 ];
 
 const ministerios = [
-  { icon: Music, nome: "Louvor", secao: "louvor", tag: "Adoração" },
-  { icon: Camera, nome: "Mídia", secao: "agenda", tag: "Comunicação" },
-  { icon: Sparkles, nome: "Dança", secao: "ministerios", tag: "Expressão" },
-  { icon: Users, nome: "Mulheres · Sabaoth", secao: "mesas", tag: "Rede" },
-  { icon: UserSquare2, nome: "Homens · Zadoque", secao: "cursos", tag: "Rede" },
+  { icon: MicVocal, nome: "Louvor", secao: "louvor", tag: "Adoração" },
+  { icon: Clapperboard, nome: "Mídia", secao: "agenda", tag: "Comunicação" },
+  { icon: Wind, nome: "Dança", secao: "ministerios", tag: "Expressão" },
+  { icon: Crown, nome: "Mulheres · Sabaoth", secao: "mesas", tag: "Rede" },
+  { icon: Shield, nome: "Homens · Zadoque", secao: "cursos", tag: "Rede" },
   { icon: Flame, nome: "Jovens", secao: "agenda", tag: "Rede" },
-  { icon: Compass, nome: "Adolescentes", secao: "cuidado", tag: "Formação" },
-  { icon: Baby, nome: "Kids", secao: "kids", tag: "Infância" },
-  { icon: HeartHandshake, nome: "Atos de Amor", secao: "atos", tag: "Ação social" },
+  { icon: Rocket, nome: "Adolescentes", secao: "cuidado", tag: "Formação" },
+  { icon: Balloon, nome: "Kids", secao: "kids", tag: "Infância" },
+  { icon: HandHeart, nome: "Atos de Amor", secao: "atos", tag: "Ação social" },
 ];
 
 const ANO_FUNDACAO = 2014;
@@ -1343,7 +1356,7 @@ function PainelNumero({
 
         {/* Coluna do glifo — o número desenhado */}
         <div className="flex flex-col items-start lg:items-center gap-6">
-          <Glifo metrica={metrica} progresso={local} indice={indice} />
+          <GlifoAnimado metrica={metrica} progresso={local} indice={indice} />
           <p className="max-w-xs text-sm sm:text-base text-muted-foreground/70 leading-relaxed lg:text-center">
             {metrica.legenda}
           </p>
@@ -1383,6 +1396,39 @@ function useContagemPorScroll(
   const [valor, setValor] = useState(() => Math.round(bruto.get()));
   useMotionValueEvent(suave, "change", (v) => setValor(Math.round(v)));
   return valor;
+}
+
+/* --- Cenas do Remotion (com o glifo leve como reserva) --------------------- */
+
+function cenaDaMetrica(metrica: (typeof numeros)[number]): CenaNumero {
+  if (metrica.glifo === "grade") return { tipo: "grade", itens: ministerios };
+  if (metrica.glifo === "rede") return { tipo: "rede", total: metrica.valor };
+  return { tipo: "regua", inicio: ANO_FUNDACAO, total: metrica.valor };
+}
+
+// Até o navegador montar (e o Remotion chegar), mostra o glifo leve de antes.
+function GlifoAnimado({
+  metrica,
+  progresso,
+  indice,
+}: {
+  metrica: (typeof numeros)[number];
+  progresso: MotionValue<number>;
+  indice: number;
+}) {
+  const [montado, setMontado] = useState(false);
+  useEffect(() => setMontado(true), []);
+  const reserva = <Glifo metrica={metrica} progresso={progresso} indice={indice} />;
+  if (!montado) return reserva;
+  return (
+    <Suspense fallback={reserva}>
+      <NumeroRemotion
+        cena={cenaDaMetrica(metrica)}
+        progresso={progresso}
+        rotulo={`${metrica.valor} ${metrica.rotulo.toLowerCase()}`}
+      />
+    </Suspense>
+  );
 }
 
 /* --- Glifos: cada métrica desenhada na sua própria lógica ----------------- */
@@ -1612,7 +1658,7 @@ function Pilares() {
 
   const Cabecalho = (
     <div className="mb-6 md:mb-10">
-      <div className="font-mono text-[10px] uppercase tracking-[0.3em] opacity-40 mb-4">
+      <div className="font-mono text-[10px] uppercase tracking-[0.3em] mb-4" style={{ color: "var(--fe-1)" }}>
         § 02 — Pilares
       </div>
       <h2 className="font-serif text-3xl sm:text-4xl md:text-[min(4.5rem,11vh)] leading-tight">
@@ -1621,29 +1667,49 @@ function Pilares() {
     </div>
   );
 
-  const Cartao = ({ p, i }: { p: (typeof pilares)[number]; i: number }) => (
-    <div className="flex flex-col justify-between p-6 sm:p-10 rounded-2xl sm:rounded-3xl border border-background/10 bg-background/[0.03] min-h-[min(18rem,50vh)] sm:min-h-[min(26rem,52vh)]">
-      <div className="flex items-center justify-between">
-        <span className="font-mono text-xs tracking-[0.4em] opacity-30">
+  // Cada pilar num tom da paleta de azuis (do céu ao marinho): a fé lida como
+  // uma descida às águas profundas. 1 e 2 são claros e levam tinta escura.
+  const Cartao = ({ p, i }: { p: (typeof pilares)[number]; i: number }) => {
+    const claro = i < 2;
+    const Icone = p.icon;
+    return (
+      <div
+        className="relative overflow-hidden flex flex-col justify-between p-6 sm:p-10 rounded-2xl sm:rounded-3xl border border-white/10 shadow-2xl min-h-[min(18rem,50vh)] sm:min-h-[min(26rem,52vh)]"
+        style={{
+          background: `var(--fe-${i + 1})`,
+          color: claro ? "var(--fe-tinta)" : "#fff",
+        }}
+      >
+        {/* numeral gigante ao fundo */}
+        <span
+          aria-hidden
+          className="pointer-events-none absolute -right-4 -bottom-10 font-serif font-extrabold leading-none text-[10rem] sm:text-[14rem] opacity-[0.12]"
+        >
           {p.n}
         </span>
-        <span className="font-mono text-[9px] uppercase tracking-[0.2em] opacity-30">
-          0{i + 1} / 0{pilares.length}
-        </span>
+        <div className="relative flex items-center justify-between">
+          <span
+            className="grid h-12 w-12 sm:h-14 sm:w-14 place-items-center rounded-2xl"
+            style={{ background: claro ? "color-mix(in oklch, var(--fe-tinta) 12%, transparent)" : "rgb(255 255 255 / 0.16)" }}
+          >
+            <Icone className="h-6 w-6 sm:h-7 sm:w-7" aria-hidden />
+          </span>
+          <span className="font-mono text-[10px] uppercase tracking-[0.2em] opacity-70">
+            {p.n} / 0{pilares.length}
+          </span>
+        </div>
+        <div className="relative">
+          <h3 className="font-serif text-2xl sm:text-4xl mb-3 sm:mb-4">{p.nome}</h3>
+          <p className="text-sm md:text-base opacity-90 leading-relaxed">{p.desc}</p>
+        </div>
       </div>
-      <div>
-        <h3 className="font-serif text-2xl sm:text-4xl mb-3 sm:mb-4">{p.nome}</h3>
-        <p className="text-sm md:text-base opacity-60 leading-relaxed">
-          {p.desc}
-        </p>
-      </div>
-    </div>
-  );
+    );
+  };
 
   // Fallback sem animação / telas muito pequenas: grade vertical.
   if (reduce) {
     return (
-      <section className="relative z-20 bg-foreground text-background py-32 px-6 lg:px-10">
+      <section className="relative z-20 text-white py-32 px-6 lg:px-10" style={{ background: "var(--fe-fundo)" }}>
         <div className="max-w-7xl mx-auto">
           {Cabecalho}
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -1659,8 +1725,8 @@ function Pilares() {
   return (
     <section
       ref={ref}
-      className="relative z-20 bg-foreground text-background"
-      style={{ height: "320vh" }}
+      className="relative z-20 text-white"
+      style={{ height: "320vh", background: "var(--fe-fundo)" }}
     >
       <div className="sticky top-0 h-screen overflow-hidden flex flex-col justify-center">
         <div className="px-6 lg:px-10 max-w-7xl mx-auto w-full">{Cabecalho}</div>
@@ -1682,8 +1748,14 @@ function Pilares() {
 
         {/* barra de progresso da faixa horizontal */}
         <div className="px-6 lg:px-10 max-w-7xl mx-auto w-full mt-6 md:mt-10">
-          <div className="h-px w-full bg-background/10 overflow-hidden">
-            <motion.div style={{ width: barra }} className="h-full bg-primary" />
+          <div className="h-1 rounded-full w-full bg-white/10 overflow-hidden">
+            <motion.div
+              style={{
+                width: barra,
+                background: "linear-gradient(90deg, var(--fe-1), var(--fe-3), var(--fe-5))",
+              }}
+              className="h-full rounded-full"
+            />
           </div>
         </div>
       </div>
@@ -1756,8 +1828,21 @@ function Ministerios() {
               className="group relative p-6 sm:p-8 bg-card/50 backdrop-blur-sm border border-border/50 rounded-2xl sm:rounded-3xl hover:border-primary/40 transition-all duration-700 overflow-hidden shadow-sm hover:shadow-2xl hover:shadow-primary/5 hover:-translate-y-2"
             >
               <div className="relative z-10 flex justify-between items-start mb-8">
-                <div className="h-12 w-12 rounded-2xl bg-primary text-primary-foreground grid place-items-center transition-all duration-500 rotate-3 group-hover:rotate-0">
-                  <m.icon className="h-6 w-6" />
+                <div
+                  className="relative h-16 w-16 rounded-2xl text-primary-foreground grid place-items-center shadow-lg shadow-primary/30 transition-all duration-500 rotate-3 group-hover:rotate-0 group-hover:scale-110"
+                  style={{
+                    background:
+                      "linear-gradient(140deg, color-mix(in oklch, var(--primary) 72%, white), var(--primary) 55%, color-mix(in oklch, var(--primary) 80%, black))",
+                  }}
+                >
+                  {/* brilho no topo: dá volume ao ícone */}
+                  <span aria-hidden className="absolute inset-x-2 top-1.5 h-4 rounded-full bg-white/25 blur-[2px]" />
+                  <m.icon
+                    className="relative h-8 w-8 drop-shadow-sm"
+                    fill="currentColor"
+                    fillOpacity={0.22}
+                    strokeWidth={2.2}
+                  />
                 </div>
                 <div className="font-mono text-[9px] uppercase tracking-[0.2em] px-3 py-1 bg-muted rounded-full text-muted-foreground">
                   {m.tag}
