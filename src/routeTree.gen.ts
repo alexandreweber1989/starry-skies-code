@@ -15,6 +15,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as BoasVindasRouteImport } from './routes/boas-vindas'
 import { Route as ConfigVercelRouteImport } from './routes/config-vercel'
 import { Route as InstalarRouteImport } from './routes/instalar'
+import { Route as AuthenticatedAdministradoresRouteImport } from './routes/_authenticated/administradores'
 import { Route as AuthenticatedAdocaoRouteImport } from './routes/_authenticated/adocao'
 import { Route as AuthenticatedAgendaRouteImport } from './routes/_authenticated/agenda'
 import { Route as AuthenticatedAvisosRouteImport } from './routes/_authenticated/avisos'
@@ -93,6 +94,12 @@ const InstalarRoute = InstalarRouteImport.update({
   path: '/instalar',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedAdministradoresRoute =
+  AuthenticatedAdministradoresRouteImport.update({
+    id: '/administradores',
+    path: '/administradores',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedAdocaoRoute = AuthenticatedAdocaoRouteImport.update({
   id: '/adocao',
   path: '/adocao',
@@ -356,6 +363,7 @@ export interface FileRoutesByFullPath {
   '/config-vercel': typeof ConfigVercelRoute
   '/instalar': typeof InstalarRoute
   '/cursos': typeof AuthenticatedCursosRouteRouteWithChildren
+  '/administradores': typeof AuthenticatedAdministradoresRoute
   '/adocao': typeof AuthenticatedAdocaoRoute
   '/agenda': typeof AuthenticatedAgendaRoute
   '/avisos': typeof AuthenticatedAvisosRoute
@@ -410,6 +418,7 @@ export interface FileRoutesByTo {
   '/boas-vindas': typeof BoasVindasRoute
   '/config-vercel': typeof ConfigVercelRoute
   '/instalar': typeof InstalarRoute
+  '/administradores': typeof AuthenticatedAdministradoresRoute
   '/adocao': typeof AuthenticatedAdocaoRoute
   '/agenda': typeof AuthenticatedAgendaRoute
   '/avisos': typeof AuthenticatedAvisosRoute
@@ -467,6 +476,7 @@ export interface FileRoutesById {
   '/config-vercel': typeof ConfigVercelRoute
   '/instalar': typeof InstalarRoute
   '/_authenticated/cursos': typeof AuthenticatedCursosRouteRouteWithChildren
+  '/_authenticated/administradores': typeof AuthenticatedAdministradoresRoute
   '/_authenticated/adocao': typeof AuthenticatedAdocaoRoute
   '/_authenticated/agenda': typeof AuthenticatedAgendaRoute
   '/_authenticated/avisos': typeof AuthenticatedAvisosRoute
@@ -524,6 +534,7 @@ export interface FileRouteTypes {
     | '/config-vercel'
     | '/instalar'
     | '/cursos'
+    | '/administradores'
     | '/adocao'
     | '/agenda'
     | '/avisos'
@@ -578,6 +589,7 @@ export interface FileRouteTypes {
     | '/boas-vindas'
     | '/config-vercel'
     | '/instalar'
+    | '/administradores'
     | '/adocao'
     | '/agenda'
     | '/avisos'
@@ -634,6 +646,7 @@ export interface FileRouteTypes {
     | '/config-vercel'
     | '/instalar'
     | '/_authenticated/cursos'
+    | '/_authenticated/administradores'
     | '/_authenticated/adocao'
     | '/_authenticated/agenda'
     | '/_authenticated/avisos'
@@ -745,6 +758,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/instalar'
       preLoaderRoute: typeof InstalarRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/administradores': {
+      id: '/_authenticated/administradores'
+      path: '/administradores'
+      fullPath: '/administradores'
+      preLoaderRoute: typeof AuthenticatedAdministradoresRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/adocao': {
       id: '/_authenticated/adocao'
@@ -1130,6 +1150,7 @@ const AuthenticatedKidsRouteWithChildren =
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedCursosRouteRoute: typeof AuthenticatedCursosRouteRouteWithChildren
+  AuthenticatedAdministradoresRoute: typeof AuthenticatedAdministradoresRoute
   AuthenticatedAdocaoRoute: typeof AuthenticatedAdocaoRoute
   AuthenticatedAgendaRoute: typeof AuthenticatedAgendaRoute
   AuthenticatedAvisosRoute: typeof AuthenticatedAvisosRoute
@@ -1160,6 +1181,7 @@ interface AuthenticatedRouteRouteChildren {
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedCursosRouteRoute: AuthenticatedCursosRouteRouteWithChildren,
+  AuthenticatedAdministradoresRoute: AuthenticatedAdministradoresRoute,
   AuthenticatedAdocaoRoute: AuthenticatedAdocaoRoute,
   AuthenticatedAgendaRoute: AuthenticatedAgendaRoute,
   AuthenticatedAvisosRoute: AuthenticatedAvisosRoute,
