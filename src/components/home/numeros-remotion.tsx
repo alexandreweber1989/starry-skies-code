@@ -256,7 +256,7 @@ function CenaMinisterios({ itens }: MinisteriosProps) {
               boxShadow: `0 ${18 * p}px ${40 * p}px -18px ${cor}`,
             }}
           >
-            <Icone size={46} strokeWidth={2} />
+            <Icone size={54} strokeWidth={2.2} fill="currentColor" fillOpacity={0.22} />
             <div
               style={{
                 fontFamily: "Plus Jakarta Sans, sans-serif",
