@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { secaoDaRota } from "@/lib/secoes";
 import { useQuery } from "@tanstack/react-query";
 import {
   Users,
@@ -374,9 +375,12 @@ function Atalho({ to, icon: Icon, label }: { to: string; icon: typeof Users; lab
   return (
     <Link
       to={to}
+      data-secao={secaoDaRota(to)}
       className="group flex items-center gap-3 rounded-xl border border-border bg-card/50 px-4 py-3 transition-colors hover:border-primary/50 hover:bg-card"
     >
-      <Icon className="h-5 w-5 text-primary" />
+      <span className="grid h-8 w-8 place-items-center rounded-lg bg-primary text-primary-foreground">
+        <Icon className="h-4 w-4" />
+      </span>
       <span className="font-medium">{label}</span>
       <ChevronRight className="ml-auto h-4 w-4 text-muted-foreground group-hover:text-primary transition-colors" />
     </Link>

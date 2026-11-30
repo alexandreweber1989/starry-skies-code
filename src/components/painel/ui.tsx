@@ -3,6 +3,7 @@ import type { LucideIcon } from "lucide-react";
 import { ArrowUpRight } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { secaoDaRota } from "@/lib/secoes";
 
 /** Bloco de seção do painel, com título mono e ação opcional. */
 export function PanelSection({
@@ -51,7 +52,9 @@ export function StatTile({
   const inner = (
     <>
       <div className="flex items-start justify-between">
-        <Icon className="h-4 w-4 text-primary" />
+        <span className="grid h-9 w-9 place-items-center rounded-lg bg-primary text-primary-foreground">
+          <Icon className="h-4 w-4" />
+        </span>
         {to && (
           <ArrowUpRight className="h-4 w-4 text-muted-foreground group-hover:text-primary transition-colors" />
         )}
@@ -69,7 +72,7 @@ export function StatTile({
 
   if (to) {
     return (
-      <Link to={to} className={cn(base, "hover:border-primary")}>
+      <Link to={to} data-secao={secaoDaRota(to)} className={cn(base, "hover:border-primary")}>
         {inner}
       </Link>
     );

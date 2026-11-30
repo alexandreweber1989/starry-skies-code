@@ -162,6 +162,15 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+  --color-marca: var(--marca);
+  --color-secao-mesas: var(--secao-mesas);
+  --color-secao-cursos: var(--secao-cursos);
+  --color-secao-kids: var(--secao-kids);
+  --color-secao-louvor: var(--secao-louvor);
+  --color-secao-cuidado: var(--secao-cuidado);
+  --color-secao-agenda: var(--secao-agenda);
+  --color-secao-ministerios: var(--secao-ministerios);
+  --color-secao-atos: var(--secao-atos);
 }
 
 :root {
@@ -173,7 +182,7 @@
   --card-foreground: oklch(0.14 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.14 0 0);
-  --primary: oklch(0.14 0 0);                 /* preto */
+  --primary: var(--marca);                    /* índigo: destaque da igreja */
   --primary-foreground: oklch(1 0 0);
   --secondary: oklch(0.96 0 0);               /* cinza claro */
   --secondary-foreground: oklch(0.14 0 0);
@@ -185,12 +194,12 @@
   --destructive-foreground: oklch(1 0 0);
   --border: oklch(0.9 0 0);
   --input: oklch(0.9 0 0);
-  --ring: oklch(0.14 0 0);
-  --chart-1: oklch(0.14 0 0);
-  --chart-2: oklch(0.35 0 0);
-  --chart-3: oklch(0.55 0 0);
-  --chart-4: oklch(0.75 0 0);
-  --chart-5: oklch(0.88 0 0);
+  --ring: var(--marca);
+  --chart-1: var(--secao-mesas);
+  --chart-2: var(--secao-cursos);
+  --chart-3: var(--secao-louvor);
+  --chart-4: var(--secao-cuidado);
+  --chart-5: var(--secao-atos);
   --sidebar: oklch(0.11 0 0);                 /* cinza escuro/preto */
   --sidebar-foreground: oklch(0.96 0 0);
   --sidebar-primary: oklch(1 0 0);
@@ -199,7 +208,32 @@
   --sidebar-accent-foreground: oklch(1 0 0);
   --sidebar-border: oklch(0.24 0 0);
   --sidebar-ring: oklch(1 0 0);
+
+  /* Paleta "Elétrica": uma cor por área. Texto e fundo seguem preto e branco;
+     a cor só marca a área (ícone, cabeçalho, botão, selo, barra).
+     Todas têm contraste >= 4,5:1 com texto branco. */
+  --marca: oklch(0.511 0.23 277);             /* índigo #4F46E5 */
+  --secao-mesas: oklch(0.511 0.23 277);       /* índigo #4F46E5 */
+  --secao-cursos: oklch(0.52 0.094 223.1);    /* ciano #0E7490 */
+  --secao-kids: oklch(0.554 0.121 66.4);      /* ouro #A16207 */
+  --secao-louvor: oklch(0.591 0.257 322.9);   /* fúcsia #C026D3 */
+  --secao-cuidado: oklch(0.508 0.105 165.6);  /* verde #047857 */
+  --secao-agenda: oklch(0.546 0.215 262.9);   /* azul #2563EB */
+  --secao-ministerios: oklch(0.592 0.218 0.6);/* pink #DB2777 */
+  --secao-atos: oklch(0.553 0.174 38.4);      /* laranja #C2410C */
 }
+
+/* Dentro de uma área, o "primary" vira a cor dela: botões, selos, anéis de
+   foco e barras daquela tela passam a usar a cor da seção sem mexer em cada
+   componente. Use data-secao="<área>" no contêiner. */
+[data-secao="mesas"] { --primary: var(--secao-mesas); --ring: var(--secao-mesas); }
+[data-secao="cursos"] { --primary: var(--secao-cursos); --ring: var(--secao-cursos); }
+[data-secao="kids"] { --primary: var(--secao-kids); --ring: var(--secao-kids); }
+[data-secao="louvor"] { --primary: var(--secao-louvor); --ring: var(--secao-louvor); }
+[data-secao="cuidado"] { --primary: var(--secao-cuidado); --ring: var(--secao-cuidado); }
+[data-secao="agenda"] { --primary: var(--secao-agenda); --ring: var(--secao-agenda); }
+[data-secao="ministerios"] { --primary: var(--secao-ministerios); --ring: var(--secao-ministerios); }
+[data-secao="atos"] { --primary: var(--secao-atos); --ring: var(--secao-atos); }
 
 .dark {
   --background: oklch(0.129 0.042 264.695);

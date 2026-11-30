@@ -151,8 +151,9 @@ ou afeta todos de uma vez.
 **A `impeccable` é genérica; as regras desta casa vencem.** Ela sugere, entre
 outras coisas, `typeset` (trocar tipografia) e `colorize` (introduzir cor numa
 UI monocromática) — os dois contrariam decisões já tomadas aqui: **nenhuma fonte
-além de Syne / Plus Jakarta Sans / Fredoka**, e a paleta é monocromática de
-propósito. Use-a para diagnóstico e para o que ela faz muito bem (hierarquia,
+além de Syne / Plus Jakarta Sans / Fredoka**, e a cor já tem regra: paleta
+"Elétrica" (preto e branco + índigo da igreja + uma cor por área, tokens
+`--marca` / `--secao-*` em `styles.css`, mapa de rotas em `src/lib/secoes.ts`). Use-a para diagnóstico e para o que ela faz muito bem (hierarquia,
 espaçamento, estados de erro, responsivo, acessibilidade) e passe qualquer
 proposta visual pelo `designer-plataforma` antes de aplicar.
 
