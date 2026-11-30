@@ -221,6 +221,16 @@
   --secao-agenda: oklch(0.546 0.215 262.9);   /* azul #2563EB */
   --secao-ministerios: oklch(0.592 0.218 0.6);/* pink #DB2777 */
   --secao-atos: oklch(0.553 0.174 38.4);      /* laranja #C2410C */
+
+  /* Fundamentos da fé (home): paleta de azuis, do céu ao marinho.
+     1 e 2 levam texto --fe-tinta; 3 a 5 levam texto branco (>= 5:1). */
+  --fe-1: oklch(0.809 0.096 251.8); /* #93C5FD céu */
+  --fe-2: oklch(0.714 0.143 254.6); /* #60A5FA azul-claro */
+  --fe-3: oklch(0.546 0.215 262.9); /* #2563EB azul */
+  --fe-4: oklch(0.488 0.217 264.4); /* #1D4ED8 azul-royal */
+  --fe-5: oklch(0.379 0.138 265.5); /* #1E3A8A marinho */
+  --fe-fundo: oklch(0.194 0.050 260.6); /* #07142B noite */
+  --fe-tinta: oklch(0.228 0.064 262.1); /* #0B1B3A tinta sobre os tons claros */
 }
 
 /* Dentro de uma área, o "primary" vira a cor dela: botões, selos, anéis de
