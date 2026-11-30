@@ -316,7 +316,7 @@ export function CadastroLead() {
             )}
 
             {etapa === "convites" && m && (
-              <motion.div key="convites" {...anim} transition={{ duration: 0.4 }} className="w-full grid grid-cols-1 lg:grid-cols-[1fr_1.1fr] gap-10 items-center">
+              <motion.div key="convites" {...anim} transition={{ duration: 0.4 }} className="w-full grid grid-cols-1 lg:grid-cols-[1fr_1.1fr] gap-10 items-start">
                 <div className="min-w-0">
                   <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">
                     {mesas.length} {mesas.length === 1 ? "mesa perto" : "mesas perto"} {usouLocal || !bairroFinal ? "de você" : `de ${bairroFinal}`}
@@ -325,7 +325,7 @@ export function CadastroLead() {
                     Você está {convidado}, {primeiroNome}.
                   </h3>
                   <p className="mt-4 text-muted-foreground leading-relaxed max-w-md">
-                    Cada mesa é uma casa que abre as portas toda semana: lanche, louvor, a Palavra e oração. Passe pelos convites e aceite o que combina com a sua semana.
+                    Cada mesa é uma casa que abre as portas toda semana: lanche, louvor, a Palavra e oração.
                   </p>
                   <MapaRegiao mesas={mesas} atual={atual} onEscolher={setAtual} />
                   {precisao === "cidade" && (
@@ -334,6 +334,30 @@ export function CadastroLead() {
                 </div>
 
                 <div className="min-w-0">
+                  <div className="mb-4 grid gap-2" style={{ gridTemplateColumns: `repeat(${mesas.length}, minmax(0, 1fr))` }} role="group" aria-label="Escolha um convite">
+                    {mesas.map((x, k) => {
+                      const ativo = k === atual;
+                      return (
+                        <button
+                          key={x.mesa_id}
+                          type="button"
+                          aria-pressed={ativo}
+                          onClick={() => setAtual(k)}
+                          className={`rounded-2xl border-2 px-3 py-3 text-left transition-all ${
+                            ativo ? "bg-foreground text-background border-foreground shadow-lg" : "bg-background border-foreground/25 text-foreground hover:border-foreground"
+                          }`}
+                        >
+                          <span className="block font-serif font-extrabold text-base sm:text-lg leading-none">
+                            {x.dia ? x.dia.slice(0, 3) : "A combinar"}
+                            {x.horario ? ` ${horaCurta(x.horario)}` : ""}
+                          </span>
+                          <span className={`block mt-1.5 text-xs truncate ${ativo ? "text-background/70" : "text-muted-foreground"}`}>
+                            {distanciaAproximada(x.distancia_km)}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
                   <AnimatePresence mode="wait">
                     <motion.article
                       key={m.mesa_id}
@@ -372,38 +396,27 @@ export function CadastroLead() {
                     </motion.article>
                   </AnimatePresence>
 
-                  <div className="mt-5 flex items-center justify-between">
-                    <button
-                      type="button"
-                      onClick={() => setAtual((a) => (a + mesas.length - 1) % mesas.length)}
-                      disabled={mesas.length < 2}
-                      aria-label="Convite anterior"
-                      className="w-12 h-12 rounded-full border border-border flex items-center justify-center hover:bg-muted disabled:opacity-30"
-                    >
-                      <ChevronLeft className="w-5 h-5" />
-                    </button>
-                    <div className="flex gap-2">
-                      {mesas.map((x, k) => (
-                        <button
-                          key={x.mesa_id}
-                          type="button"
-                          aria-pressed={k === atual}
-                          aria-label={`Convite ${k + 1}: ${x.nome}`}
-                          onClick={() => setAtual(k)}
-                          className={`h-2.5 rounded-full transition-all ${k === atual ? "w-7 bg-foreground" : "w-2.5 bg-border"}`}
-                        />
-                      ))}
+                  {mesas.length > 1 && (
+                    <div className="mt-4 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+                      <button
+                        type="button"
+                        onClick={() => setAtual((a) => (a + mesas.length - 1) % mesas.length)}
+                        className="h-12 rounded-xl border-2 border-foreground text-foreground font-bold flex items-center justify-center gap-1.5 hover:bg-foreground hover:text-background transition-colors"
+                      >
+                        <ChevronLeft className="w-5 h-5" /> Anterior
+                      </button>
+                      <span className="text-sm font-semibold text-muted-foreground tabular-nums" aria-live="polite">
+                        {atual + 1} de {mesas.length}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setAtual((a) => (a + 1) % mesas.length)}
+                        className="h-12 rounded-xl bg-foreground text-background font-bold flex items-center justify-center gap-1.5 hover:opacity-90"
+                      >
+                        Próxima <ChevronRight className="w-5 h-5" />
+                      </button>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => setAtual((a) => (a + 1) % mesas.length)}
-                      disabled={mesas.length < 2}
-                      aria-label="Próximo convite"
-                      className="w-12 h-12 rounded-full border border-border flex items-center justify-center hover:bg-muted disabled:opacity-30"
-                    >
-                      <ChevronRight className="w-5 h-5" />
-                    </button>
-                  </div>
+                  )}
                   <div className="mt-6 flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between text-sm">
                     <button type="button" onClick={recomecar} className="text-muted-foreground hover:text-foreground flex items-center gap-1.5">
                       <ArrowLeft className="w-4 h-4" /> Mudar bairro
@@ -557,51 +570,59 @@ export function CadastroLead() {
  * na distância aproximada. A direção é só ilustrativa; nunca é o endereço.
  */
 function MapaRegiao({ mesas, atual, onEscolher }: { mesas: MesaProxima[]; atual: number; onEscolher: (i: number) => void }) {
-  const R = 120;
-  const escala = (km: number) => Math.min(1, Math.max(0.42, km / 3)) * R;
+  // coordenadas num quadro de 300 × 300 (centro 0,0), posicionadas em % para crescer com a tela
+  const R = 128;
+  const escala = (km: number) => Math.min(1, Math.max(0.45, km / 3)) * R;
   const angulo = (k: number) => ((-90 + k * (360 / Math.max(mesas.length, 1)) + 20) * Math.PI) / 180;
+  const pct = (v: number) => `${50 + (v / 300) * 100}%`;
   return (
-    <div className="mt-8 relative w-[300px] h-[300px] max-w-full" role="group" aria-label="Região das mesas perto de você">
-      <svg viewBox="-150 -150 300 300" className="absolute inset-0 w-full h-full" aria-hidden>
-        <circle r={R} className="fill-primary/5 stroke-border" strokeDasharray="4 6" />
-        <circle r={(R * 2) / 3} className="fill-none stroke-border" strokeDasharray="4 6" />
-        <circle r={R / 3} className="fill-none stroke-border" strokeDasharray="4 6" />
-        {mesas.map((x, k) => (
-          <line
-            key={x.mesa_id}
-            x1={0}
-            y1={0}
-            x2={Math.cos(angulo(k)) * escala(x.distancia_km)}
-            y2={Math.sin(angulo(k)) * escala(x.distancia_km)}
-            className={k === atual ? "stroke-foreground" : "stroke-border"}
-            strokeWidth={k === atual ? 2 : 1}
-          />
-        ))}
-        <circle r={16} className="fill-blue-600/20" />
-        <circle r={9} className="fill-blue-600" />
-      </svg>
-      {mesas.map((x, k) => {
-        const ativo = k === atual;
-        const r = escala(x.distancia_km);
-        return (
-          <button
-            key={x.mesa_id}
-            type="button"
-            onClick={() => onEscolher(k)}
-            aria-label={`${x.nome}, ${distanciaAproximada(x.distancia_km)}`}
-            aria-pressed={ativo}
-            style={{ left: `calc(50% + ${Math.cos(angulo(k)) * r}px)`, top: `calc(50% + ${Math.sin(angulo(k)) * r}px)` }}
-            className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full flex flex-col items-center justify-center leading-none transition-all ${
-              ativo ? "w-16 h-16 bg-foreground text-background shadow-xl" : "w-12 h-12 bg-background text-foreground border-2 border-foreground/70"
-            }`}
-          >
-            <span className="font-serif font-extrabold text-xs">{x.dia ? x.dia.slice(0, 3) : "?"}</span>
-            {x.horario && <span className="text-[10px] mt-0.5">{horaCurta(x.horario)}</span>}
-          </button>
-        );
-      })}
-      <span className="absolute left-1/2 top-1/2 -translate-x-1/2 translate-y-5 text-xs font-bold text-blue-700">Você</span>
-      <span className="absolute left-1/2 bottom-0 -translate-x-1/2 text-[11px] text-muted-foreground whitespace-nowrap">Anéis de 1, 2 e 3 km · região aproximada</span>
+    <div className="mt-8">
+      <div className="relative w-full max-w-[460px] aspect-square mx-auto lg:mx-0" role="group" aria-label="Região das mesas perto de você">
+        <svg viewBox="-150 -150 300 300" className="absolute inset-0 w-full h-full" aria-hidden>
+          <circle r={R} className="fill-muted stroke-border" strokeDasharray="4 6" />
+          <circle r={(R * 2) / 3} className="fill-background/60 stroke-border" strokeDasharray="4 6" />
+          <circle r={R / 3} className="fill-background stroke-border" strokeDasharray="4 6" />
+          <text x={0} y={-R / 3 - 4} textAnchor="middle" className="fill-muted-foreground" style={{ fontSize: 7 }}>1 km</text>
+          <text x={0} y={(-R * 2) / 3 - 4} textAnchor="middle" className="fill-muted-foreground" style={{ fontSize: 7 }}>2 km</text>
+          <text x={0} y={-R - 4} textAnchor="middle" className="fill-muted-foreground" style={{ fontSize: 7 }}>3 km</text>
+          {mesas.map((x, k) => (
+            <line
+              key={x.mesa_id}
+              x1={0}
+              y1={0}
+              x2={Math.cos(angulo(k)) * escala(x.distancia_km)}
+              y2={Math.sin(angulo(k)) * escala(x.distancia_km)}
+              className={k === atual ? "stroke-foreground" : "stroke-border"}
+              strokeWidth={k === atual ? 2 : 1}
+              strokeDasharray={k === atual ? undefined : "3 4"}
+            />
+          ))}
+          <circle r={14} className="fill-blue-600/20" />
+          <circle r={7} className="fill-blue-600" />
+        </svg>
+        {mesas.map((x, k) => {
+          const ativo = k === atual;
+          const r = escala(x.distancia_km);
+          return (
+            <button
+              key={x.mesa_id}
+              type="button"
+              onClick={() => onEscolher(k)}
+              aria-label={`${x.nome}, ${distanciaAproximada(x.distancia_km)}`}
+              aria-pressed={ativo}
+              style={{ left: pct(Math.cos(angulo(k)) * r), top: pct(Math.sin(angulo(k)) * r) }}
+              className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full flex flex-col items-center justify-center leading-none transition-all duration-300 ${
+                ativo ? "w-20 h-20 sm:w-24 sm:h-24 bg-foreground text-background shadow-2xl ring-4 ring-foreground/15" : "w-14 h-14 sm:w-16 sm:h-16 bg-background text-foreground border-2 border-foreground/70 hover:scale-105"
+              }`}
+            >
+              <span className={`font-serif font-extrabold ${ativo ? "text-base sm:text-lg" : "text-sm"}`}>{x.dia ? x.dia.slice(0, 3) : "?"}</span>
+              {x.horario && <span className={`mt-1 ${ativo ? "text-xs sm:text-sm" : "text-[11px]"}`}>{horaCurta(x.horario)}</span>}
+            </button>
+          );
+        })}
+        <span className="absolute left-1/2 top-1/2 -translate-x-1/2 translate-y-4 text-xs font-bold text-blue-700">Você</span>
+      </div>
+      <p className="mt-2 text-xs text-muted-foreground text-center lg:text-left max-w-[460px]">Toque numa mesa para ver o convite · distâncias aproximadas, nunca o endereço</p>
     </div>
   );
 }
