@@ -49,6 +49,7 @@ export interface MesaRecord {
   meeting_location?: string | null;
   description?: string | null;
   bairro?: string | null;
+  nome_publico?: string | null;
   latitude?: number | null;
   longitude?: number | null;
 }
@@ -88,6 +89,7 @@ export function MesaDialog({
   // Localização para sugerir a mesa a quem mora perto (quem procura vê só o bairro e
   // uma distância aproximada; o ponto fica protegido como a própria mesa).
   const [bairroMesa, setBairroMesa] = useState(mesa?.bairro ?? "");
+  const [nomePublico, setNomePublico] = useState(mesa?.nome_publico ?? "");
   const [pontoRua, setPontoRua] = useState<{ lat: number; lng: number } | null>(null);
   const { data: profiles } = useProfileOptions();
   const qc = useQueryClient();
@@ -138,6 +140,7 @@ export function MesaDialog({
     setUf("");
     setFullAddress("");
     setBairroMesa(mesa?.bairro ?? "");
+    setNomePublico(mesa?.nome_publico ?? "");
     setPontoRua(null);
   }
 
@@ -183,6 +186,9 @@ export function MesaDialog({
       const inherited = redes?.find((r) => r.id === redeFinal)?.church_id ?? null;
       const churchFinal = churchId || inherited;
       if (!churchFinal) throw new Error("Selecione a igreja desta mesa.");
+      const nomePublicoFinal = nomePublico.trim() || null;
+      if (nomePublicoFinal && (nomePublicoFinal.length < 2 || nomePublicoFinal.length > 60))
+        throw new Error("O nome para visitantes deve ter de 2 a 60 letras.");
       // o endereço da mesa exige número: sem ele a mesa seria criada sem endereço
       if (!isEdit && street.trim() && !number.trim()) throw new Error("Informe o número do endereço.");
       // Na criação, o endereço buscado vira o resumo de meeting_location (usado nas
@@ -237,6 +243,7 @@ export function MesaDialog({
         meeting_location: isEdit ? location.trim() || null : addressSummary || null,
         description: description.trim() || null,
         bairro: bairroFinal,
+        nome_publico: nomePublicoFinal,
         ...(ponto ?? {}),
       };
 
@@ -326,6 +333,7 @@ export function MesaDialog({
         setUf("");
         setFullAddress("");
         setPontoRua(null);
+        setNomePublico("");
       }
       void qc.invalidateQueries({ queryKey: ["mesa-addresses", mesa?.id] });
       void qc.invalidateQueries({ queryKey: ["mesas-full"] });
@@ -411,6 +419,14 @@ export function MesaDialog({
               </p>
             </div>
           )}
+          <div className="space-y-2">
+            <Label>Nome para visitantes (opcional)</Label>
+            <Input value={nomePublico} onChange={(e) => setNomePublico(e.target.value)} placeholder="Ex.: Mesa Huios" maxLength={60} />
+            <p className="text-xs text-muted-foreground">
+              Como a mesa aparece no convite da página inicial para quem ainda não tem conta. Não use
+              nome de pessoa. Em branco, aparece “Mesa em” e o bairro.
+            </p>
+          </div>
           {!isEdit && (
             <div className="space-y-2">
               <Label>Endereço da mesa</Label>
