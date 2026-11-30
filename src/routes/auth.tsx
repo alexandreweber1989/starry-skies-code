@@ -14,10 +14,9 @@ import { Textarea } from "@/components/ui/textarea";
 // O Google valida o endereço de retorno que o SUPABASE envia, não o redirectTo
 // deste app. Deixamos essa URL visível na tela e no console para facilitar o
 // cadastro em "URIs de redirecionamento autorizados" no Google Cloud Console.
-const SUPABASE_OAUTH_CALLBACK = `${
-  (import.meta.env["VITE_SUPABASE_URL"] || "https://dcuncwvmoreagkqivqox.supabase.co").replace(/\/$/, "")
-}/auth/v1/callback`;
-
+const SUPABASE_OAUTH_CALLBACK = `${(
+  import.meta.env["VITE_SUPABASE_URL"] || "https://dcuncwvmoreagkqivqox.supabase.co"
+).replace(/\/$/, "")}/auth/v1/callback`;
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -51,7 +50,6 @@ function AuthPage() {
       (navigator as unknown as { standalone?: boolean }).standalone === true;
     setAppInstaladoNoIPhone(ios && standalone);
   }, []);
-
 
   useEffect(() => {
     if (user) navigate({ to: "/dashboard", replace: true });
@@ -98,7 +96,7 @@ function AuthPage() {
    *
    * O erro 400 `redirect_uri_mismatch` NÃO vem deste valor: o Google compara o
    * endereço de retorno enviado pelo próprio Supabase
-   * (SUPABASE_OAUTH_CALLBACK, impresso no console e mostrado na ajuda abaixo do
+   * (SUPABASE_OAUTH_CALLBACK, impresso no console ao clicar no
    * botão) com a lista de "URIs de redirecionamento autorizados" do OAuth Client
    * dele. Se essa URL não estiver nessa lista — ou se o Client ID do Supabase for
    * de outro projeto no Google — o Google bloqueia o acesso antes de voltar ao
@@ -152,11 +150,15 @@ function AuthPage() {
     setLoading(false);
     if (error) {
       if (error.message.includes("Email rate limit exceeded")) {
-        return toast.error("Limite de envios atingido. Tente novamente em alguns minutos ou verifique sua caixa de spam.");
+        return toast.error(
+          "Limite de envios atingido. Tente novamente em alguns minutos ou verifique sua caixa de spam.",
+        );
       }
       return toast.error(error.message);
     }
-    toast.success("Enviamos um link de redefinição para o seu e-mail. Verifique também a pasta de Spam.");
+    toast.success(
+      "Enviamos um link de redefinição para o seu e-mail. Verifique também a pasta de Spam.",
+    );
   }
 
   return (
@@ -194,7 +196,6 @@ function AuthPage() {
               <TabsTrigger value="signin">Entrar</TabsTrigger>
               <TabsTrigger value="signup">Solicitar</TabsTrigger>
             </TabsList>
-
 
             <TabsContent value="signin">
               <form onSubmit={handleSignIn} className="space-y-4 mt-6">
@@ -278,9 +279,7 @@ function AuthPage() {
                 </Button>
               </form>
             </TabsContent>
-
           </Tabs>
-
 
           <div className="my-6 flex items-center gap-3 text-xs text-muted-foreground">
             <div className="h-px flex-1 bg-border" />
@@ -288,10 +287,10 @@ function AuthPage() {
             <div className="h-px flex-1 bg-border" />
           </div>
 
-          <Button 
-            type="button" 
-            variant="outline" 
-            className="w-full relative overflow-hidden group" 
+          <Button
+            type="button"
+            variant="outline"
+            className="w-full relative overflow-hidden group"
             onClick={handleGoogle}
             loading={loading}
           >
@@ -320,34 +319,15 @@ function AuthPage() {
 
           {appInstaladoNoIPhone && (
             <p className="mt-3 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-xs text-foreground">
-              No app instalado no iPhone, entre com <strong>e-mail e senha</strong>. O login com Google abre fora do
-              app e você voltaria deslogado — sem login aqui, as notificações não podem ser ativadas.
+              No app instalado no iPhone, entre com <strong>e-mail e senha</strong>. O login com
+              Google abre fora do app e você voltaria deslogado — sem login aqui, as notificações
+              não podem ser ativadas.
             </p>
           )}
 
-          <details className="mt-4 rounded-lg border border-border bg-muted/40 px-4 py-3 text-xs">
-            <summary className="cursor-pointer font-mono uppercase tracking-widest text-muted-foreground">
-              Erro 400: redirect_uri_mismatch?
-            </summary>
-            <p className="mt-3 text-muted-foreground">
-              Se aparecer a tela do Google com "Acesso bloqueado: a solicitação desse app é inválida
-              (Erro 400: redirect_uri_mismatch)", o endereço de retorno do Supabase ainda não está
-              autorizado no Google Cloud Console. Abra APIs e serviços, depois Credenciais, entre no
-              seu OAuth 2.0 Client ID e cole a URL abaixo em "URIs de redirecionamento autorizados":
-            </p>
-            <code className="mt-2 block break-all rounded bg-background px-2 py-1.5 font-mono text-[11px] text-foreground">
-              {SUPABASE_OAUTH_CALLBACK}
-            </code>
-            <p className="mt-2 text-muted-foreground">
-              Confira também que esse Client ID é o mesmo cadastrado no Supabase em Authentication,
-              Providers, Google, e que o endereço deste site está em Authentication, URL
-              Configuration, Redirect URLs, no formato https://SEU-DOMINIO/auth/callback.
-            </p>
-          </details>
-
           <p className="mt-6 text-xs text-muted-foreground text-center">
-            O acesso é liberado por um administrador. O primeiro usuário a entrar se torna Admin
-            geral.
+            Ainda não tem acesso? Toque em <strong>Solicitar</strong> e um administrador libera o
+            seu cadastro.
           </p>
         </div>
       </div>
