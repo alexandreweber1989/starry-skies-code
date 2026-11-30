@@ -1336,6 +1336,7 @@ export type Database = {
           name: string
           neighborhood: string | null
           phone: string
+          primeira_visita: string | null
           profile: string
           state: string | null
           status: string | null
@@ -1350,6 +1351,7 @@ export type Database = {
           name: string
           neighborhood?: string | null
           phone: string
+          primeira_visita?: string | null
           profile: string
           state?: string | null
           status?: string | null
@@ -1364,6 +1366,7 @@ export type Database = {
           name?: string
           neighborhood?: string | null
           phone?: string
+          primeira_visita?: string | null
           profile?: string
           state?: string | null
           status?: string | null
@@ -1691,6 +1694,7 @@ export type Database = {
           meeting_location: string | null
           meeting_time: string | null
           name: string
+          nome_publico: string | null
           photo_url: string | null
           rede_id: string | null
           updated_at: string
@@ -1708,6 +1712,7 @@ export type Database = {
           meeting_location?: string | null
           meeting_time?: string | null
           name: string
+          nome_publico?: string | null
           photo_url?: string | null
           rede_id?: string | null
           updated_at?: string
@@ -1725,6 +1730,7 @@ export type Database = {
           meeting_location?: string | null
           meeting_time?: string | null
           name?: string
+          nome_publico?: string | null
           photo_url?: string | null
           rede_id?: string | null
           updated_at?: string
@@ -3366,6 +3372,7 @@ export type Database = {
         Args: { _lider: string; _pessoa: string }
         Returns: boolean
       }
+      mesa_aceita_pedidos: { Args: { _mesa: string }; Returns: boolean }
       mesas_proximas: {
         Args: { _lat: number; _limite?: number; _lng: number }
         Returns: {

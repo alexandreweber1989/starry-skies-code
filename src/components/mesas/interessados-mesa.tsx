@@ -21,6 +21,7 @@ type Lead = {
   city: string | null;
   status: string | null;
   created_at: string | null;
+  primeira_visita: string | null;
 };
 
 const PERFIL_LABEL: Record<string, string> = {
@@ -48,6 +49,14 @@ function haQuanto(iso: string | null) {
   return `pediu há ${dias} dias`;
 }
 
+/** "quer ir sex., 5/12" a partir de YYYY-MM-DD (data local, sem fuso). */
+function primeiraVisita(iso: string | null) {
+  if (!iso) return null;
+  const [a, m, d] = iso.split("-").map(Number);
+  const dt = new Date(a, m - 1, d);
+  return `quer ir ${dt.toLocaleDateString("pt-BR", { weekday: "short", day: "numeric", month: "numeric" })}`;
+}
+
 function whatsapp(lead: Lead, mesaNome: string | null) {
   let d = lead.phone.replace(/\D/g, "");
   if (!d) return null;
@@ -73,7 +82,7 @@ export function InteressadosNaMesa({
     queryFn: async () => {
       let q = supabase
         .from("leads")
-        .select("id, name, phone, profile, neighborhood, city, status, created_at")
+        .select("id, name, phone, profile, neighborhood, city, status, created_at, primeira_visita")
         .in("status", ["novo", "em_atendimento"])
         .order("created_at", { ascending: true });
       q = mesaId ? q.eq("suggested_mesa_id", mesaId) : q.is("suggested_mesa_id", null);
@@ -146,7 +155,7 @@ export function InteressadosNaMesa({
               <div className="min-w-0 flex-1">
                 <p className="truncate font-medium leading-tight">{l.name}</p>
                 <p className="text-xs text-muted-foreground">
-                  {[PERFIL_LABEL[l.profile] ?? l.profile, l.neighborhood, haQuanto(l.created_at)]
+                  {[PERFIL_LABEL[l.profile] ?? l.profile, l.neighborhood, primeiraVisita(l.primeira_visita), haQuanto(l.created_at)]
                     .filter(Boolean)
                     .join(" · ")}
                   {l.status === "em_atendimento" && " · já chamado"}
