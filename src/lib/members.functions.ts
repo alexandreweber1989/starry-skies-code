@@ -119,9 +119,18 @@ export const createMemberAccount = createServerFn({ method: "POST" })
     if (profileError) throw new Error(profileError.message);
 
     // Papel padrão de acesso à plataforma.
-    await supabaseAdmin
+    // (upsert com onConflict "user_id,role" falhava sem aviso: não há essa chave única)
+    const { data: jaMembro } = await supabaseAdmin
       .from("user_roles")
-      .upsert({ user_id: userId, role: "membro" } as never, { onConflict: "user_id,role" });
+      .select("id")
+      .eq("user_id", userId)
+      .eq("role", "membro")
+      .is("ministry_id", null)
+      .is("mesa_id", null)
+      .limit(1);
+    if (!jaMembro?.length) {
+      await supabaseAdmin.from("user_roles").insert({ user_id: userId, role: "membro" } as never);
+    }
 
 
 
@@ -226,14 +235,88 @@ export const updateMemberRoles = createServerFn({ method: "POST" })
     if (delError) throw new Error(delError.message);
 
     if (data.roles.length > 0) {
+      // Os papéis globais acabaram de ser apagados acima: um insert simples basta.
+      // (Não há chave única só em user_id+role, então upsert com onConflict falhava.)
       const { error: insError } = await supabaseAdmin
         .from("user_roles")
-        .upsert(
-          data.roles.map((role) => ({ user_id: data.user_id, role })) as never,
-          { onConflict: "user_id,role" },
-        );
+        .insert(data.roles.map((role) => ({ user_id: data.user_id, role })) as never);
       if (insError) throw new Error(insError.message);
     }
 
+    return { ok: true };
+  });
+
+const adminSchema = z.object({
+  user_id: z.string().uuid(),
+  admin: z.boolean(),
+});
+
+/**
+ * Concede ou retira o papel de administrador geral (acesso total, igual ao de
+ * quem concede). Só um admin geral pode fazer isso; ninguém retira o próprio
+ * acesso e a plataforma nunca fica sem administrador.
+ */
+export const definirAdminGeral = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((input: unknown) => adminSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    const { data: isAdmin, error: roleError } = await context.supabase.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "admin_geral",
+    });
+    if (roleError) throw new Error("Não foi possível validar suas permissões.");
+    if (!isAdmin) throw new Error("Apenas um administrador pode escolher administradores.");
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    const { data: perfil, error: perfilError } = await supabaseAdmin
+      .from("profiles")
+      .select("id")
+      .eq("id", data.user_id)
+      .maybeSingle();
+    if (perfilError) throw new Error(perfilError.message);
+    if (!perfil) throw new Error("Membro não encontrado.");
+
+    if (data.admin) {
+      // A única chave única é (user_id, role, ministry_id, mesa_id): com os dois
+      // nulos ela não impede duplicata, então conferimos antes de inserir.
+      const { data: existente, error: exError } = await supabaseAdmin
+        .from("user_roles")
+        .select("id")
+        .eq("user_id", data.user_id)
+        .eq("role", "admin_geral")
+        .is("ministry_id", null)
+        .is("mesa_id", null)
+        .limit(1);
+      if (exError) throw new Error(exError.message);
+      if (!existente?.length) {
+        const { error } = await supabaseAdmin
+          .from("user_roles")
+          .insert({ user_id: data.user_id, role: "admin_geral" } as never);
+        if (error) throw new Error(error.message);
+      }
+      return { ok: true };
+    }
+
+    if (data.user_id === context.userId) {
+      throw new Error("Você não pode retirar o seu próprio acesso de administrador.");
+    }
+    const { count, error: countError } = await supabaseAdmin
+      .from("user_roles")
+      .select("user_id", { count: "exact", head: true })
+      .eq("role", "admin_geral")
+      .is("ministry_id", null)
+      .is("mesa_id", null);
+    if (countError) throw new Error(countError.message);
+    if ((count ?? 0) <= 1) throw new Error("A plataforma precisa ter pelo menos um administrador.");
+
+    const { error } = await supabaseAdmin
+      .from("user_roles")
+      .delete()
+      .eq("user_id", data.user_id)
+      .eq("role", "admin_geral")
+      .is("ministry_id", null)
+      .is("mesa_id", null);
+    if (error) throw new Error(error.message);
     return { ok: true };
   });

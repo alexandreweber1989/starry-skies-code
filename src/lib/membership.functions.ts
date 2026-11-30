@@ -58,9 +58,18 @@ export const approveMembershipRequest = createServerFn({ method: "POST" })
       );
     if (profileError) throw new Error(profileError.message);
 
-    await supabaseAdmin
+    // (upsert com onConflict "user_id,role" falhava sem aviso: não há essa chave única)
+    const { data: jaMembro } = await supabaseAdmin
       .from("user_roles")
-      .upsert({ user_id: userId, role: "membro" } as never, { onConflict: "user_id,role" });
+      .select("id")
+      .eq("user_id", userId)
+      .eq("role", "membro")
+      .is("ministry_id", null)
+      .is("mesa_id", null)
+      .limit(1);
+    if (!jaMembro?.length) {
+      await supabaseAdmin.from("user_roles").insert({ user_id: userId, role: "membro" } as never);
+    }
 
 
     const { error: updError } = await supabaseAdmin
