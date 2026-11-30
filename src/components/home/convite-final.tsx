@@ -10,8 +10,8 @@ import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } f
 import {
   ArrowRight,
   Church,
-  MapPin,
   MessageCircle,
+  MonitorPlay,
   Smartphone,
   UtensilsCrossed,
   CalendarHeart,
@@ -20,14 +20,15 @@ import { useRef, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 
 /**
- * Dados públicos da igreja usados no convite. Os campos `null` ainda não foram
- * informados: o cartão aparece marcado "a definir" até alguém preenchê-los.
+ * Dados públicos da igreja usados no convite. Não há WhatsApp da igreja: o
+ * contato com quem visita é feito pelos líderes das mesas e pelo Instagram.
  */
 const IGREJA = {
-  cultos: null as string | null, // ex.: "Domingos, 18h"
-  whatsapp: null as string | null, // só dígitos, com DDI: "5542999999999"
-  instagram: null as string | null, // ex.: "https://instagram.com/..."
-  youtube: null as string | null,
+  cultos: "Todo domingo, às 18h",
+  ebd: "Todo domingo, por volta das 9h",
+  instagram: "https://www.instagram.com/ib.atos/",
+  youtube: "https://www.youtube.com/@BatistaAtos",
+  facebook: "https://www.facebook.com/iba.com.vc",
   bairro: "Parque N. S. das Graças",
   cidade: "Ponta Grossa / PR",
   mapa: "https://www.google.com/maps/search/?api=1&query=Igreja+Batista+Atos+Ponta+Grossa",
@@ -228,9 +229,6 @@ export function ConviteFinal({ cta }: { cta: { to: string; label: string } }) {
   const acende = useTransform(scrollYProgress, [0, 0.95], reduce ? [1, 1] : [0, 1]);
 
   const palavras = ["Faça", "parte", "desta"];
-  const whats = IGREJA.whatsapp
-    ? `https://wa.me/${IGREJA.whatsapp}?text=${encodeURIComponent("Olá! Vi o site da Igreja Batista Atos e quero conhecer.")}`
-    : undefined;
 
   return (
     <footer
@@ -308,39 +306,33 @@ export function ConviteFinal({ cta }: { cta: { to: string; label: string } }) {
             icone={<CalendarHeart className="h-6 w-6" aria-hidden />}
             cor="var(--secao-agenda)"
             titulo="Venha a um culto"
-            texto={
-              IGREJA.cultos
-                ? `${IGREJA.cultos}. Chegue um pouco antes: alguém vai te receber na porta.`
-                : "Os dias e horários dos cultos vão aparecer aqui."
-            }
+            texto={`${IGREJA.cultos}, no ${IGREJA.bairro}. Chegue um pouco antes: alguém vai te receber na porta.`}
             acao="Ver como chegar"
             href={IGREJA.mapa}
-            pendente={!IGREJA.cultos}
           />
           <Passo
             icone={<UtensilsCrossed className="h-6 w-6" aria-hidden />}
             cor="var(--secao-mesas)"
             titulo="Sente-se à mesa"
-            texto="Encontre a mesa mais perto da sua casa e escolha o dia da primeira visita."
+            texto="Encontre a mesa mais perto da sua casa e escolha o dia da primeira visita. O líder fala com você."
             acao="Encontrar minha mesa"
             href="#cadastro"
           />
           <Passo
-            icone={<MapPin className="h-6 w-6" aria-hidden />}
-            cor="var(--secao-cuidado)"
-            titulo="Como chegar"
-            texto={`${IGREJA.bairro} · ${IGREJA.cidade}. Abra o mapa e trace a rota.`}
-            acao="Abrir no mapa"
-            href={IGREJA.mapa}
+            icone={<MonitorPlay className="h-6 w-6" aria-hidden />}
+            cor="var(--secao-cursos)"
+            titulo="EBD ao vivo"
+            texto={`Escola Bíblica Dominical: ${IGREJA.ebd.toLowerCase()}, ao vivo no YouTube.`}
+            acao="Assistir no YouTube"
+            href={IGREJA.youtube}
           />
           <Passo
             icone={<MessageCircle className="h-6 w-6" aria-hidden />}
             cor="var(--secao-atos)"
             titulo="Fale com a gente"
-            texto="Tem uma dúvida, um pedido de oração ou quer conversar? Chame no WhatsApp."
-            acao="Chamar no WhatsApp"
-            href={whats}
-            pendente={!whats}
+            texto="Tem uma dúvida, um pedido de oração ou quer conversar? Mande uma mensagem no Instagram."
+            acao="Abrir o Instagram"
+            href={IGREJA.instagram}
           />
         </div>
       </div>
@@ -372,6 +364,16 @@ export function ConviteFinal({ cta }: { cta: { to: string; label: string } }) {
               className="hover:text-white"
             >
               Instagram
+            </a>
+          )}
+          {IGREJA.facebook && (
+            <a
+              href={IGREJA.facebook}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-white"
+            >
+              Facebook
             </a>
           )}
           {IGREJA.youtube && (
