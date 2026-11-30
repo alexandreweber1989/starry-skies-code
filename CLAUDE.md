@@ -20,4 +20,5 @@ Para rodar e publicar o projeto, veja **[`README.md`](README.md)**
 - **Validação antes do PR:** `npm run build` e, quando possível, `npm run lint`.
 - **Banco:** mudanças de schema só via nova migration em `supabase/migrations/`.
 - **Design system:** tipografia Syne / Plus Jakarta Sans / Fredoka; paleta
-  monocromática; componentes em `src/components/ui`.
+  "Elétrica" (preto e branco + índigo `--marca` + uma cor por área `--secao-*`,
+  aplicada via `data-secao`); componentes em `src/components/ui`.

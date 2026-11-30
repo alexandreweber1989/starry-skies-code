@@ -105,15 +105,15 @@ const pilares = [
 ];
 
 const ministerios = [
-  { icon: Music, nome: "Louvor", tag: "Adoração" },
-  { icon: Camera, nome: "Mídia", tag: "Comunicação" },
-  { icon: Sparkles, nome: "Dança", tag: "Expressão" },
-  { icon: Users, nome: "Mulheres · Sabaoth", tag: "Rede" },
-  { icon: UserSquare2, nome: "Homens · Zadoque", tag: "Rede" },
-  { icon: Flame, nome: "Jovens", tag: "Rede" },
-  { icon: Compass, nome: "Adolescentes", tag: "Formação" },
-  { icon: Baby, nome: "Kids", tag: "Infância" },
-  { icon: HeartHandshake, nome: "Atos de Amor", tag: "Ação social" },
+  { icon: Music, nome: "Louvor", secao: "louvor", tag: "Adoração" },
+  { icon: Camera, nome: "Mídia", secao: "agenda", tag: "Comunicação" },
+  { icon: Sparkles, nome: "Dança", secao: "ministerios", tag: "Expressão" },
+  { icon: Users, nome: "Mulheres · Sabaoth", secao: "mesas", tag: "Rede" },
+  { icon: UserSquare2, nome: "Homens · Zadoque", secao: "cursos", tag: "Rede" },
+  { icon: Flame, nome: "Jovens", secao: "agenda", tag: "Rede" },
+  { icon: Compass, nome: "Adolescentes", secao: "cuidado", tag: "Formação" },
+  { icon: Baby, nome: "Kids", secao: "kids", tag: "Infância" },
+  { icon: HeartHandshake, nome: "Atos de Amor", secao: "atos", tag: "Ação social" },
 ];
 
 const ANO_FUNDACAO = 2014;
@@ -1744,6 +1744,7 @@ function Ministerios() {
           {ministerios.map((m, idx) => (
             <motion.div
               key={m.nome}
+              data-secao={m.secao}
               initial={{ opacity: 0, y: 24 }}
               whileInView={{ opacity: 1, y: 0 }}
               transition={{
@@ -1755,7 +1756,7 @@ function Ministerios() {
               className="group relative p-6 sm:p-8 bg-card/50 backdrop-blur-sm border border-border/50 rounded-2xl sm:rounded-3xl hover:border-primary/40 transition-all duration-700 overflow-hidden shadow-sm hover:shadow-2xl hover:shadow-primary/5 hover:-translate-y-2"
             >
               <div className="relative z-10 flex justify-between items-start mb-8">
-                <div className="h-12 w-12 rounded-2xl bg-primary/5 text-primary grid place-items-center group-hover:bg-primary group-hover:text-primary-foreground transition-all duration-500 rotate-3 group-hover:rotate-0">
+                <div className="h-12 w-12 rounded-2xl bg-primary text-primary-foreground grid place-items-center transition-all duration-500 rotate-3 group-hover:rotate-0">
                   <m.icon className="h-6 w-6" />
                 </div>
                 <div className="font-mono text-[9px] uppercase tracking-[0.2em] px-3 py-1 bg-muted rounded-full text-muted-foreground">

@@ -24,8 +24,12 @@ específico **desta** plataforma e prevalece sobre qualquer conselho genérico.
   `rgba(var(--primary), 0.5)` é inválido e o navegador descarta a regra em
   silêncio — já matou o brilho de uma animação sem ninguém perceber. Procure por
   esse padrão.
-- A paleta é essencialmente **monocromática** (`--primary` é preto no tema
-  claro). Hierarquia se faz com tipografia, escala e espaço — não com cor.
+- Paleta **"Elétrica"**: texto, fundo, menus e tabelas são preto e branco; a
+  cor só **marca a área** (ícone, cabeçalho, botão, selo, barra). `--primary` é
+  o índigo da igreja (`--marca`) e, dentro de uma área (`data-secao="..."`),
+  vira a cor dela (`--secao-*`, mapa em `src/lib/secoes.ts`). Cor nova fora
+  desses tokens, ou texto branco sobre cor com contraste < 4,5:1, é achado.
+  Hierarquia continua sendo tipografia, escala e espaço.
 - Componentes vêm de `src/components/ui` (shadcn). **Não recrie** botão, diálogo,
   select, input. Páginas usam `PageHeader` / `PageBody` de `@/components/app-shell`.
 - Números em tabelas e painéis: `tabular-nums`.
