@@ -1,19 +1,12 @@
 /**
  * Última seção da página inicial: "Faça parte desta casa".
  *
- * Continua a noite em que a Gênese termina: uma porta se abre conforme a
- * rolagem, a luz quente da sala se derrama na calçada e lá dentro há uma mesa
- * com lugar vago. Abaixo, quatro jeitos concretos de dar o primeiro passo.
+ * Continua a noite em que a Gênese termina: casas com mesa acendem pela cidade
+ * e as linhas se desenham até a luz do centro conforme a rolagem. Abaixo,
+ * quatro jeitos concretos de dar o primeiro passo.
  */
 import { Link } from "@tanstack/react-router";
-import {
-  motion,
-  useMotionValueEvent,
-  useReducedMotion,
-  useScroll,
-  useTransform,
-  type MotionValue,
-} from "framer-motion";
+import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } from "framer-motion";
 import {
   ArrowRight,
   Church,
@@ -23,7 +16,7 @@ import {
   UtensilsCrossed,
   CalendarHeart,
 } from "lucide-react";
-import { useRef, useState, type ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 
 /**
@@ -41,212 +34,122 @@ const IGREJA = {
 };
 
 /* ------------------------------------------------------------------ */
-/* A porta que se abre                                                 */
+/* Constelação de mesas                                                */
 /* ------------------------------------------------------------------ */
 
-function PortaAberta({ progresso }: { progresso: MotionValue<number> }) {
-  // folha da porta gira sobre a dobradiça (esquerda): de fechada a quase de lado
-  // a folha gira sobre a dobradiça (x = 110); SVG puro, sem origem relativa
-  const [porta, setPorta] = useState({ s: 1, k: 0 });
-  useMotionValueEvent(progresso, "change", (v) => setPorta({ s: 1 - v * 0.86, k: -v * 14 }));
-  const luz = useTransform(progresso, [0, 0.25, 1], [0, 0.55, 1]);
-  const tapete = useTransform(progresso, [0.1, 1], [0, 1]);
-  const halo = useTransform(progresso, [0, 1], [0.6, 1.15]);
-  const brilhoLuminaria = useTransform(luz, (v) => v * 0.25);
+// Cada ponto é uma casa com mesa pela cidade; as linhas se desenham até a luz
+// do centro (a igreja) conforme a rolagem — o mesmo fecho da Gênese.
+const CENTRO: [number, number] = [600, 330];
+const CASAS: Array<[number, number, number]> = [
+  // x, y, tamanho
+  [110, 140, 1],
+  [230, 520, 1.3],
+  [330, 90, 0.8],
+  [180, 330, 1.1],
+  [420, 600, 0.9],
+  [70, 560, 0.8],
+  [470, 170, 0.9],
+  [760, 120, 1],
+  [880, 300, 1.2],
+  [1010, 150, 0.9],
+  [1110, 420, 1.1],
+  [960, 560, 1],
+  [780, 590, 0.9],
+  [1150, 230, 0.8],
+  [640, 640, 0.8],
+  [300, 260, 0.7],
+  [910, 450, 0.7],
+];
 
+function Laco({
+  x,
+  y,
+  r,
+  i,
+  progresso,
+}: {
+  x: number;
+  y: number;
+  r: number;
+  i: number;
+  progresso: MotionValue<number>;
+}) {
+  const de = 0.05 + (i / CASAS.length) * 0.55;
+  const traco = useTransform(progresso, [de, de + 0.3], [0, 1]);
+  const ponto = useTransform(progresso, [de - 0.05, de + 0.08], [0, 1]);
+  const curva = (x + CENTRO[0]) / 2 + (y - CENTRO[1]) * 0.18;
+  const meio = (y + CENTRO[1]) / 2 - (x - CENTRO[0]) * 0.12;
   return (
-    <div className="relative mx-auto w-full max-w-[22rem] sm:max-w-[26rem]">
-      {/* luz derramada na calçada */}
-      <motion.div
-        aria-hidden
-        style={{ opacity: tapete, scaleX: halo }}
-        className="absolute left-1/2 -translate-x-1/2 bottom-[-18%] w-[150%] h-[40%] origin-top"
-      >
-        <div
-          className="w-full h-full"
-          style={{
-            background:
-              "radial-gradient(60% 100% at 50% 0%, rgba(255,197,110,0.55), rgba(255,181,71,0.12) 60%, transparent 80%)",
-            clipPath: "polygon(30% 0, 70% 0, 100% 100%, 0 100%)",
-          }}
+    <g>
+      <motion.path
+        d={`M ${x} ${y} Q ${curva} ${meio} ${CENTRO[0]} ${CENTRO[1]}`}
+        fill="none"
+        stroke="url(#cfLinha)"
+        className="hidden sm:inline"
+        strokeWidth={1.4}
+        strokeLinecap="round"
+        style={{ pathLength: traco, opacity: traco }}
+      />
+      <motion.g style={{ opacity: ponto }}>
+        <circle
+          cx={x}
+          cy={y}
+          r={16 * r}
+          fill="#FCD34D"
+          opacity={0.12}
+          className="cf-pulso"
+          style={{ animationDelay: `${(i % 7) * 0.45}s` }}
         />
-      </motion.div>
-      {/* brilho atrás da porta */}
+        <circle cx={x} cy={y} r={4.5 * r} fill="#FDE68A" />
+        <circle cx={x} cy={y} r={2 * r} fill="#FFFFFF" />
+      </motion.g>
+    </g>
+  );
+}
+
+function Constelacao({ progresso }: { progresso: MotionValue<number> }) {
+  const luz = useTransform(progresso, [0.2, 1], [0.35, 1]);
+  const escala = useTransform(progresso, [0, 1], [0.7, 1.1]);
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-0">
       <motion.div
-        aria-hidden
-        style={{ opacity: luz, scale: halo }}
-        className="absolute inset-[-25%] rounded-full blur-3xl"
+        style={{ opacity: luz, scale: escala }}
+        className="absolute left-1/2 top-[42%] -translate-x-1/2 -translate-y-1/2 w-[44rem] h-[44rem] max-w-[140vw] rounded-full"
       >
         <div
           className="w-full h-full rounded-full"
-          style={{ background: "radial-gradient(circle, rgba(255,181,71,0.35), transparent 65%)" }}
+          style={{
+            background:
+              "radial-gradient(circle, rgba(252,211,77,0.28) 0%, rgba(251,146,60,0.12) 35%, transparent 65%)",
+          }}
         />
       </motion.div>
-
       <svg
-        viewBox="0 0 400 520"
-        className="relative w-full h-auto"
-        role="img"
-        aria-label="Uma porta se abrindo para uma sala iluminada, com uma mesa e um lugar vago."
+        viewBox="0 0 1200 700"
+        preserveAspectRatio="xMidYMid slice"
+        className="absolute inset-0 w-full h-full opacity-50 sm:opacity-100"
+        style={{
+          // as linhas somem antes de chegar ao texto: o centro fica só com a luz
+          maskImage: "radial-gradient(ellipse 46% 42% at 50% 47%, transparent 55%, black 100%)",
+          WebkitMaskImage:
+            "radial-gradient(ellipse 46% 42% at 50% 47%, transparent 55%, black 100%)",
+        }}
       >
         <defs>
-          <linearGradient id="cfSala" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#FFE9C2" />
-            <stop offset="0.6" stopColor="#FFC56E" />
-            <stop offset="1" stopColor="#F59E0B" />
+          <linearGradient id="cfLinha" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stopColor="#A5B4FC" stopOpacity="0.15" />
+            <stop offset="1" stopColor="#FDE68A" stopOpacity="0.55" />
           </linearGradient>
-          <linearGradient id="cfFolha" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0" stopColor="#4F46E5" />
-            <stop offset="1" stopColor="#3730A3" />
-          </linearGradient>
-          <linearGradient id="cfParede" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#1E1B4B" />
-            <stop offset="1" stopColor="#17153B" />
-          </linearGradient>
-          <clipPath id="cfVao">
-            <path d="M 110 470 L 110 200 Q 110 110 200 110 Q 290 110 290 200 L 290 470 Z" />
-          </clipPath>
         </defs>
-
-        {/* fachada */}
-        <rect x="20" y="60" width="360" height="430" rx="18" fill="url(#cfParede)" />
-        <path d="M 0 90 L 200 0 L 400 90 Z" fill="#312E81" />
-        {/* luminária externa */}
-        <rect x="318" y="190" width="8" height="26" rx="3" fill="#0F0D2E" />
-        <motion.circle cx="322" cy="226" r="12" fill="#FFE2A8" style={{ opacity: luz }} />
-        <motion.circle
-          cx="322"
-          cy="226"
-          r="40"
-          fill="#FFC56E"
-          style={{ opacity: brilhoLuminaria }}
-        />
-
-        {/* interior visto pelo vão */}
-        <g clipPath="url(#cfVao)">
-          <rect x="100" y="100" width="200" height="380" fill="url(#cfSala)" />
-          {/* quadro com cruz */}
-          <rect
-            x="176"
-            y="168"
-            width="48"
-            height="56"
-            rx="4"
-            fill="#FFF7E6"
-            stroke="#B45309"
-            strokeWidth="4"
-          />
-          <rect x="197" y="178" width="6" height="36" fill="#B45309" />
-          <rect x="187" y="190" width="26" height="6" fill="#B45309" />
-          {/* luminária pendente */}
-          <line x1="200" y1="110" x2="200" y2="250" stroke="#78350F" strokeWidth="2" />
-          <path d="M 180 268 Q 200 244 220 268 Z" fill="#78350F" />
-          <circle cx="200" cy="270" r="40" fill="#FFF7E6" opacity="0.45" />
-          {/* pessoas à mesa, em contraluz */}
-          {[
-            [134, 1],
-            [168, 0],
-            [232, 0],
-          ].map(([x, i]) => (
-            <g key={x} fill="#92400E" opacity="0.85">
-              <circle cx={x} cy={i ? 352 : 346} r="13" />
-              <rect x={x - 16} y={i ? 366 : 360} width="32" height="54" rx="14" />
-            </g>
-          ))}
-          {/* o lugar vago, esperando alguém */}
-          <g>
-            <rect
-              x="250"
-              y="372"
-              width="30"
-              height="48"
-              rx="6"
-              fill="none"
-              stroke="#92400E"
-              strokeWidth="4"
-              strokeDasharray="6 5"
-            />
-            <text
-              x="265"
-              y="362"
-              textAnchor="middle"
-              fontFamily="Plus Jakarta Sans, sans-serif"
-              fontWeight={700}
-              fontSize="11"
-              fill="#92400E"
-            >
-              você
-            </text>
-          </g>
-          <rect x="112" y="412" width="176" height="12" rx="4" fill="#78350F" />
-          <rect x="124" y="424" width="8" height="46" fill="#78350F" />
-          <rect x="268" y="424" width="8" height="46" fill="#78350F" />
-          <rect x="176" y="402" width="16" height="12" rx="3" fill="#FFF7E6" />
-          <rect x="206" y="402" width="16" height="12" rx="3" fill="#FFF7E6" />
-          {/* piso */}
-          <rect x="100" y="468" width="200" height="12" fill="#B45309" />
-        </g>
-
-        {/* batente */}
-        <path
-          d="M 104 476 L 104 200 Q 104 104 200 104 Q 296 104 296 200 L 296 476"
-          fill="none"
-          stroke="#C7D2FE"
-          strokeWidth="8"
-          strokeLinejoin="round"
-        />
-
-        {/* folha da porta: gira sobre a dobradiça da esquerda */}
-        <g
-          transform={`translate(110 290) skewY(${porta.k}) scale(${porta.s} 1) translate(-110 -290)`}
-        >
-          <path
-            d="M 110 470 L 110 200 Q 110 110 200 110 Q 290 110 290 200 L 290 470 Z"
-            fill="url(#cfFolha)"
-            stroke="#1E1B4B"
-            strokeWidth="3"
-          />
-          <rect
-            x="132"
-            y="210"
-            width="136"
-            height="110"
-            rx="10"
-            fill="none"
-            stroke="#A5B4FC"
-            strokeOpacity="0.5"
-            strokeWidth="3"
-          />
-          <rect
-            x="132"
-            y="340"
-            width="136"
-            height="110"
-            rx="10"
-            fill="none"
-            stroke="#A5B4FC"
-            strokeOpacity="0.5"
-            strokeWidth="3"
-          />
-          <circle cx="270" cy="330" r="7" fill="#FCD34D" />
-        </g>
-
-        {/* degrau e capacho */}
-        <rect x="84" y="470" width="232" height="16" rx="4" fill="#312E81" />
-        <rect x="140" y="474" width="120" height="10" rx="3" fill="#4338CA" />
-        <text
-          x="200"
-          y="482"
-          textAnchor="middle"
-          fontFamily="Syne, sans-serif"
-          fontWeight={800}
-          fontSize="8"
-          letterSpacing="2"
-          fill="#C7D2FE"
-        >
-          BEM-VINDO
-        </text>
+        {CASAS.map(([x, y, r], i) => (
+          <Laco key={i} x={x} y={y} r={r} i={i} progresso={progresso} />
+        ))}
       </svg>
+      <style>{`
+        @keyframes cf-pulso { 0%,100% { transform: scale(1); opacity: .12 } 50% { transform: scale(1.6); opacity: .22 } }
+        .cf-pulso { transform-box: fill-box; transform-origin: center; animation: cf-pulso 4s ease-in-out infinite; }
+        @media (prefers-reduced-motion: reduce) { .cf-pulso { animation: none } }
+      `}</style>
     </div>
   );
 }
@@ -322,7 +225,7 @@ export function ConviteFinal({ cta }: { cta: { to: string; label: string } }) {
   const reduce = useReducedMotion();
   const ref = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "center center"] });
-  const abre = useTransform(scrollYProgress, [0.15, 0.95], reduce ? [1, 1] : [0, 1]);
+  const acende = useTransform(scrollYProgress, [0, 0.95], reduce ? [1, 1] : [0, 1]);
 
   const palavras = ["Faça", "parte", "desta"];
   const whats = IGREJA.whatsapp
@@ -344,15 +247,13 @@ export function ConviteFinal({ cta }: { cta: { to: string; label: string } }) {
         }}
       />
 
-      <div
-        ref={ref}
-        className="relative max-w-6xl mx-auto grid lg:grid-cols-[1.05fr_1fr] gap-14 lg:gap-20 items-center"
-      >
-        <div className="text-center lg:text-left">
+      <div ref={ref} className="relative max-w-6xl mx-auto">
+        <Constelacao progresso={acende} />
+        <div className="relative text-center py-10 sm:py-16">
           <div className="font-mono text-[10px] uppercase tracking-[0.35em] text-indigo-200/70 mb-8">
             § 04 — O convite
           </div>
-          <h2 className="font-serif font-semibold text-5xl sm:text-6xl md:text-7xl xl:text-8xl leading-[0.95] uppercase tracking-[-0.04em]">
+          <h2 className="font-serif font-semibold text-5xl sm:text-7xl md:text-8xl xl:text-9xl leading-[0.92] uppercase tracking-[-0.04em]">
             {palavras.map((p, i) => (
               <span key={p} className="inline-block overflow-hidden align-bottom">
                 <motion.span
@@ -371,11 +272,11 @@ export function ConviteFinal({ cta }: { cta: { to: string; label: string } }) {
               casa.
             </span>
           </h2>
-          <p className="mt-8 text-lg md:text-xl text-white/70 leading-relaxed max-w-xl mx-auto lg:mx-0">
-            A porta está aberta e tem um lugar guardado à mesa. Venha como você está: aqui tem
-            abraço, oração e gente que caminha junto.
+          <p className="mt-8 text-lg md:text-xl text-white/75 leading-relaxed max-w-xl mx-auto">
+            Cada luz é uma casa com uma mesa posta, e todas apontam para a mesma família. Venha como
+            você está: aqui tem abraço, oração e um lugar guardado para você.
           </p>
-          <div className="mt-10 flex flex-col sm:flex-row items-center lg:items-start gap-4 sm:gap-6 justify-center lg:justify-start">
+          <div className="mt-10 flex flex-col sm:flex-row items-center gap-4 sm:gap-6 justify-center">
             <Button
               asChild
               size="lg"
@@ -395,8 +296,6 @@ export function ConviteFinal({ cta }: { cta: { to: string; label: string } }) {
             </Link>
           </div>
         </div>
-
-        <PortaAberta progresso={abre} />
       </div>
 
       {/* primeiros passos */}
