@@ -35,6 +35,7 @@ import type { CenaNumero } from "@/components/home/numeros-remotion";
 
 // As cenas do Remotion só carregam no navegador e sob demanda.
 const NumeroRemotion = lazy(() => import("@/components/home/numeros-remotion"));
+const GeneseRemotion = lazy(() => import("@/components/home/genese-remotion"));
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -844,6 +845,10 @@ function HistoriaScroll() {
   const marcadorOpacidade = useTransform(p, [0, 0.04, 0.96, 1], [0, 1, 1, 0]);
   const percentual = useTransform(p, (v) => `${Math.round(v * 100)}%`);
   const tracoEyebrow = useTransform(p, [0, 1], [0.4, 1.6]);
+  // O filme tem os capítulos em 0–0,3 / 0,3–0,7 / 0,7–1; a seção, em terços.
+  const tFilme = useTransform(p, [0, 1 / 3, 2 / 3, 1], [0, 0.3, 0.7, 1]);
+  const [montado, setMontado] = useState(false);
+  useEffect(() => setMontado(true), []);
 
   const irParaCapitulo = (i: number) => {
     const alvo = ref.current;
@@ -883,7 +888,7 @@ function HistoriaScroll() {
           }}
         />
 
-        <div className="max-w-7xl mx-auto w-full grid lg:grid-cols-[200px_1fr] gap-12 sm:gap-20 lg:gap-32 items-center relative z-10">
+        <div className="max-w-7xl mx-auto w-full grid lg:grid-cols-[180px_1fr] gap-6 sm:gap-12 lg:gap-14 xl:gap-20 items-center relative z-10">
           {/* Sumário vertical */}
           <div className="hidden lg:flex flex-col gap-10 relative py-10">
             <div className="absolute left-[7px] top-0 bottom-0 w-[2px] bg-foreground/5">
@@ -971,9 +976,20 @@ function HistoriaScroll() {
             </div>
           </div>
 
+          {/* Texto dos capítulos + o filme ilustrado ao lado (em cima, no celular) */}
+          <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,min(34rem,68vh))] gap-6 sm:gap-10 lg:gap-12 items-center">
+          <div className="order-1 lg:order-2 mx-auto w-full max-w-[min(22rem,36vh)] sm:max-w-[min(28rem,40vh)] lg:max-w-none aspect-square">
+            {montado ? (
+              <Suspense fallback={<div className="w-full h-full rounded-[2rem] bg-muted/40" />}>
+                <GeneseRemotion progresso={tFilme} />
+              </Suspense>
+            ) : (
+              <div className="w-full h-full rounded-[2rem] bg-muted/40" />
+            )}
+          </div>
           {/* Camadas dos capítulos: todas montadas, reveladas pelo scroll */}
-          <div className="relative flex flex-col justify-center">
-            <div className="font-mono text-[9px] sm:text-[11px] uppercase tracking-[0.4em] text-primary/60 mb-6 sm:mb-12 flex items-center gap-4">
+          <div className="order-2 lg:order-1 relative flex flex-col justify-center">
+            <div className="hidden sm:flex font-mono text-[9px] sm:text-[11px] uppercase tracking-[0.4em] text-primary/60 mb-6 sm:mb-10 items-center gap-4">
               <motion.span
                 className="h-px bg-primary/40 origin-left"
                 style={{ width: 32, scaleX: tracoEyebrow }}
@@ -983,7 +999,7 @@ function HistoriaScroll() {
 
             {/* O contêiner precisa de altura própria: as camadas são absolutas e,
                 sem isso, colapsavam por cima do rótulo acima. */}
-            <div className="relative min-h-[26rem] sm:min-h-[32rem]">
+            <div className="relative min-h-[16rem] sm:min-h-[22rem] lg:min-h-[30rem]">
               {capitulos.map((c, i) => (
                 <CapituloCamada
                   key={c.titulo}
@@ -995,6 +1011,7 @@ function HistoriaScroll() {
                 />
               ))}
             </div>
+          </div>
           </div>
         </div>
       </div>
@@ -1061,18 +1078,18 @@ function CapituloCamada({
           // dentro de ~62vw, que é a largura útil da coluna de conteúdo.
           fontSize: `${Math.min(18, 95 / marcaDeFundo(capitulo.marca).length)}vw`,
         }}
-        className="absolute -top-24 -left-10 font-serif font-extrabold uppercase text-foreground pointer-events-none select-none z-0 leading-none tracking-tighter whitespace-nowrap"
+        className="hidden sm:block absolute -top-24 -left-10 font-serif font-extrabold uppercase text-foreground pointer-events-none select-none z-0 leading-none tracking-tighter whitespace-nowrap"
       >
         {marcaDeFundo(capitulo.marca)}
       </motion.div>
 
       <div className="relative z-10">
-        <div className="font-serif text-primary text-3xl md:text-5xl font-light mb-6 italic tracking-tight">
+        <div className="font-serif text-primary text-2xl md:text-4xl font-light mb-3 sm:mb-5 italic tracking-tight">
           {capitulo.marca}
         </div>
 
         {/* Título montado palavra a palavra pelo próprio scroll */}
-        <h2 className="font-serif text-3xl sm:text-5xl md:text-8xl lg:text-9xl leading-[0.9] font-bold tracking-[-0.04em] mb-6 sm:mb-12 uppercase text-foreground">
+        <h2 className="font-serif text-3xl sm:text-5xl md:text-6xl xl:text-7xl leading-[0.92] font-bold tracking-[-0.04em] mb-4 sm:mb-8 uppercase text-foreground">
           {palavras.map((palavra, j) => (
             <PalavraGenese
               key={`${palavra}-${j}`}
@@ -1084,12 +1101,12 @@ function CapituloCamada({
           ))}
         </h2>
 
-        <p className="text-base sm:text-lg md:text-2xl text-muted-foreground leading-relaxed max-w-2xl font-medium tracking-tight">
+        <p className="text-sm sm:text-lg md:text-xl text-muted-foreground leading-relaxed max-w-xl font-medium tracking-tight">
           {capitulo.texto}
         </p>
 
         {/* Traço-medidor: cresce enquanto o capítulo está em cena */}
-        <div className="mt-10 sm:mt-16 h-px w-32 bg-foreground/10 relative overflow-hidden">
+        <div className="mt-6 sm:mt-10 h-px w-32 bg-foreground/10 relative overflow-hidden">
           <motion.div
             className="absolute inset-0 bg-primary/50 origin-left"
             style={{ scaleX: local }}
