@@ -78,6 +78,7 @@ const navGroups: { label: string; items: (NavItem & { secao: Secao })[] }[] = [
       { to: "/pregacoes", label: "Pregações", icon: Presentation, secao: "louvor", requiredRoles: ["admin_geral"] },
       { to: "/visitantes", label: "Visitantes", icon: Users, secao: "mesas", requiredRoles: ["admin_geral"] },
       { to: "/membros", label: "Membros", icon: Users, secao: "marca", requiredRoles: ["admin_geral"] },
+      { to: "/administradores", label: "Administradores", icon: ShieldCheck, secao: "marca", requiredRoles: ["admin_geral"] },
       { to: "/adocao", label: "Adoção do app", icon: Smartphone, secao: "marca", requiredRoles: ["admin_geral"] },
       { to: "/mapa", label: "Mapa", icon: MapPin, secao: "agenda", requiredRoles: ["admin_geral"] },
       { to: "/onboarding", label: "Integração de novos membros", icon: Sprout, secao: "cuidado", requiredRoles: ["admin_geral"] },
