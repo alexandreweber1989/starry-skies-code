@@ -14,6 +14,8 @@ export interface Encontro {
   chamada_aberta_em: string | null;
   chamada_fechada_em: string | null;
   created_at: string;
+  /** Aula do conteúdo do curso que está sendo dada (opcional). */
+  aula_id?: string | null;
 }
 
 export type StatusPresenca = "presente" | "falta" | "justificada" | "pendente";
@@ -130,7 +132,7 @@ export function useCodigoChamada(encontroId: string, aberta: boolean) {
     queryKey: ["cursos", "codigo-chamada", encontroId],
     enabled: aberta,
     queryFn: () => rpc<CodigoChamada>("codigo_chamada", { _encontro: encontroId }),
-    // Busca de novo logo depois da virada da janela de 30 s.
+    // Busca de novo logo depois da virada da janela de 1 minuto.
     refetchInterval: (q) => {
       const exp = q.state.data?.expira_em;
       if (!exp) return 5000;
@@ -274,7 +276,12 @@ export function urlDoTelao(codigo: string) {
 export function useIniciarAula() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (cursoId: string) => rpc<Encontro>("iniciar_aula", { _curso: cursoId }),
+    mutationFn: (v: { cursoId: string; titulo?: string; aulaId?: string | null }) =>
+      rpc<Encontro>("iniciar_aula", {
+        _curso: v.cursoId,
+        _titulo: v.titulo?.trim() || null,
+        _aula: v.aulaId ?? null,
+      }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["cursos", "encontros"] });
       qc.invalidateQueries({ queryKey: ["cursos", "em-andamento"] });
