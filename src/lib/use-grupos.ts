@@ -56,14 +56,32 @@ export function useGroupStats() {
   return useQuery({
     queryKey: ["group-stats"],
     queryFn: async () => {
-      const [redes, mesas] = await Promise.all([
+      const [redes, mesas, mesasRede] = await Promise.all([
         supabase.from("rede_members").select("rede_id, user_id, role, profiles:profiles!user_id(full_name, gender)"),
         supabase.from("mesa_members").select("mesa_id, user_id, role, profiles:profiles!user_id(full_name, gender)"),
+        supabase.from("mesas").select("id, rede_id"),
       ]);
       if (redes.error) throw redes.error;
       if (mesas.error) throw mesas.error;
+      if (mesasRede.error) throw mesasRede.error;
+      const redeStats = collect((redes.data ?? []) as any[], "rede_id");
+      // Quem está numa mesa da rede faz parte da rede: o total soma (sem repetir)
+      // a liderança da rede e as pessoas das mesas dela. A liderança mostrada no
+      // card continua sendo a da rede (pastores). Não gravamos os membros em
+      // rede_members de propósito: ali, todos se enxergariam (ficha completa)
+      // pela rede inteira, e os apascentadores passariam a "liderar" a rede toda.
+      const redeDaMesa = new Map((mesasRede.data ?? []).map((m) => [m.id, m.rede_id]));
+      const pessoas: Record<string, Set<string>> = {};
+      for (const r of (redes.data ?? []) as any[]) (pessoas[r.rede_id] ??= new Set()).add(r.user_id);
+      for (const m of (mesas.data ?? []) as any[]) {
+        const rede = redeDaMesa.get(m.mesa_id);
+        if (rede) (pessoas[rede] ??= new Set()).add(m.user_id);
+      }
+      for (const [rede, set] of Object.entries(pessoas)) {
+        (redeStats[rede] ??= { total: 0, leaders: [] }).total = set.size;
+      }
       return {
-        redes: collect((redes.data ?? []) as any[], "rede_id"),
+        redes: redeStats,
         mesas: collect((mesas.data ?? []) as any[], "mesa_id"),
       };
     },
