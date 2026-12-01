@@ -15,6 +15,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as BoasVindasRouteImport } from './routes/boas-vindas'
 import { Route as ConfigVercelRouteImport } from './routes/config-vercel'
 import { Route as InstalarRouteImport } from './routes/instalar'
+import { Route as PresencaRouteImport } from './routes/presenca'
 import { Route as AuthenticatedAdministradoresRouteImport } from './routes/_authenticated/administradores'
 import { Route as AuthenticatedAdocaoRouteImport } from './routes/_authenticated/adocao'
 import { Route as AuthenticatedAgendaRouteImport } from './routes/_authenticated/agenda'
@@ -43,6 +44,7 @@ import { Route as AuthenticatedVisitantesRouteImport } from './routes/_authentic
 import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
 import { Route as CertificadoCodigoRouteImport } from './routes/certificado.$codigo'
 import { Route as KidsVisitanteRouteImport } from './routes/kids.visitante'
+import { Route as TelaoCodigoRouteImport } from './routes/telao.$codigo'
 import { Route as AuthenticatedCursosIndexRouteImport } from './routes/_authenticated/cursos/index'
 import { Route as AuthenticatedCursosConfiguracoesRouteImport } from './routes/_authenticated/cursos/configuracoes'
 import { Route as AuthenticatedCursosExplorarRouteImport } from './routes/_authenticated/cursos/explorar'
@@ -94,6 +96,11 @@ const ConfigVercelRoute = ConfigVercelRouteImport.update({
 const InstalarRoute = InstalarRouteImport.update({
   id: '/instalar',
   path: '/instalar',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PresencaRoute = PresencaRouteImport.update({
+  id: '/presenca',
+  path: '/presenca',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAdministradoresRoute =
@@ -239,6 +246,11 @@ const KidsVisitanteRoute = KidsVisitanteRouteImport.update({
   path: '/kids/visitante',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TelaoCodigoRoute = TelaoCodigoRouteImport.update({
+  id: '/telao/$codigo',
+  path: '/telao/$codigo',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedCursosIndexRoute =
   AuthenticatedCursosIndexRouteImport.update({
     id: '/',
@@ -376,6 +388,7 @@ export interface FileRoutesByFullPath {
   '/boas-vindas': typeof BoasVindasRoute
   '/config-vercel': typeof ConfigVercelRoute
   '/instalar': typeof InstalarRoute
+  '/presenca': typeof PresencaRoute
   '/cursos': typeof AuthenticatedCursosRouteRouteWithChildren
   '/administradores': typeof AuthenticatedAdministradoresRoute
   '/adocao': typeof AuthenticatedAdocaoRoute
@@ -404,6 +417,7 @@ export interface FileRoutesByFullPath {
   '/auth/callback': typeof AuthCallbackRoute
   '/certificado/$codigo': typeof CertificadoCodigoRoute
   '/kids/visitante': typeof KidsVisitanteRoute
+  '/telao/$codigo': typeof TelaoCodigoRoute
   '/cursos/configuracoes': typeof AuthenticatedCursosConfiguracoesRoute
   '/cursos/explorar': typeof AuthenticatedCursosExplorarRoute
   '/cursos/meus': typeof AuthenticatedCursosMeusRoute
@@ -434,6 +448,7 @@ export interface FileRoutesByTo {
   '/boas-vindas': typeof BoasVindasRoute
   '/config-vercel': typeof ConfigVercelRoute
   '/instalar': typeof InstalarRoute
+  '/presenca': typeof PresencaRoute
   '/administradores': typeof AuthenticatedAdministradoresRoute
   '/adocao': typeof AuthenticatedAdocaoRoute
   '/agenda': typeof AuthenticatedAgendaRoute
@@ -461,6 +476,7 @@ export interface FileRoutesByTo {
   '/auth/callback': typeof AuthCallbackRoute
   '/certificado/$codigo': typeof CertificadoCodigoRoute
   '/kids/visitante': typeof KidsVisitanteRoute
+  '/telao/$codigo': typeof TelaoCodigoRoute
   '/cursos/configuracoes': typeof AuthenticatedCursosConfiguracoesRoute
   '/cursos/explorar': typeof AuthenticatedCursosExplorarRoute
   '/cursos/meus': typeof AuthenticatedCursosMeusRoute
@@ -493,6 +509,7 @@ export interface FileRoutesById {
   '/boas-vindas': typeof BoasVindasRoute
   '/config-vercel': typeof ConfigVercelRoute
   '/instalar': typeof InstalarRoute
+  '/presenca': typeof PresencaRoute
   '/_authenticated/cursos': typeof AuthenticatedCursosRouteRouteWithChildren
   '/_authenticated/administradores': typeof AuthenticatedAdministradoresRoute
   '/_authenticated/adocao': typeof AuthenticatedAdocaoRoute
@@ -521,6 +538,7 @@ export interface FileRoutesById {
   '/auth/callback': typeof AuthCallbackRoute
   '/certificado/$codigo': typeof CertificadoCodigoRoute
   '/kids/visitante': typeof KidsVisitanteRoute
+  '/telao/$codigo': typeof TelaoCodigoRoute
   '/_authenticated/cursos/configuracoes': typeof AuthenticatedCursosConfiguracoesRoute
   '/_authenticated/cursos/explorar': typeof AuthenticatedCursosExplorarRoute
   '/_authenticated/cursos/meus': typeof AuthenticatedCursosMeusRoute
@@ -553,6 +571,7 @@ export interface FileRouteTypes {
     | '/boas-vindas'
     | '/config-vercel'
     | '/instalar'
+    | '/presenca'
     | '/cursos'
     | '/administradores'
     | '/adocao'
@@ -581,6 +600,7 @@ export interface FileRouteTypes {
     | '/auth/callback'
     | '/certificado/$codigo'
     | '/kids/visitante'
+    | '/telao/$codigo'
     | '/cursos/configuracoes'
     | '/cursos/explorar'
     | '/cursos/meus'
@@ -611,6 +631,7 @@ export interface FileRouteTypes {
     | '/boas-vindas'
     | '/config-vercel'
     | '/instalar'
+    | '/presenca'
     | '/administradores'
     | '/adocao'
     | '/agenda'
@@ -638,6 +659,7 @@ export interface FileRouteTypes {
     | '/auth/callback'
     | '/certificado/$codigo'
     | '/kids/visitante'
+    | '/telao/$codigo'
     | '/cursos/configuracoes'
     | '/cursos/explorar'
     | '/cursos/meus'
@@ -669,6 +691,7 @@ export interface FileRouteTypes {
     | '/boas-vindas'
     | '/config-vercel'
     | '/instalar'
+    | '/presenca'
     | '/_authenticated/cursos'
     | '/_authenticated/administradores'
     | '/_authenticated/adocao'
@@ -697,6 +720,7 @@ export interface FileRouteTypes {
     | '/auth/callback'
     | '/certificado/$codigo'
     | '/kids/visitante'
+    | '/telao/$codigo'
     | '/_authenticated/cursos/configuracoes'
     | '/_authenticated/cursos/explorar'
     | '/_authenticated/cursos/meus'
@@ -729,8 +753,10 @@ export interface RootRouteChildren {
   BoasVindasRoute: typeof BoasVindasRoute
   ConfigVercelRoute: typeof ConfigVercelRoute
   InstalarRoute: typeof InstalarRoute
+  PresencaRoute: typeof PresencaRoute
   CertificadoCodigoRoute: typeof CertificadoCodigoRoute
   KidsVisitanteRoute: typeof KidsVisitanteRoute
+  TelaoCodigoRoute: typeof TelaoCodigoRoute
   ApiPublicImportCifraRoute: typeof ApiPublicImportCifraRoute
   ApiPublicKidsVisitorRoute: typeof ApiPublicKidsVisitorRoute
   ApiPublicLiveStatusRoute: typeof ApiPublicLiveStatusRoute
@@ -783,6 +809,13 @@ declare module '@tanstack/react-router' {
       path: '/instalar'
       fullPath: '/instalar'
       preLoaderRoute: typeof InstalarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/presenca': {
+      id: '/presenca'
+      path: '/presenca'
+      fullPath: '/presenca'
+      preLoaderRoute: typeof PresencaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/administradores': {
@@ -979,6 +1012,13 @@ declare module '@tanstack/react-router' {
       path: '/kids/visitante'
       fullPath: '/kids/visitante'
       preLoaderRoute: typeof KidsVisitanteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/telao/$codigo': {
+      id: '/telao/$codigo'
+      path: '/telao/$codigo'
+      fullPath: '/telao/$codigo'
+      preLoaderRoute: typeof TelaoCodigoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/cursos/': {
@@ -1276,8 +1316,10 @@ const rootRouteChildren: RootRouteChildren = {
   BoasVindasRoute: BoasVindasRoute,
   ConfigVercelRoute: ConfigVercelRoute,
   InstalarRoute: InstalarRoute,
+  PresencaRoute: PresencaRoute,
   CertificadoCodigoRoute: CertificadoCodigoRoute,
   KidsVisitanteRoute: KidsVisitanteRoute,
+  TelaoCodigoRoute: TelaoCodigoRoute,
   ApiPublicImportCifraRoute: ApiPublicImportCifraRoute,
   ApiPublicKidsVisitorRoute: ApiPublicKidsVisitorRoute,
   ApiPublicLiveStatusRoute: ApiPublicLiveStatusRoute,
