@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { churchFunctionRank, displayMemberName } from "@/lib/igreja";
+import { carregarNomes } from "@/lib/perfis-nomes";
 
 export interface GroupPerson {
   userId: string;
@@ -17,8 +18,16 @@ export interface GroupStats {
 }
 
 const EMPTY: GroupStats = { total: 0, leaders: [] };
-const LEADER_ROLES = new Set(["pastor", "apascentador", "lider", "lider_mesa", "lider_rede", "lider_ministerio", "obreiro", "diacono"]);
-
+const LEADER_ROLES = new Set([
+  "pastor",
+  "apascentador",
+  "lider",
+  "lider_mesa",
+  "lider_rede",
+  "lider_ministerio",
+  "obreiro",
+  "diacono",
+]);
 
 /** Papel exercido no grupo tem prioridade; o card mostra quem lidera. */
 function collect(rows: any[], groupKey: string): Record<string, GroupStats> {
@@ -31,18 +40,16 @@ function collect(rows: any[], groupKey: string): Record<string, GroupStats> {
     if (LEADER_ROLES.has(row.role)) {
       stats.leaders.push({
         userId: row.user_id,
-        name: displayMemberName(
-          row.profiles?.full_name,
-          row.role,
-          row.profiles?.gender,
-        ),
+        name: displayMemberName(row.profiles?.full_name, row.role, row.profiles?.gender),
         role: row.role,
       });
     }
   }
   for (const stats of Object.values(map)) {
     stats.leaders.sort(
-      (a, b) => churchFunctionRank(a.role) - churchFunctionRank(b.role) || a.name.localeCompare(b.name, "pt-BR"),
+      (a, b) =>
+        churchFunctionRank(a.role) - churchFunctionRank(b.role) ||
+        a.name.localeCompare(b.name, "pt-BR"),
     );
   }
   return map;
@@ -57,14 +64,21 @@ export function useGroupStats() {
     queryKey: ["group-stats"],
     queryFn: async () => {
       const [redes, mesas] = await Promise.all([
-        supabase.from("rede_members").select("rede_id, user_id, role, profiles:profiles!user_id(full_name, gender)"),
-        supabase.from("mesa_members").select("mesa_id, user_id, role, profiles:profiles!user_id(full_name, gender)"),
+        supabase.from("rede_members").select("rede_id, user_id, role"),
+        supabase.from("mesa_members").select("mesa_id, user_id, role"),
       ]);
       if (redes.error) throw redes.error;
       if (mesas.error) throw mesas.error;
+      // Nome e gênero vêm de perfis_nomes: a ficha de quem não é da família não é lida.
+      const nomes = await carregarNomes([
+        ...(redes.data ?? []).map((r) => r.user_id),
+        ...(mesas.data ?? []).map((m) => m.user_id),
+      ]);
+      const comNome = (rows: any[]) =>
+        rows.map((r) => ({ ...r, profiles: nomes.get(r.user_id) ?? null }));
       return {
-        redes: collect((redes.data ?? []) as any[], "rede_id"),
-        mesas: collect((mesas.data ?? []) as any[], "mesa_id"),
+        redes: collect(comNome(redes.data ?? []), "rede_id"),
+        mesas: collect(comNome(mesas.data ?? []), "mesa_id"),
       };
     },
   });
