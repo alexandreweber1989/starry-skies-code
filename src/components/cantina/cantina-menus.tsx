@@ -163,10 +163,10 @@ export function CantinaMenus() {
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent flex flex-col justify-end p-8 md:p-12">
           <div className="flex items-center gap-3 mb-3">
-            <Badge variant="secondary" className="bg-primary/20 text-primary-foreground backdrop-blur-xl border-primary/30 font-mono text-[10px] uppercase tracking-widest px-3">
+            <Badge variant="secondary" className="bg-primary/20 text-primary-foreground backdrop-blur-xl border-primary/30 font-mono text-[11px] uppercase tracking-widest px-3">
               Cardápio da Semana
             </Badge>
-            <div className="flex items-center gap-2 text-white/60 font-mono text-[10px] uppercase tracking-widest">
+            <div className="flex items-center gap-2 text-white/60 font-mono text-[11px] uppercase tracking-widest">
               <Clock className="h-3 w-3" />
               {new Date(activeMenu.service_date).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}
             </div>
@@ -269,7 +269,7 @@ export function CantinaMenus() {
                   <Utensils className="h-6 w-6 text-primary" />
                 </div>
                 <div>
-                  <span className="font-mono text-[10px] uppercase tracking-[0.3em] text-primary/60 block">Reserva</span>
+                  <span className="font-mono text-[11px] uppercase tracking-[0.3em] text-primary/60 block">Reserva</span>
                   <span className="font-serif text-2xl">Sua Mesa</span>
                 </div>
               </div>
@@ -301,14 +301,14 @@ export function CantinaMenus() {
                           >
                             <div className="min-w-0">
                               <p className="font-serif text-sm truncate">{item.name}</p>
-                              <p className="font-mono text-[9px] text-muted-foreground uppercase tracking-wider">{qty}x {formatBRL(item.price_cents)}</p>
+                              <p className="font-mono text-[11px] text-muted-foreground uppercase tracking-wider">{qty}x {formatBRL(item.price_cents)}</p>
                             </div>
                             <div className="flex items-center gap-3 ml-4">
                               <span className="font-mono text-sm font-bold text-primary">{formatBRL(item.price_cents * qty)}</span>
                               <Button 
                                 variant="ghost" 
                                 size="icon" 
-                                className="h-6 w-6 rounded-md opacity-0 group-hover:opacity-100 hover:bg-destructive/10 hover:text-destructive transition-all"
+                                className="h-9 w-9 rounded-md opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 hover:bg-destructive/10 hover:text-destructive transition-all"
                                 onClick={() => setQty(id, -qty)}
                               >
                                 <Minus className="h-3 w-3" />
@@ -322,7 +322,7 @@ export function CantinaMenus() {
 
                   <div className="pt-8 border-t border-border/50">
                     <div className="flex items-baseline justify-between mb-8">
-                      <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Total da Reserva</span>
+                      <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">Total da Reserva</span>
                       <span className="font-serif text-4xl text-foreground tracking-tighter">{formatBRL(total)}</span>
                     </div>
 
@@ -338,7 +338,7 @@ export function CantinaMenus() {
                       <CheckCircle2 className="h-6 w-6 text-primary flex-shrink-0" />
                       <div>
                         <p className="text-xs font-serif text-foreground mb-1">Pagamento no local</p>
-                        <p className="text-[10px] text-muted-foreground leading-relaxed">
+                        <p className="text-[11px] text-muted-foreground leading-relaxed">
                           Sua reserva garante a disponibilidade. O pagamento é feito diretamente na cantina na hora da retirada.
                         </p>
                       </div>

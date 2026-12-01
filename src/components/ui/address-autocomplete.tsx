@@ -344,10 +344,10 @@ export function AddressAutocomplete({ value, onChange, onAddressSelect, placehol
       {open && (
         <div className="absolute z-[100] w-full mt-2 bg-popover border border-border rounded-lg shadow-xl max-h-[300px] overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200">
           <div className="p-2 bg-muted/30 border-b flex items-center justify-between">
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground px-1">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground px-1">
               Sugestões encontradas
             </span>
-            <span className="text-[10px] text-muted-foreground/60">
+            <span className="text-[11px] text-muted-foreground/60">
               {filteredSuggestions.length} resultados
             </span>
           </div>

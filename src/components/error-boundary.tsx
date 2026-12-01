@@ -33,7 +33,7 @@ export class GlobalErrorBoundary extends Component<Props, State> {
   public render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen grid place-items-center p-6 bg-background text-foreground">
+        <div className="min-h-dvh grid place-items-center p-6 bg-background text-foreground">
           <div className="max-w-md w-full text-center space-y-6 animate-reveal">
             <div className="mx-auto h-16 w-16 rounded-2xl bg-destructive/10 grid place-items-center text-destructive shadow-sm">
               <AlertCircle className="h-8 w-8" />
@@ -45,7 +45,7 @@ export class GlobalErrorBoundary extends Component<Props, State> {
               </p>
             </div>
             {this.state.error && (
-              <pre className="text-[10px] font-mono p-4 bg-muted rounded-lg text-left overflow-auto max-h-32 opacity-60">
+              <pre className="text-[11px] font-mono p-4 bg-muted rounded-lg text-left overflow-auto max-h-32 opacity-60">
                 {this.state.error.message}
               </pre>
             )}

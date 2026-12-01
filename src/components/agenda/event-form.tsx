@@ -430,7 +430,7 @@ export function EventForm({
             <div className="flex items-center justify-between">
               <div>
                 <Label className="text-base font-serif">Lembrete Automático</Label>
-                <p className="text-[10px] text-muted-foreground">
+                <p className="text-[11px] text-muted-foreground">
                   Envia um aviso aos membros que confirmarem presença.
                 </p>
               </div>

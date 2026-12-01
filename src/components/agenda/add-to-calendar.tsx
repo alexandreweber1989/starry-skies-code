@@ -51,7 +51,7 @@ export function AddToCalendar({ event, variant = "outline", size = "sm", classNa
         </DropdownMenuItem>
         
         <DropdownMenuSeparator />
-        <DropdownMenuItem className="text-[10px] text-muted-foreground cursor-default">
+        <DropdownMenuItem className="text-[11px] text-muted-foreground cursor-default">
           Compatível com iOS e Android
         </DropdownMenuItem>
       </DropdownMenuContent>

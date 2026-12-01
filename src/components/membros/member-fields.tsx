@@ -12,7 +12,7 @@ import {
 export function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="space-y-4">
-      <h3 className="font-mono text-[10px] uppercase tracking-widest text-primary border-b border-border pb-2">
+      <h3 className="font-mono text-[11px] uppercase tracking-widest text-primary border-b border-border pb-2">
         {title}
       </h3>
       <div className="grid gap-4 sm:grid-cols-2">{children}</div>
@@ -31,7 +31,7 @@ export function Field({
 }) {
   return (
     <div className={full ? "sm:col-span-2 space-y-2" : "space-y-2"}>
-      <Label className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+      <Label className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
         {label}
       </Label>
       {children}

@@ -46,7 +46,7 @@ export function PixDialog({
         <div className="bg-primary/5 p-8 border-b border-border/50">
           <DialogHeader>
             <div className="flex items-center gap-3 mb-2">
-              <Badge variant="outline" className="font-mono text-[9px] uppercase tracking-widest border-primary/30 text-primary">
+              <Badge variant="outline" className="font-mono text-[11px] uppercase tracking-widest border-primary/30 text-primary">
                 Confirmado
               </Badge>
               <div className="h-px bg-primary/20 flex-1" />
@@ -66,7 +66,7 @@ export function PixDialog({
               <ArrowRight className="h-12 w-12 rotate-[-45deg]" />
             </div>
             
-            <span className="font-mono text-[10px] uppercase tracking-[0.3em] text-muted-foreground block mb-4">
+            <span className="font-mono text-[11px] uppercase tracking-[0.3em] text-muted-foreground block mb-4">
               Código de retirada
             </span>
             <div className="font-serif text-5xl tracking-tighter text-primary">{pickupCode}</div>
@@ -77,7 +77,7 @@ export function PixDialog({
 
           <div className="space-y-6">
             <div className="flex items-baseline justify-between">
-              <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Valor Total</span>
+              <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">Valor Total</span>
               <span className="font-serif text-3xl text-foreground">{formatBRL(totalCents)}</span>
             </div>
 
@@ -85,7 +85,7 @@ export function PixDialog({
               <div className="relative group">
                 <div className="flex items-center gap-3 bg-background border border-border/50 rounded-2xl p-4 transition-colors group-hover:border-primary/30">
                   <div className="flex-1 min-w-0">
-                    <span className="font-mono text-[9px] uppercase tracking-widest text-muted-foreground block mb-1">Chave PIX (CNPJ)</span>
+                    <span className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground block mb-1">Chave PIX (CNPJ)</span>
                     <p className="font-mono text-sm truncate pr-8">{pixKey}</p>
                   </div>
                   <Button 

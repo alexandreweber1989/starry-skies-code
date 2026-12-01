@@ -116,7 +116,7 @@ function VersiculoDoDia() {
         <Quote className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
         <div>
           <p className="font-serif text-lg leading-snug">"{v.texto}"</p>
-          <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">{v.ref}</p>
+          <p className="mt-1 font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">{v.ref}</p>
         </div>
       </div>
     </div>
@@ -259,7 +259,7 @@ function UltimaPregacao() {
       label="Palavra"
       title="Última pregação"
       action={
-        <Link to="/pregacoes" className="text-xs font-mono uppercase tracking-widest text-primary hover:underline">
+        <Link to="/pregacoes" className="-my-3 inline-flex min-h-11 items-center text-xs font-mono uppercase tracking-widest text-primary hover:underline">
           Ver todas
         </Link>
       }
@@ -305,7 +305,7 @@ function AvisosRecentes() {
       label="Comunicação"
       title="Avisos recentes"
       action={
-        <Link to="/avisos" className="text-xs font-mono uppercase tracking-widest text-primary hover:underline">
+        <Link to="/avisos" className="-my-3 inline-flex min-h-11 items-center text-xs font-mono uppercase tracking-widest text-primary hover:underline">
           Ver todos
         </Link>
       }
@@ -321,7 +321,7 @@ function AvisosRecentes() {
               <div className="flex items-center gap-2">
                 <Megaphone className="h-3.5 w-3.5 text-primary shrink-0" />
                 <span className="font-medium truncate">{a.title}</span>
-                <span className="ml-auto shrink-0 font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+                <span className="ml-auto shrink-0 font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
                   {CATEGORY_LABEL[a.category]}
                 </span>
               </div>
@@ -343,7 +343,7 @@ function ProximosEventos() {
       label="Agenda"
       title="Próximos eventos"
       action={
-        <Link to="/agenda" className="text-xs font-mono uppercase tracking-widest text-primary hover:underline">
+        <Link to="/agenda" className="-my-3 inline-flex min-h-11 items-center text-xs font-mono uppercase tracking-widest text-primary hover:underline">
           Ver agenda
         </Link>
       }
@@ -610,7 +610,7 @@ function CrescimentoMembros({ serie, novos }: { serie: { label: string; n: numbe
           )}
         </svg>
       </div>
-      <div className="mt-3 flex justify-between font-mono text-[10px] uppercase tracking-wider text-muted-foreground/70">
+      <div className="mt-3 flex justify-between font-mono text-[11px] uppercase tracking-wider text-muted-foreground/70">
         {serie.map((s, i) => (
           <span key={i}>{s.label}</span>
         ))}
@@ -729,7 +729,7 @@ function CuidadoPastoral({ userId, isAdmin }: { userId?: string; isAdmin: boolea
       label="Cuidado"
       title="Para acompanhar"
       action={
-        <Link to="/cuidado" className="text-xs font-mono uppercase tracking-widest text-primary hover:underline">
+        <Link to="/cuidado" className="-my-3 inline-flex min-h-11 items-center text-xs font-mono uppercase tracking-widest text-primary hover:underline">
           Abrir cuidado
         </Link>
       }
@@ -742,7 +742,7 @@ function CuidadoPastoral({ userId, isAdmin }: { userId?: string; isAdmin: boolea
         <div className="space-y-4">
           {atribuidos.length > 0 && (
             <div>
-              <p className="mb-2 font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+              <p className="mb-2 font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
                 Pessoas para acolher
               </p>
               <ul className="divide-y divide-border">
@@ -762,7 +762,7 @@ function CuidadoPastoral({ userId, isAdmin }: { userId?: string; isAdmin: boolea
           )}
           {oracoes.length > 0 && (
             <div>
-              <p className="mb-2 font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+              <p className="mb-2 font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
                 Pedidos de oração
               </p>
               <ul className="space-y-2">
@@ -826,7 +826,7 @@ function DashboardMembro() {
       <ProximosEventos />
 
       <div>
-        <div className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground mb-3">Atalhos</div>
+        <div className="font-mono text-[11px] uppercase tracking-[0.22em] text-muted-foreground mb-3">Atalhos</div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Atalho to="/avisos" icon={Bell} label="Avisos" />
           <Atalho to="/agenda" icon={CalendarDays} label="Agenda" />

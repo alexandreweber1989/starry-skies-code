@@ -109,7 +109,7 @@ function RedesPage() {
             className="sm:max-w-sm"
             aria-label="Buscar redes"
           />
-          <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground self-center">
+          <span className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground self-center">
             {filtered.length} {filtered.length === 1 ? "rede" : "redes"}
           </span>
         </div>
@@ -164,7 +164,7 @@ function RedesPage() {
                     </div>
                     <div className="font-serif text-4xl sm:text-5xl lg:text-6xl text-muted-foreground/30 lg:text-right shrink-0">
                       {mesas.length.toString().padStart(2, "0")}
-                      <div className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+                      <div className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
                         mesas
                       </div>
                     </div>
@@ -188,7 +188,7 @@ function RedesPage() {
                             </div>
                           </div>
                           <div className="flex items-center gap-3">
-                            <div className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+                            <div className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
                               {m.meeting_day ?? "Dia a definir"} · {m.meeting_time ?? "—"}
                             </div>
                             {isAdmin && <MesaMembersDialog mesaId={m.id} mesaName={m.name} />}

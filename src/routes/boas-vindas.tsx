@@ -48,7 +48,7 @@ function WelcomePage() {
   };
 
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col items-center justify-center p-6 selection:bg-primary selection:text-primary-foreground">
+    <div className="min-h-dvh bg-background text-foreground flex flex-col items-center justify-center p-6 selection:bg-primary selection:text-primary-foreground">
       <div className="w-full max-w-md space-y-8">
         <div className="flex flex-col items-center text-center space-y-4">
           <motion.div
@@ -101,7 +101,7 @@ function WelcomePage() {
                 
                 <div className="space-y-4">
                   <div className="space-y-2">
-                    <label className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Nome Completo</label>
+                    <label className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground">Nome Completo</label>
                     <Input 
                       placeholder="Ex: Maria Silva" 
                       className="h-12 bg-muted/30"
@@ -111,7 +111,7 @@ function WelcomePage() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <label className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">WhatsApp</label>
+                    <label className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground">WhatsApp</label>
                     <Input 
                       placeholder="(42) 99999-9999" 
                       className="h-12 bg-muted/30"
@@ -158,7 +158,7 @@ function WelcomePage() {
                       </div>
                       <div className="space-y-1">
                         <h4 className="font-bold text-base leading-none">{VISITOR_GIFT.title}</h4>
-                        <p className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">{VISITOR_GIFT.author}</p>
+                        <p className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground">{VISITOR_GIFT.author}</p>
                         <p className="text-xs text-muted-foreground leading-relaxed pt-1">
                           {VISITOR_GIFT.description}
                         </p>
@@ -197,7 +197,7 @@ function WelcomePage() {
           </AnimatePresence>
         </div>
 
-        <footer className="pt-12 text-center text-[10px] font-mono uppercase tracking-[0.3em] text-muted-foreground/60">
+        <footer className="pt-12 text-center text-[11px] font-mono uppercase tracking-[0.3em] text-muted-foreground/60">
           Igreja Batista Atos · PG
         </footer>
       </div>

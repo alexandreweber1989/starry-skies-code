@@ -239,8 +239,8 @@ function MediaModule() {
                               <ImageIcon className="h-12 w-12 text-muted-foreground/20" />
                             </div>
                           )}
-                          <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end p-4">
-                            <Badge className="uppercase text-[9px] tracking-widest bg-pink-500 border-none">
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity duration-300 flex items-end p-4">
+                            <Badge className="uppercase text-[11px] tracking-widest bg-pink-500 border-none">
                               {asset.category}
                             </Badge>
                           </div>
@@ -257,7 +257,7 @@ function MediaModule() {
                           <Button
                             variant="secondary"
                             size="sm"
-                            className="w-full font-mono text-[10px] uppercase tracking-wider group-hover:bg-pink-500 group-hover:text-white transition-colors"
+                            className="w-full font-mono text-[11px] uppercase tracking-wider group-hover:bg-pink-500 group-hover:text-white transition-colors"
                             asChild
                           >
                             <a href={asset.file_url} target="_blank" rel="noopener noreferrer">
@@ -287,7 +287,7 @@ function MediaModule() {
                         className="h-20 flex flex-col gap-2 border-border/50 hover:border-pink-500/30 hover:bg-pink-500/5 transition-all group"
                       >
                         <cat.icon className={`h-6 w-6 ${cat.color} group-hover:scale-110 transition-transform`} />
-                        <span className="font-mono text-[9px] uppercase tracking-widest font-bold">
+                        <span className="font-mono text-[11px] uppercase tracking-widest font-bold">
                           {cat.label}
                         </span>
                       </Button>
@@ -308,7 +308,7 @@ function MediaModule() {
                     <p className="text-[11px] leading-relaxed text-muted-foreground">
                       Nossa identidade visual reflete nossa essência. Use sempre os logos oficiais. Para posts de mesas, prefira fundos limpos e a tipografia Plus Jakarta Sans.
                     </p>
-                    <Button variant="link" className="p-0 h-auto text-[10px] uppercase tracking-widest text-pink-500 mt-3 font-bold">
+                    <Button variant="link" className="p-0 h-auto min-h-11 text-[11px] uppercase tracking-widest text-pink-500 mt-3 font-bold">
                       Ver manual completo <ExternalLink className="h-3 w-3 ml-1" />
                     </Button>
                   </CardContent>
@@ -345,7 +345,7 @@ function MediaModule() {
                               <h3 className="font-medium text-lg">{req.title}</h3>
                               <Badge
                                 variant={req.status === "concluido" ? "default" : "secondary"}
-                                className={`text-[9px] px-2 py-0.5 uppercase tracking-wider border-none ${
+                                className={`text-[11px] px-2 py-0.5 uppercase tracking-wider border-none ${
                                   req.status === "concluido" ? "bg-green-500" : 
                                   req.status === "em_producao" ? "bg-blue-500 text-white" : "bg-muted text-muted-foreground"
                                 }`}
@@ -354,17 +354,17 @@ function MediaModule() {
                               </Badge>
                             </div>
                             <p className="text-sm text-muted-foreground line-clamp-1">{req.description || "Sem descrição adicional."}</p>
-                            <div className="flex items-center gap-4 mt-2 text-[10px] font-mono text-muted-foreground uppercase tracking-widest">
+                            <div className="flex items-center gap-4 mt-2 text-[11px] font-mono text-muted-foreground uppercase tracking-widest">
                               <span className="flex items-center gap-1"><Clock className="h-3 w-3" /> Prazo: {req.deadline ? new Date(req.deadline).toLocaleDateString("pt-BR") : "A definir"}</span>
                               <span className="flex items-center gap-1"><Layout className="h-3 w-3" /> Tipo: Social</span>
                             </div>
                           </div>
                           <div className="flex gap-2 shrink-0">
-                            <Button variant="outline" size="sm" className="h-9 px-4 font-mono text-[10px] uppercase tracking-wider">
+                            <Button variant="outline" size="sm" className="h-9 px-4 font-mono text-[11px] uppercase tracking-wider">
                               Ver Detalhes
                             </Button>
                             {req.status === "concluido" && (
-                              <Button size="sm" className="h-9 px-4 bg-pink-500 hover:bg-pink-600 font-mono text-[10px] uppercase tracking-wider">
+                              <Button size="sm" className="h-9 px-4 bg-pink-500 hover:bg-pink-600 font-mono text-[11px] uppercase tracking-wider">
                                 Baixar Entrega
                               </Button>
                             )}
@@ -448,7 +448,7 @@ function MediaModule() {
                           value={singleUrl}
                           onChange={(e) => setSingleUrl(e.target.value)}
                         />
-                        <p className="text-[10px] text-muted-foreground mt-2 flex items-center gap-1">
+                        <p className="text-[11px] text-muted-foreground mt-2 flex items-center gap-1">
                           <AlertCircle className="h-3 w-3" />
                           A automação irá extrair a data e o título original.
                         </p>

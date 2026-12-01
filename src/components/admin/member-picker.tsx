@@ -85,7 +85,7 @@ export function MemberPicker({ value, onChange, placeholder = "Buscar por parte 
                       />
                       <span className="truncate">{displayMemberName(p.full_name, p.church_function, p.gender)}</span>
                       {fn && (
-                        <span className="ml-auto font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+                        <span className="ml-auto font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
                           {fn}
                         </span>
                       )}

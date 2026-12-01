@@ -135,7 +135,7 @@ function Chamada() {
   );
 
   return (
-    <div className="flex min-h-screen flex-col bg-background">
+    <div className="flex min-h-dvh flex-col bg-background">
       {/* Cabeçalho */}
       <header className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3 sm:px-6">
         <Button asChild variant="ghost" className="h-11 rounded-full px-3">

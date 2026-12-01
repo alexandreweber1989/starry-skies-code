@@ -111,7 +111,7 @@ export function CheckinBoard({ session, children }: CheckinBoardProps) {
                   />
                   <div className="min-w-0">
                     <h4 className="font-serif text-lg truncate">{childDisplayName(child)}</h4>
-                  <div className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground mt-1">
+                  <div className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground mt-1">
                     {KIDS_CLASSROOM_LABEL[child.classroom] ?? child.classroom}
                     {age !== null ? ` · ${age} anos` : ""}
                   </div>
@@ -122,7 +122,7 @@ export function CheckinBoard({ session, children }: CheckinBoardProps) {
                     <div className="font-mono text-xl tracking-[0.25em] text-primary">
                       {checkin.security_code}
                     </div>
-                    <div className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+                    <div className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
                       {checkin.status === "retirada"
                         ? `Saiu ${shortTime(checkin.checked_out_at)}`
                         : `Entrou ${shortTime(checkin.checked_in_at)}`}
@@ -177,7 +177,7 @@ function Stat({ label, value }: { label: string; value: number }) {
   return (
     <div className="border border-border bg-card rounded-sm p-4">
       <div className="font-serif text-3xl">{value}</div>
-      <div className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground mt-1">
+      <div className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground mt-1">
         {label}
       </div>
     </div>

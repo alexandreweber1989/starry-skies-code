@@ -112,7 +112,7 @@ function MusicianDialog({
                     key={fn}
                     type="button"
                     onClick={() => toggle(fn)}
-                    className={`rounded-sm border px-3 py-1.5 font-mono text-[10px] uppercase tracking-widest transition-colors ${
+                    className={`rounded-sm border px-3 py-1.5 font-mono text-[11px] uppercase tracking-widest transition-colors ${
                       active
                         ? "border-foreground bg-foreground text-background"
                         : "border-border text-muted-foreground hover:border-foreground"
@@ -175,12 +175,12 @@ export function Elenco() {
     return (
       <div key={m.id} className="flex items-start justify-between gap-3 border border-border bg-background rounded-sm p-3">
         <div className="flex items-start gap-3">
-          <span className="h-9 w-9 shrink-0 rounded-sm bg-muted grid place-items-center font-mono text-[10px] tracking-widest">
+          <span className="h-9 w-9 shrink-0 rounded-sm bg-muted grid place-items-center font-mono text-[11px] tracking-widest">
             {initials(m.profile?.full_name ?? "?")}
           </span>
           <div>
             <div className="text-sm leading-tight">{m.profile?.full_name}</div>
-            <div className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground mt-0.5">
+            <div className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground mt-0.5">
               {m.is_active ? relativeDays(part?.lastDate ?? null) : "Indisponível"}
               {part?.count ? ` · ${part.count} cultos` : ""}
             </div>
@@ -226,7 +226,7 @@ export function Elenco() {
             <section key={fn} className="border border-border bg-card rounded-sm p-5 space-y-3">
               <div className="flex items-baseline justify-between">
                 <h3 className="font-serif text-2xl leading-none">{fn}</h3>
-                <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+                <span className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
                   {people.length} {people.length === 1 ? "pessoa" : "pessoas"}
                 </span>
               </div>

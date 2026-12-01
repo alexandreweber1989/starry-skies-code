@@ -248,7 +248,7 @@ export function ConviteFinal({ cta }: { cta: { to: string; label: string } }) {
       <div ref={ref} className="relative max-w-6xl mx-auto">
         <Constelacao progresso={acende} />
         <div className="relative text-center py-10 sm:py-16">
-          <div className="font-mono text-[10px] uppercase tracking-[0.35em] text-indigo-200/70 mb-8">
+          <div className="font-mono text-[11px] uppercase tracking-[0.35em] text-indigo-200/70 mb-8">
             § 04 — O convite
           </div>
           <h2 className="font-serif font-semibold text-5xl sm:text-7xl md:text-8xl xl:text-9xl leading-[0.92] uppercase tracking-[-0.04em]">
@@ -298,7 +298,7 @@ export function ConviteFinal({ cta }: { cta: { to: string; label: string } }) {
 
       {/* primeiros passos */}
       <div className="relative max-w-6xl mx-auto mt-20 sm:mt-28">
-        <div className="font-mono text-[10px] uppercase tracking-[0.35em] text-indigo-200/70 mb-6 text-center lg:text-left">
+        <div className="font-mono text-[11px] uppercase tracking-[0.35em] text-indigo-200/70 mb-6 text-center lg:text-left">
           Por onde começar
         </div>
         <div className="grid gap-4 sm:gap-5 sm:grid-cols-2 lg:grid-cols-4">
@@ -339,7 +339,7 @@ export function ConviteFinal({ cta }: { cta: { to: string; label: string } }) {
 
       {/* rodapé */}
       <div className="relative max-w-6xl mx-auto mt-20 sm:mt-28 pt-8 border-t border-white/10 flex flex-col md:flex-row items-center justify-between gap-6 text-white/45 text-xs">
-        <div className="flex items-center gap-3 font-mono uppercase tracking-[0.25em] text-[10px]">
+        <div className="flex items-center gap-3 font-mono uppercase tracking-[0.25em] text-[11px]">
           <Church className="h-4 w-4" aria-hidden />
           Igreja Batista Atos · {IGREJA.bairro} · {IGREJA.cidade}
         </div>
@@ -387,7 +387,7 @@ export function ConviteFinal({ cta }: { cta: { to: string; label: string } }) {
             </a>
           )}
         </nav>
-        <span className="font-mono uppercase tracking-[0.25em] text-[10px]">
+        <span className="font-mono uppercase tracking-[0.25em] text-[11px]">
           © {new Date().getFullYear()}
         </span>
       </div>

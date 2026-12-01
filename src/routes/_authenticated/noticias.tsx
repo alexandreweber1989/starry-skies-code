@@ -91,13 +91,13 @@ function NoticiasPage() {
                     </div>
                   )}
                   {post.category && (
-                    <Badge className="absolute top-4 left-4 bg-orange-500 border-none uppercase text-[9px] tracking-widest font-bold">
+                    <Badge className="absolute top-4 left-4 bg-orange-500 border-none uppercase text-[11px] tracking-widest font-bold">
                       {post.category}
                     </Badge>
                   )}
                 </div>
                 <CardHeader className="flex-1 space-y-3">
-                  <div className="flex items-center gap-3 text-[10px] font-mono text-muted-foreground uppercase tracking-widest">
+                  <div className="flex items-center gap-3 text-[11px] font-mono text-muted-foreground uppercase tracking-widest">
                     <span className="flex items-center gap-1"><Calendar className="h-3 w-3" /> {post.published_at ? new Date(post.published_at).toLocaleDateString("pt-BR") : "Recent"}</span>
                     <span className="flex items-center gap-1"><User className="h-3 w-3" /> Comunicação</span>
                   </div>
@@ -109,7 +109,7 @@ function NoticiasPage() {
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="pt-0">
-                  <Button variant="ghost" className="w-full group/btn font-mono text-[10px] uppercase tracking-widest border border-border/50 hover:bg-orange-500 hover:text-white transition-all">
+                  <Button variant="ghost" className="w-full group/btn font-mono text-[11px] uppercase tracking-widest border border-border/50 hover:bg-orange-500 hover:text-white transition-all">
                     Ler matéria completa <ArrowRight className="h-3 w-3 ml-2 group-hover/btn:translate-x-1 transition-transform" />
                   </Button>
                 </CardContent>

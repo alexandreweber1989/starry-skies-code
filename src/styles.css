@@ -289,6 +289,13 @@
     background-color: var(--color-background);
     color: var(--color-foreground);
   }
+
+  /* Itens de grid não crescem além da coluna por causa de um texto comprido
+     (e-mail, palavra longa): sem isto, a página inteira rolava de lado no celular.
+     :where() deixa a regra com especificidade zero — qualquer classe a substitui. */
+  :where(.grid) > * {
+    min-width: 0;
+  }
 }
 
 /* ---------------------------------------------------------------

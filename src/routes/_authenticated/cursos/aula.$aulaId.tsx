@@ -161,7 +161,7 @@ function PaginaAula() {
 
   if (aula.isLoading || reserva.isLoading || (cursoId && curso.isLoading)) {
     return (
-      <div className="min-h-screen bg-background">
+      <div className="min-h-dvh bg-background">
         <div className="aspect-video w-full bg-black lg:max-w-5xl" />
         <div className="mx-4 mt-4 h-6 w-2/3 rounded bg-muted animate-pulse" />
       </div>
@@ -235,7 +235,7 @@ function PaginaAula() {
   );
 
   return (
-    <div className="min-h-screen bg-background lg:flex">
+    <div className="min-h-dvh bg-background lg:flex">
       <div className="min-w-0 flex-1">
         {/* Topo */}
         <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-border/60 bg-background/90 px-2 backdrop-blur-xl lg:px-6">
@@ -411,7 +411,7 @@ function PaginaAula() {
       </div>
 
       {/* Lista de aulas: lateral no computador, gaveta no celular */}
-      <aside className="hidden lg:block sticky top-0 h-screen w-[340px] shrink-0 overflow-y-auto border-l border-border">
+      <aside className="hidden lg:block sticky top-0 h-dvh w-[340px] shrink-0 overflow-y-auto border-l border-border">
         <div className="sticky top-0 z-10 border-b border-border bg-background px-4 py-4">
           <div className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">Conteúdo do curso</div>
         </div>

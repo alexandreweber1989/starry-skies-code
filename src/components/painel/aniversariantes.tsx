@@ -151,7 +151,7 @@ export function Aniversariantes() {
               <Initials text={initialsOf(p.full_name)} />
               <div className="min-w-0 flex-1">
                 <div className="text-sm truncate">{p.full_name}</div>
-                <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+                <div className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
                   Dia {String(dia).padStart(2, "0")}
                   {ageFrom(p.birth_date) !== null ? ` · ${ageFrom(p.birth_date)} anos` : ""}
                 </div>

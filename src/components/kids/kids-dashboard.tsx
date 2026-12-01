@@ -88,7 +88,7 @@ export function KidsCheckinDashboard() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-4 border-primary/20 bg-white rounded-[3rem] p-8 sticky top-4 z-20 backdrop-blur-2xl shadow-[0_20px_50px_rgba(0,0,0,0.1)] transition-all duration-500 hover:shadow-primary/10 hover:border-primary/40">
 
         <div className="flex flex-col gap-1.5 min-w-0">
-          <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-primary/70">
+          <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-primary/70">
             Sessão Ativa
           </span>
           {loadingSessions ? (
@@ -132,20 +132,20 @@ export function KidsCheckinDashboard() {
       <Tabs defaultValue="checkin" className="w-full">
         <TabsList className="bg-primary/5 p-2 rounded-3xl border-2 border-primary/10 h-16 backdrop-blur-md">
 
-          <TabsTrigger value="checkin" className="rounded-2xl px-8 h-full data-[state=active]:bg-yellow-400 data-[state=active]:text-yellow-950 data-[state=active]:shadow-lg data-[state=active]:scale-105 transition-all duration-300 font-bold text-lg">
+          <TabsTrigger value="checkin" className="rounded-2xl px-5 sm:px-8 h-full data-[state=active]:bg-yellow-400 data-[state=active]:text-yellow-950 data-[state=active]:shadow-lg data-[state=active]:scale-105 transition-all duration-300 font-bold text-lg">
             <ShieldCheck className="mr-2 h-5 w-5" /> Check-in
           </TabsTrigger>
 
-          <TabsTrigger value="visitantes" className="rounded-2xl px-8 h-full data-[state=active]:bg-pink-400 data-[state=active]:text-pink-950 data-[state=active]:shadow-lg data-[state=active]:scale-105 transition-all duration-300 font-bold text-lg">
+          <TabsTrigger value="visitantes" className="rounded-2xl px-5 sm:px-8 h-full data-[state=active]:bg-pink-400 data-[state=active]:text-pink-950 data-[state=active]:shadow-lg data-[state=active]:scale-105 transition-all duration-300 font-bold text-lg">
             <Users className="mr-2 h-5 w-5" /> Visitantes
           </TabsTrigger>
-          <TabsTrigger value="escalas" className="rounded-2xl px-8 h-full data-[state=active]:bg-orange-400 data-[state=active]:text-orange-950 data-[state=active]:shadow-lg data-[state=active]:scale-105 transition-all duration-300 font-bold text-lg">
+          <TabsTrigger value="escalas" className="rounded-2xl px-5 sm:px-8 h-full data-[state=active]:bg-orange-400 data-[state=active]:text-orange-950 data-[state=active]:shadow-lg data-[state=active]:scale-105 transition-all duration-300 font-bold text-lg">
             <CalendarDays className="mr-2 h-5 w-5" /> Escalas
           </TabsTrigger>
-          <TabsTrigger value="criancas" className="rounded-2xl px-8 h-full data-[state=active]:bg-blue-400 data-[state=active]:text-blue-950 data-[state=active]:shadow-lg data-[state=active]:scale-105 transition-all duration-300 font-bold text-lg">
+          <TabsTrigger value="criancas" className="rounded-2xl px-5 sm:px-8 h-full data-[state=active]:bg-blue-400 data-[state=active]:text-blue-950 data-[state=active]:shadow-lg data-[state=active]:scale-105 transition-all duration-300 font-bold text-lg">
             <Baby className="mr-2 h-5 w-5" /> Cadastro
           </TabsTrigger>
-          <TabsTrigger value="relatorios" className="rounded-2xl px-8 h-full data-[state=active]:bg-purple-400 data-[state=active]:text-purple-950 data-[state=active]:shadow-lg data-[state=active]:scale-105 transition-all duration-300 font-bold text-lg" onClick={() => navigate({ to: "/kids/relatorios" })}>
+          <TabsTrigger value="relatorios" className="rounded-2xl px-5 sm:px-8 h-full data-[state=active]:bg-purple-400 data-[state=active]:text-purple-950 data-[state=active]:shadow-lg data-[state=active]:scale-105 transition-all duration-300 font-bold text-lg" onClick={() => navigate({ to: "/kids/relatorios" })}>
             <FileText className="mr-2 h-5 w-5" /> Relatórios
           </TabsTrigger>
 
@@ -226,7 +226,7 @@ export function KidsCheckinDashboard() {
           </div>
 
           <div className="flex items-center justify-between px-2">
-            <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-primary/70">
+            <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-primary/70">
               Listagem Geral ({filteredChildren.length})
             </span>
           </div>
@@ -274,10 +274,10 @@ export function KidsCheckinDashboard() {
                           {childDisplayName(child)}
                         </h3>
                         <div className="flex flex-wrap gap-2 mt-2">
-                          <Badge variant="secondary" className="bg-primary/5 text-primary border-none rounded-lg text-[10px] py-0 px-2 uppercase tracking-wider font-mono">
+                          <Badge variant="secondary" className="bg-primary/5 text-primary border-none rounded-lg text-[11px] py-0 px-2 uppercase tracking-wider font-mono">
                             {KIDS_CLASSROOM_LABEL[child.classroom] ?? "???"}
                           </Badge>
-                          <span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground self-center">
+                          <span className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground self-center">
                             {age === null ? "S/I" : `${age}a`}
                           </span>
                         </div>
@@ -302,7 +302,7 @@ export function KidsCheckinDashboard() {
                     )}
                     
                     {isKidsAdmin && (
-                      <div className="mt-auto pt-4 flex opacity-0 group-hover:opacity-100 transition-opacity">
+                      <div className="mt-auto pt-4 flex opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity">
                         <EditChildButton child={child} />
                       </div>
                     )}

@@ -33,7 +33,7 @@ function Telao() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-background text-foreground">
+    <div className="flex min-h-dvh flex-col bg-background text-foreground">
       <header className="flex items-center gap-3 px-6 py-4">
         <ChurchLogo className="h-9 w-9" />
         <div className="min-w-0 flex-1">

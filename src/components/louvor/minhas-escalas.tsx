@@ -57,17 +57,17 @@ export function MinhasEscalas() {
         <div key={a.id} className="border border-border bg-card rounded-sm p-6">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+              <div className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
                 {SCHEDULE_TYPE_LABELS[a.schedule.schedule_type]} · {formatDate(a.schedule.event_date)} ·{" "}
                 {formatTime(a.schedule.start_time)}
                 {a.schedule.location ? ` · ${a.schedule.location}` : ""}
               </div>
               <h3 className="font-serif text-3xl leading-none mt-1">{a.schedule.title}</h3>
-              <div className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground mt-2">
+              <div className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground mt-2">
                 Sua função: {a.function_name}
               </div>
             </div>
-            <span className={`px-2 py-1 rounded-sm font-mono text-[10px] uppercase tracking-widest ${ASSIGNMENT_STATUS[a.status].className}`}>
+            <span className={`px-2 py-1 rounded-sm font-mono text-[11px] uppercase tracking-widest ${ASSIGNMENT_STATUS[a.status].className}`}>
               {ASSIGNMENT_STATUS[a.status].label}
             </span>
           </div>

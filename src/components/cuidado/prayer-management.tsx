@@ -111,7 +111,7 @@ export function PrayerManagement() {
                 <p className="text-xs font-semibold text-primary mb-1">Sua resposta:</p>
                 <p className="text-sm italic">"{request.response}"</p>
                 {request.responded_at && (
-                  <p className="text-[10px] text-muted-foreground mt-2">
+                  <p className="text-[11px] text-muted-foreground mt-2">
                     Em {format(new Date(request.responded_at), "PPP 'às' p", { locale: ptBR })}
                   </p>
                 )}

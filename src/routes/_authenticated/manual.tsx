@@ -219,14 +219,14 @@ function PlatformManual() {
 
 
   return (
-    <div className="min-h-screen bg-background text-foreground pb-20">
+    <div className="min-h-dvh bg-background text-foreground pb-20">
       <header className="border-b bg-card/50 backdrop-blur-md sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <ChurchLogo className="h-8 w-8" />
             <div>
               <h1 className="font-serif font-bold text-xl tracking-tight uppercase">Manual Operacional</h1>
-              <p className="text-[10px] font-mono text-muted-foreground tracking-[0.2em] uppercase">Plataforma Igreja Batista Atos · v4.8</p>
+              <p className="text-[11px] font-mono text-muted-foreground tracking-[0.2em] uppercase">Plataforma Igreja Batista Atos · v4.8</p>
             </div>
           </div>
           <Button variant="outline" size="sm" className="rounded-full gap-2">
@@ -238,7 +238,7 @@ function PlatformManual() {
 
       <main className="max-w-7xl mx-auto px-6 py-12 space-y-20">
         <section className="max-w-3xl">
-          <Badge variant="outline" className="mb-4 font-mono text-[10px] tracking-widest uppercase border-primary/20 text-primary">Introdução</Badge>
+          <Badge variant="outline" className="mb-4 font-mono text-[11px] tracking-widest uppercase border-primary/20 text-primary">Introdução</Badge>
           <h2 className="text-4xl sm:text-5xl font-serif font-bold tracking-tighter mb-6">A bússola digital da nossa comunidade.</h2>
           <p className="text-lg text-muted-foreground leading-relaxed mb-8">
             Este documento é o guia definitivo para administradores e líderes. Ele detalha cada funcionalidade, menu e lógica da nossa plataforma, garantindo que a tecnologia sirva à visão da igreja: forjar discípulos através do relacionamento.
@@ -308,7 +308,7 @@ function PlatformManual() {
               <ScrollArea className="h-[45vh] pr-4">
                 <div className="space-y-6">
                   <div className="flex items-center gap-2 mb-2">
-                    <Badge variant="secondary" className="font-mono text-[10px] tracking-widest uppercase">Funcionalidades Principais</Badge>
+                    <Badge variant="secondary" className="font-mono text-[11px] tracking-widest uppercase">Funcionalidades Principais</Badge>
                     <div className="h-px flex-1 bg-border/50" />
                   </div>
                   
@@ -379,7 +379,7 @@ function PlatformManual() {
             <Info className="h-5 w-5 text-primary" />
             <p>Este manual é autogerado e atualizado a cada nova funcionalidade implementada.</p>
           </div>
-          <div className="font-mono text-[10px] uppercase tracking-[0.2em] opacity-40">
+          <div className="font-mono text-[11px] uppercase tracking-[0.2em] opacity-40">
             Igreja Batista Atos · PG · Brasil
           </div>
         </footer>

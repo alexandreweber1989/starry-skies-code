@@ -216,7 +216,7 @@ export function BannerInstalarApp() {
         type="button"
         onClick={dispensar}
         aria-label="Dispensar"
-        className="absolute right-2 top-2 rounded-md p-1 text-muted-foreground hover:text-foreground"
+        className="absolute right-1 top-1 grid h-11 w-11 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
       >
         <X className="h-4 w-4" />
       </button>

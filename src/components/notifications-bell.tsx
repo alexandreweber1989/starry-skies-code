@@ -86,17 +86,17 @@ export function NotificationsBell() {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="sm" className="relative" aria-label="Notificações">
+        <Button variant="ghost" size="icon" className="relative h-11 w-11" aria-label="Notificações">
           <Bell className="h-4 w-4" />
           {total > 0 && (
-            <span className="absolute -top-0.5 -right-0.5 min-w-4 h-4 px-1 rounded-full bg-primary text-primary-foreground font-mono text-[10px] flex items-center justify-center">
+            <span className="absolute -top-0.5 -right-0.5 min-w-4 h-4 px-1 rounded-full bg-primary text-primary-foreground font-mono text-[11px] flex items-center justify-center">
               {total > 9 ? "9+" : total}
             </span>
           )}
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-80 p-0">
-        <div className="px-4 py-3 border-b border-border font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+        <div className="px-4 py-3 border-b border-border font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
           Pendências
         </div>
         {total === 0 ? (

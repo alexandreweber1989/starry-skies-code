@@ -82,7 +82,7 @@ export function CursoCard({
       <div className="relative">
         <Capa curso={curso} className="aspect-video rounded-2xl shadow-sm ring-1 ring-black/5 transition-transform duration-300 group-hover:scale-[1.02] motion-reduce:transform-none" />
         {curso.destaque && (
-          <span className="absolute left-2 top-2 rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-black">
+          <span className="absolute left-2 top-2 rounded-full bg-amber-400 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-black">
             Destaque
           </span>
         )}

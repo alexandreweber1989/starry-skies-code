@@ -29,7 +29,7 @@ export function MesaProximaItem({
     >
       <div className="min-w-0">
         {mesa.rede && (
-          <div className="font-mono text-[10px] uppercase tracking-widest text-primary">
+          <div className="font-mono text-[11px] uppercase tracking-widest text-primary">
             {mesa.rede}
           </div>
         )}
@@ -125,7 +125,7 @@ export function MesasPertoDeVoce({
 
   return (
     <div className="rounded-sm border border-border bg-card p-6 sm:p-8">
-      <div className="font-mono text-[10px] uppercase tracking-widest text-primary">
+      <div className="font-mono text-[11px] uppercase tracking-widest text-primary">
         Mesas perto de você
       </div>
       <p className="mt-2 text-sm text-muted-foreground">

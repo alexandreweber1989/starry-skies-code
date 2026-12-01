@@ -92,7 +92,7 @@ function MinistryDetail() {
             <div className="flex items-start justify-between gap-3">
               <div>
                 <div
-                  className="font-mono text-[10px] uppercase tracking-widest mb-4"
+                  className="font-mono text-[11px] uppercase tracking-widest mb-4"
                   style={{ color: "var(--group-primary)" }}
                 >
                   Equipe
@@ -125,7 +125,7 @@ function MinistryDetail() {
                     <div>
                       <div className="text-sm">{m.profiles?.full_name}</div>
                       {m.function_name && (
-                        <div className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground mt-0.5">
+                        <div className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground mt-0.5">
                           {m.function_name}
                         </div>
                       )}
@@ -143,20 +143,20 @@ function MinistryDetail() {
 
           <aside className="border border-border bg-card p-8 rounded-sm space-y-4 text-sm">
             <div>
-              <div className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+              <div className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
                 Encontros
               </div>
               <div className="mt-1">{ministry.meeting_info ?? "A definir"}</div>
             </div>
             <div>
-              <div className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+              <div className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
                 Status
               </div>
               <div className="mt-1">{ministry.is_active ? "Ativo" : "Inativo"}</div>
             </div>
             {canManage && (
               <div className="pt-4 border-t border-border">
-                <div className="font-mono text-[10px] uppercase tracking-widest text-primary">
+                <div className="font-mono text-[11px] uppercase tracking-widest text-primary">
                   Você é admin deste ministério
                 </div>
                 <p className="mt-2 text-xs text-muted-foreground">

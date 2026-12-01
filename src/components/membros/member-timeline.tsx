@@ -172,10 +172,10 @@ export function MemberTimeline({ personId, enabled }: { personId: string; enable
               aria-hidden
             />
             <div className="flex flex-wrap items-baseline gap-x-2">
-              <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+              <span className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
                 {formatDateBR(event.date)}
               </span>
-              <span className="font-mono text-[10px] uppercase tracking-widest text-primary">
+              <span className="font-mono text-[11px] uppercase tracking-widest text-primary">
                 {style.label}
               </span>
             </div>

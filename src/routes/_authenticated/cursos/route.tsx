@@ -31,14 +31,14 @@ function CursosLayout() {
   const imersivo = pathname.startsWith("/cursos/aula/") || pathname.startsWith("/cursos/chamada/");
 
   return (
-    <div className="min-h-screen bg-background text-foreground lg:grid lg:grid-cols-[248px_1fr]">
+    <div className="min-h-dvh bg-background text-foreground lg:grid lg:grid-cols-[248px_1fr]">
       {/* Barra lateral (computador) */}
-      <aside className="hidden lg:flex sticky top-0 h-screen flex-col bg-sidebar text-sidebar-foreground border-r border-sidebar-border">
+      <aside className="hidden lg:flex sticky top-0 h-dvh flex-col bg-sidebar text-sidebar-foreground border-r border-sidebar-border">
         <Link to="/cursos" className="flex items-center gap-3 px-6 py-7 border-b border-sidebar-border">
           <ChurchLogo className="h-9 w-9 text-sidebar-primary" />
           <div>
             <div className="font-serif text-lg leading-none">IBA Cursos</div>
-            <div className="mt-1 text-[10px] uppercase tracking-[0.25em] text-sidebar-foreground/50">Igreja Batista Atos</div>
+            <div className="mt-1 text-[11px] uppercase tracking-[0.25em] text-sidebar-foreground/50">Igreja Batista Atos</div>
           </div>
         </Link>
         <nav className="flex-1 space-y-1 p-3" aria-label="Cursos">
@@ -100,7 +100,7 @@ function CursosLayout() {
         </div>
       </aside>
 
-      <div className="min-w-0 flex flex-col min-h-screen">
+      <div className="min-w-0 flex flex-col min-h-dvh">
         {/* Topo (celular) */}
         {!imersivo && (
           <header className="lg:hidden sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border/60 bg-background/85 px-4 backdrop-blur-xl">

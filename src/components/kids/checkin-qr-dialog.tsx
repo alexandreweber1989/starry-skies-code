@@ -56,7 +56,7 @@ export function CheckinQrDialog({ checkin, childName }: CheckinQrDialogProps) {
             <div className="font-mono text-3xl tracking-[0.3em] text-primary">
               {checkin.security_code}
             </div>
-            <div className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground mt-1">
+            <div className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground mt-1">
               Código de segurança
             </div>
           </div>

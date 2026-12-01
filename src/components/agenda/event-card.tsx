@@ -59,17 +59,17 @@ export function EventCard({
           </div>
         )}
         <div className="w-24 shrink-0 border-r border-border bg-muted/40 flex flex-col items-center justify-center py-6">
-          <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+          <div className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
             {d.weekday}
           </div>
           <div className="font-serif text-4xl leading-none mt-1 tabular-nums">{d.day}</div>
-          <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground mt-1">
+          <div className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground mt-1">
             {d.month}
           </div>
         </div>
 
         <div className="flex-1 min-w-0 p-6">
-          <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
             <span className="text-primary">{KIND_LABEL[event.kind]}</span>
             <span aria-hidden>·</span>
             <span>{audienceLabel(event)}</span>

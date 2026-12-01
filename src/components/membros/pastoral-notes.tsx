@@ -127,7 +127,7 @@ export function PastoralNotes({ personId, enabled }: { personId: string; enabled
           <li key={n.id} className="border border-border rounded-sm p-3 space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="secondary">{pastoralKindLabel(n.kind)}</Badge>
-              <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+              <span className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
                 {formatDateBR(n.happened_on)}
                 {n.author?.full_name ? ` · ${n.author.full_name}` : ""}
               </span>

@@ -97,7 +97,7 @@ function PerfilPage() {
         <div className="grid lg:grid-cols-2 gap-6">
 
           <div className="border border-border bg-card p-8 rounded-sm space-y-4 text-sm">
-            <div className="font-mono text-[10px] uppercase tracking-widest text-primary">Dados pessoais</div>
+            <div className="font-mono text-[11px] uppercase tracking-widest text-primary">Dados pessoais</div>
             <Row label="Nome" value={profile?.full_name} />
             <Row label="E-mail" value={profile?.email ?? user?.email} />
             <Row label="Telefone" value={profile?.phone} />
@@ -115,7 +115,7 @@ function PerfilPage() {
             />
           </div>
           <div className="border border-border bg-card p-8 rounded-sm space-y-4 text-sm">
-            <div className="font-mono text-[10px] uppercase tracking-widest text-primary">Vida cristã</div>
+            <div className="font-mono text-[11px] uppercase tracking-widest text-primary">Vida cristã</div>
             <Row label="Conversão" value={formatDateBR(profile?.conversion_date)} />
             <Row label="Batizado" value={profile?.is_baptized ? "Sim" : "Não"} />
             <Row label="Data do batismo" value={formatDateBR(profile?.baptism_date)} />
@@ -126,7 +126,7 @@ function PerfilPage() {
             <Row label="Disponibilidade" value={profile?.availability} />
           </div>
           <div className="border border-border bg-card p-8 rounded-sm">
-            <div className="font-mono text-[10px] uppercase tracking-widest text-primary mb-4">Seus papéis</div>
+            <div className="font-mono text-[11px] uppercase tracking-widest text-primary mb-4">Seus papéis</div>
             {isAdmin && (
               <div className="mb-4 flex items-center gap-2 text-primary">
                 <ShieldCheck className="h-4 w-4" />
@@ -137,7 +137,7 @@ function PerfilPage() {
               {roles.map((r, i) => (
                 <li key={i} className="flex items-center justify-between border-b border-border pb-2">
                   <span>{roleLabel[r.role] ?? r.role}</span>
-                  <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+                  <span className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
                     {r.ministry_id ? "ministério" : r.mesa_id ? "mesa" : "global"}
                   </span>
                 </li>
@@ -175,7 +175,7 @@ function PerfilPage() {
 function Row({ label, value }: { label: string; value: any }) {
   return (
     <div className="flex items-baseline justify-between border-b border-border pb-3">
-      <div className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">{label}</div>
+      <div className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground">{label}</div>
       <div>{value || <span className="text-muted-foreground">—</span>}</div>
     </div>
   );

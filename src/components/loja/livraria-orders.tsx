@@ -98,14 +98,14 @@ export function LivrariaOrders() {
                     <ShoppingBag className="h-5 w-5 text-muted-foreground" />
                   </div>
                   <div>
-                    <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-muted-foreground block">Retirada</span>
+                    <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground block">Retirada</span>
                     <span className="font-serif text-3xl text-foreground tracking-tight">{o.pickup_code}</span>
                   </div>
                 </div>
                 <Badge 
                   variant="outline" 
                   className={cn(
-                    "font-mono text-[9px] uppercase tracking-widest px-3 py-1 border-opacity-30",
+                    "font-mono text-[11px] uppercase tracking-widest px-3 py-1 border-opacity-30",
                     status.className
                   )}
                 >
@@ -115,7 +115,7 @@ export function LivrariaOrders() {
 
               <div className="space-y-4 mb-8">
                 <div className="space-y-2">
-                  <span className="font-mono text-[9px] uppercase tracking-widest text-muted-foreground block opacity-60">Conteúdo</span>
+                  <span className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground block opacity-60">Conteúdo</span>
                   <ul className="space-y-2">
                     {o.items?.map((i: any) => (
                       <li key={i.id} className="flex justify-between items-center text-sm font-light">
@@ -131,7 +131,7 @@ export function LivrariaOrders() {
 
                 <div className="pt-4 border-t border-border/50">
                   <div className="flex items-baseline justify-between">
-                    <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Investimento Total</span>
+                    <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">Investimento Total</span>
                     <span className="font-serif text-2xl text-primary">{formatBRL(o.total_cents)}</span>
                   </div>
                 </div>
@@ -164,12 +164,12 @@ export function LivrariaOrders() {
                   </div>
                   
                   <div className="flex items-center justify-between pt-2">
-                    <div className="flex items-center gap-2 text-[10px] text-muted-foreground font-light">
+                    <div className="flex items-center gap-2 text-[11px] text-muted-foreground font-light">
                       <Info className="h-3 w-3" />
                       <span>Confirmação manual pela equipe</span>
                     </div>
                     <button
-                      className="text-[10px] text-muted-foreground/40 hover:text-destructive transition-colors underline underline-offset-4"
+                      className="text-[11px] text-muted-foreground/40 hover:text-destructive transition-colors underline underline-offset-4"
                       onClick={() => cancel.mutate(o.id)}
                     >
                       Cancelar Pedido

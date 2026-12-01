@@ -68,7 +68,7 @@ function OnboardingLayout() {
   };
 
   return (
-    <div className="flex flex-col min-h-screen">
+    <div className="flex flex-col min-h-dvh">
       <PageHeader
         eyebrow="Crescimento & Integração"
         title="Jornada do Novo Membro"
@@ -171,11 +171,11 @@ function OnboardingLayout() {
                           <div>
                             <h3 className="font-serif text-lg leading-none mb-1">{row.person.full_name}</h3>
                             <div className="flex items-center gap-2">
-                              <Badge variant="outline" className="text-[10px] font-mono uppercase tracking-widest py-0">
+                              <Badge variant="outline" className="text-[11px] font-mono uppercase tracking-widest py-0">
                                 {row.done}/{total} Etapas
                               </Badge>
                               {row.lastAt && (
-                                <span className="text-[10px] text-muted-foreground font-mono uppercase tracking-widest">
+                                <span className="text-[11px] text-muted-foreground font-mono uppercase tracking-widest">
                                   Lido em {new Date(row.lastAt).toLocaleDateString('pt-BR')}
                                 </span>
                               )}

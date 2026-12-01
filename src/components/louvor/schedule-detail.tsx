@@ -179,7 +179,7 @@ export function ScheduleDetail({
       </div>
       <div className="grid lg:grid-cols-2 gap-8">
         <div className="space-y-3">
-          <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+          <div className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
             Escala por função
           </div>
 
@@ -215,17 +215,17 @@ export function ScheduleDetail({
                       {people.map((a) => (
                         <li key={a.id} className="flex items-center justify-between gap-3">
                           <span className="flex items-center gap-2">
-                            <span className="h-7 w-7 rounded-sm bg-muted grid place-items-center font-mono text-[9px] tracking-widest">
+                            <span className="h-7 w-7 rounded-sm bg-muted grid place-items-center font-mono text-[11px] tracking-widest">
                               {initials(a.profiles?.full_name ?? "?")}
                             </span>
                             <span className="text-sm">{a.profiles?.full_name}</span>
-                            <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+                            <span className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
                               {relativeDays(history?.[a.user_id]?.lastDate ?? null)}
                             </span>
                           </span>
                           <span className="flex items-center gap-2">
                             <span
-                              className={`px-2 py-0.5 rounded-sm font-mono text-[10px] uppercase tracking-widest ${ASSIGNMENT_STATUS[a.status].className}`}
+                              className={`px-2 py-0.5 rounded-sm font-mono text-[11px] uppercase tracking-widest ${ASSIGNMENT_STATUS[a.status].className}`}
                             >
                               {ASSIGNMENT_STATUS[a.status].label}
                             </span>
@@ -271,7 +271,7 @@ export function ScheduleDetail({
                           >
                             <Plus className="h-3 w-3" />
                             <span className="text-sm">{c.name}</span>
-                            <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+                            <span className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
                               {c.cast
                                 ? relativeDays(history?.[c.id]?.lastDate ?? null)
                                 : "fora do elenco"}
@@ -301,7 +301,7 @@ export function ScheduleDetail({
               >
                 <span className="text-sm">
                   {a.profiles?.full_name}
-                  <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground ml-2">
+                  <span className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground ml-2">
                     {a.function_name}
                   </span>
                 </span>
@@ -320,7 +320,7 @@ export function ScheduleDetail({
         </div>
 
         <div className="space-y-3">
-          <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+          <div className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
             Repertório do dia
           </div>
           <ol className="divide-y divide-border">
@@ -330,7 +330,7 @@ export function ScheduleDetail({
                   <span className="font-serif text-2xl text-muted-foreground">{index + 1}</span>
                   <div>
                     <div className="text-sm">{item.song?.title}</div>
-                    <div className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+                    <div className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
                       {[item.song?.artist, item.song_key && `Tom ${item.song_key}`]
                         .filter(Boolean)
                         .join(" · ")}
@@ -355,7 +355,7 @@ export function ScheduleDetail({
           </ol>
           {canManage && (
             <div className="space-y-2 pt-2">
-              <Label className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+              <Label className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
                 Adicionar música
               </Label>
               <div className="flex gap-2">

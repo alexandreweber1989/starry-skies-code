@@ -61,7 +61,7 @@ export function YoutubeVideoCard({ video, index = 0 }: YoutubeVideoCardProps) {
           
           <div className="absolute top-4 left-4 flex gap-2 z-10">
             <Badge className={cn(
-              "px-2.5 py-0.5 text-[10px] font-bold tracking-[0.15em] border-none shadow-lg backdrop-blur-md uppercase",
+              "px-2.5 py-0.5 text-[11px] font-bold tracking-[0.15em] border-none shadow-lg backdrop-blur-md uppercase",
               isPodcast ? "bg-blue-600/90 text-white" : "bg-red-600/90 text-white"
             )}>
               {isPodcast ? 'Estudo' : 'Culto'}
@@ -86,7 +86,7 @@ export function YoutubeVideoCard({ video, index = 0 }: YoutubeVideoCardProps) {
         </div>
 
         <CardHeader className="p-5 space-y-3">
-          <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground/60">
+          <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-[0.2em] text-muted-foreground/60">
             <span className="flex items-center gap-1.5">
               <Calendar className="h-3 w-3" />
               {date}
@@ -104,7 +104,7 @@ export function YoutubeVideoCard({ video, index = 0 }: YoutubeVideoCardProps) {
           <Button 
             variant="ghost" 
             size="sm" 
-            className="w-full h-10 font-bold text-[10px] uppercase tracking-[0.2em] text-muted-foreground group-hover:text-foreground transition-all rounded-xl hover:bg-white/5"
+            className="w-full h-10 font-bold text-[11px] uppercase tracking-[0.2em] text-muted-foreground group-hover:text-foreground transition-all rounded-xl hover:bg-white/5"
             asChild
           >
             <a href={video.url} target="_blank" rel="noreferrer">

@@ -84,7 +84,7 @@ export function StageMode({ setlist }: { setlist: StageItem[] }) {
       <header className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
         <div className="min-w-0">
           <div className="font-serif text-2xl truncate">{current?.song?.title ?? "—"}</div>
-          <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground truncate">
+          <div className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground truncate">
             {[current?.song?.artist, current?.song_key && `Tom ${current.song_key}`,
               shift !== 0 && `${shift > 0 ? "+" : ""}${shift} semitons`,
               `${index + 1}/${setlist.length}`].filter(Boolean).join(" · ")}
@@ -94,11 +94,11 @@ export function StageMode({ setlist }: { setlist: StageItem[] }) {
           <Button variant="outline" size="icon" aria-label="Diminuir letra" onClick={() => setSize((s) => Math.max(11, s - 1))}>
             <Minus className="h-4 w-4" />
           </Button>
-          <span className="font-mono text-[10px] w-8 text-center text-muted-foreground">{size}px</span>
+          <span className="font-mono text-[11px] w-8 text-center text-muted-foreground">{size}px</span>
           <Button variant="outline" size="icon" aria-label="Aumentar letra" onClick={() => setSize((s) => Math.min(40, s + 1))}>
             <Plus className="h-4 w-4" />
           </Button>
-          <Button variant="outline" size="sm" className="font-mono text-[10px]" onClick={() => setShowChords(!showChords)}>
+          <Button variant="outline" size="sm" className="font-mono text-[11px]" onClick={() => setShowChords(!showChords)}>
             {showChords ? "LETRA" : "CIFRA"}
           </Button>
           <Button variant="outline" size="sm" onClick={() => setShift((s) => s - 1)}>-½</Button>
@@ -139,7 +139,7 @@ export function StageMode({ setlist }: { setlist: StageItem[] }) {
               key={item.id}
               type="button"
               onClick={() => setIndex(i)}
-              className={`px-2 py-1 rounded-sm font-mono text-[10px] uppercase tracking-widest border transition-colors ${
+              className={`px-2 py-1 rounded-sm font-mono text-[11px] uppercase tracking-widest border transition-colors ${
                 i === index ? "border-foreground bg-foreground text-background" : "border-border text-muted-foreground hover:border-foreground"
               }`}
             >

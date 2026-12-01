@@ -181,7 +181,7 @@ function VisitorPage() {
 
   if (done) {
     return (
-      <main className="min-h-screen grid place-items-center px-6 py-16 bg-background">
+      <main className="min-h-dvh grid place-items-center px-6 py-16 bg-background">
         <div className="max-w-md text-center">
           <div className="mx-auto h-14 w-14 rounded-full bg-primary/10 grid place-items-center">
             <Check className="h-7 w-7 text-primary" />
@@ -199,7 +199,7 @@ function VisitorPage() {
   }
 
   return (
-    <main className="min-h-screen bg-yellow-50 px-4 sm:px-5 py-6 sm:py-10 font-kids selection:bg-pink-200 selection:text-pink-900">
+    <main className="min-h-dvh bg-yellow-50 px-4 sm:px-5 py-6 sm:py-10 font-kids selection:bg-pink-200 selection:text-pink-900">
       <div className="mx-auto w-full max-w-xl lg:max-w-4xl xl:max-w-5xl">
         <header className="relative text-center bg-white rounded-3xl sm:rounded-[3rem] p-6 sm:p-10 lg:p-16 border-4 border-yellow-200 shadow-xl mb-6 sm:mb-10 overflow-hidden">
           <Baby className="h-8 w-8 text-primary mx-auto lg:h-12 lg:w-12" />

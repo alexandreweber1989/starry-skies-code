@@ -104,7 +104,7 @@ function CuidadoPage() {
                       <div key={req.id} className="p-4 border rounded-lg bg-card shadow-sm space-y-3">
                         <div className="flex justify-between items-start">
                           <Badge variant="outline">{req.category === 'prayer' ? 'Oração' : 'Aconselhamento'}</Badge>
-                          <span className="text-[10px] text-muted-foreground uppercase font-mono">
+                          <span className="text-[11px] text-muted-foreground uppercase font-mono">
                             {format(new Date(req.created_at), "dd/MM/yyyy", { locale: ptBR })}
                           </span>
                         </div>
@@ -118,7 +118,7 @@ function CuidadoPage() {
                           </div>
                         )}
                         {req.status === 'pending' && (
-                          <p className="text-[10px] text-orange-600 font-medium uppercase tracking-wider">Aguardando oração</p>
+                          <p className="text-[11px] text-orange-600 font-medium uppercase tracking-wider">Aguardando oração</p>
                         )}
                       </div>
                     ))}
@@ -126,7 +126,7 @@ function CuidadoPage() {
                       <div key={req.id} className="p-4 border rounded-lg bg-card shadow-sm space-y-3">
                         <div className="flex justify-between items-start">
                           <Badge variant="secondary">Assistência Social</Badge>
-                          <span className="text-[10px] text-muted-foreground uppercase font-mono">
+                          <span className="text-[11px] text-muted-foreground uppercase font-mono">
                             {format(new Date(req.created_at), "dd/MM/yyyy", { locale: ptBR })}
                           </span>
                         </div>

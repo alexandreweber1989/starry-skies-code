@@ -76,7 +76,7 @@ export function LivrariaEstoque() {
               <AlertTriangle className="h-5 w-5 text-destructive" />
             </div>
             <div>
-              <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground block">Reposição</span>
+              <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground block">Reposição</span>
               <h3 className="font-serif text-2xl tracking-tight">Estoque Crítico</h3>
             </div>
           </div>
@@ -92,7 +92,7 @@ export function LivrariaEstoque() {
                 <div key={p.id} className="flex items-center justify-between p-4 bg-muted/30 rounded-2xl border border-border/50 group hover:border-destructive/30 transition-colors">
                   <span className="font-serif text-base">{p.name}</span>
                   <Badge variant="outline" className={cn(
-                    "font-mono text-[9px] uppercase tracking-widest px-3 py-1",
+                    "font-mono text-[11px] uppercase tracking-widest px-3 py-1",
                     p.stock === 0 ? "border-destructive/30 text-destructive bg-destructive/5" : "border-amber-500/30 text-amber-600 bg-amber-50"
                   )}>
                     {p.stock === 0 ? "Esgotado" : `${p.stock} unidades`}
@@ -110,7 +110,7 @@ export function LivrariaEstoque() {
               <History className="h-5 w-5 text-primary" />
             </div>
             <div>
-              <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground block">Performance</span>
+              <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground block">Performance</span>
               <h3 className="font-serif text-2xl tracking-tight">Mais Procurados</h3>
             </div>
           </div>
@@ -135,7 +135,7 @@ export function LivrariaEstoque() {
                   >
                     <div className="flex items-baseline justify-between gap-4">
                       <span className="text-sm font-serif">{d.name}</span>
-                      <span className="font-mono text-[9px] uppercase tracking-widest text-muted-foreground">
+                      <span className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
                         {d.quantity} un · {formatBRL(d.revenueCents)}
                       </span>
                     </div>
