@@ -63,12 +63,14 @@ export function useGroupStats() {
   return useQuery({
     queryKey: ["group-stats"],
     queryFn: async () => {
-      const [redes, mesas] = await Promise.all([
+      const [redes, mesas, mesasRede] = await Promise.all([
         supabase.from("rede_members").select("rede_id, user_id, role"),
         supabase.from("mesa_members").select("mesa_id, user_id, role"),
+        supabase.from("mesas").select("id, rede_id"),
       ]);
       if (redes.error) throw redes.error;
       if (mesas.error) throw mesas.error;
+      if (mesasRede.error) throw mesasRede.error;
       // Nome e gênero vêm de perfis_nomes: a ficha de quem não é da família não é lida.
       const nomes = await carregarNomes([
         ...(redes.data ?? []).map((r) => r.user_id),
@@ -76,8 +78,24 @@ export function useGroupStats() {
       ]);
       const comNome = (rows: any[]) =>
         rows.map((r) => ({ ...r, profiles: nomes.get(r.user_id) ?? null }));
+      const redeStats = collect(comNome(redes.data ?? []), "rede_id");
+      // Quem está numa mesa da rede faz parte da rede: o total soma (sem repetir)
+      // a liderança da rede e as pessoas das mesas dela. A liderança mostrada no
+      // card continua sendo a da rede (pastores). Não gravamos os membros em
+      // rede_members de propósito: ali, todos se enxergariam (nome) pela rede
+      // inteira, e os apascentadores passariam a "liderar" a rede toda.
+      const redeDaMesa = new Map((mesasRede.data ?? []).map((m) => [m.id, m.rede_id]));
+      const pessoas: Record<string, Set<string>> = {};
+      for (const r of redes.data ?? []) (pessoas[r.rede_id] ??= new Set()).add(r.user_id);
+      for (const m of mesas.data ?? []) {
+        const rede = redeDaMesa.get(m.mesa_id);
+        if (rede) (pessoas[rede] ??= new Set()).add(m.user_id);
+      }
+      for (const [rede, set] of Object.entries(pessoas)) {
+        (redeStats[rede] ??= { total: 0, leaders: [] }).total = set.size;
+      }
       return {
-        redes: collect(comNome(redes.data ?? []), "rede_id"),
+        redes: redeStats,
         mesas: collect(comNome(mesas.data ?? []), "mesa_id"),
       };
     },
