@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { carregarNomes } from "@/lib/perfis-nomes";
 import { LOUVOR_MINISTRY_ID } from "@/lib/louvor";
 
 export interface Musician {
@@ -18,10 +19,15 @@ export function useMusicians() {
     queryFn: async (): Promise<Musician[]> => {
       const { data, error } = await supabase
         .from("worship_musicians")
-        .select("id, user_id, functions, notes, is_active, profile:profiles!inner(full_name, avatar_url)")
+        .select("id, user_id, functions, notes, is_active")
         .eq("ministry_id", LOUVOR_MINISTRY_ID);
       if (error) throw error;
-      return ((data ?? []) as unknown as Musician[]).sort((a, b) =>
+      const nomes = await carregarNomes((data ?? []).map((m) => m.user_id));
+      const lista = (data ?? []).map((m) => {
+        const n = nomes.get(m.user_id);
+        return { ...m, profile: n ? { full_name: n.full_name, avatar_url: n.avatar_url } : null };
+      }) as unknown as Musician[];
+      return lista.sort((a, b) =>
         (a.profile?.full_name ?? "").localeCompare(b.profile?.full_name ?? ""),
       );
     },

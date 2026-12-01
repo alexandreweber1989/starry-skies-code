@@ -32,26 +32,43 @@ export function GrupoDomingo({ scheduleId }: Props) {
       const { data, error } = await supabase
         .from("worship_schedules")
         .select(
-          "title, event_date, start_time, location, assignments:worship_schedule_assignments(function_name, status, profiles:profiles!inner(full_name, phone)), setlist:worship_setlist_items(position, song_key, song:worship_songs!inner(title, artist, youtube_url, sheet_url))",
+          "title, event_date, start_time, location, assignments:worship_schedule_assignments(function_name, status, user_id), setlist:worship_setlist_items(position, song_key, song:worship_songs!inner(title, artist, youtube_url, sheet_url))",
         )
         .eq("id", scheduleId)
         .single();
       if (error) throw error;
-      return data as any;
+      // Telefones por contatos_escala: o ministro pode ser um membro comum, que não lê
+      // a ficha dos colegas; a função libera só nome e telefone dos escalados.
+      const { data: contatos, error: errContatos } = await supabase.rpc(
+        "contatos_escala" as never,
+        { _schedule_id: scheduleId } as never,
+      );
+      if (errContatos)
+        throw new Error(`Não foi possível carregar os telefones: ${errContatos.message}`);
+      const porId = new Map(
+        ((contatos ?? []) as { user_id: string; full_name: string; phone: string | null }[]).map(
+          (c) => [c.user_id, c],
+        ),
+      );
+      const d = data as any;
+      d.assignments = (d.assignments ?? []).map((a: any) => ({
+        ...a,
+        profiles: porId.has(a.user_id)
+          ? { full_name: porId.get(a.user_id)!.full_name, phone: porId.get(a.user_id)!.phone }
+          : null,
+      }));
+      return d;
     },
   });
 
   const people = useMemo(
-    () =>
-      ((data?.assignments ?? []) as any[]).filter((a) => a.status !== "recusado"),
+    () => ((data?.assignments ?? []) as any[]).filter((a) => a.status !== "recusado"),
     [data],
   );
 
   const phones = useMemo(
     () =>
-      people
-        .map((p) => (p.profiles?.phone ?? "").replace(/\D/g, ""))
-        .filter((p) => p.length >= 10),
+      people.map((p) => (p.profiles?.phone ?? "").replace(/\D/g, "")).filter((p) => p.length >= 10),
     [people],
   );
 
