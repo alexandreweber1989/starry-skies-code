@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { EditorAlunos } from "@/components/cursos/editor/alunos";
 import { EditorConteudo } from "@/components/cursos/editor/conteudo";
 import { EditorDados } from "@/components/cursos/editor/dados";
+import { EditorPresenca } from "@/components/cursos/editor/presenca";
 import { EstadoVazio } from "@/components/cursos/ui";
 import { useAuth } from "@/lib/auth-context";
 import { cursosDb, mensagemErro } from "@/lib/cursos/db";
@@ -32,6 +33,7 @@ const ABAS = [
   { id: "conteudo", rotulo: "Conteúdo" },
   { id: "dados", rotulo: "Dados" },
   { id: "alunos", rotulo: "Alunos" },
+  { id: "presenca", rotulo: "Presença" },
 ] as const;
 
 function EditarCurso() {
@@ -154,6 +156,7 @@ function EditarCurso() {
         {aba === "conteudo" && <EditorConteudo dados={data} />}
         {aba === "dados" && <EditorDados curso={curso} />}
         {aba === "alunos" && <EditorAlunos curso={curso} />}
+        {aba === "presenca" && <EditorPresenca curso={curso} />}
       </div>
 
       <AlertDialog open={excluir} onOpenChange={setExcluir}>

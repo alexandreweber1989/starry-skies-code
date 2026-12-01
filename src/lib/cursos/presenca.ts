@@ -1,0 +1,233 @@
+/**
+ * IBA Cursos — presença nas aulas presenciais (encontros).
+ * Migration: supabase/migrations/20261201150000_cursos_presenca.sql
+ */
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { cursosDb } from "./db";
+
+export interface Encontro {
+  id: string;
+  curso_id: string;
+  titulo: string;
+  inicio: string;
+  local: string | null;
+  chamada_aberta_em: string | null;
+  chamada_fechada_em: string | null;
+  created_at: string;
+}
+
+export type StatusPresenca = "presente" | "falta" | "justificada" | "pendente";
+
+export interface LinhaChamada {
+  aluno_id: string;
+  nome: string;
+  avatar_url: string | null;
+  status: StatusPresenca;
+  metodo: "qr" | "codigo" | "manual" | null;
+  marcado_em: string | null;
+}
+
+export interface LinhaFrequencia {
+  aluno_id: string;
+  nome: string;
+  avatar_url: string | null;
+  presencas: number;
+  justificadas: number;
+  faltas: number;
+  encontros: number;
+}
+
+export interface MinhaFrequencia {
+  encontro_id: string;
+  titulo: string;
+  inicio: string;
+  local: string | null;
+  status: "presente" | "falta" | "justificada" | "aberta" | "agendada";
+}
+
+export interface CodigoChamada {
+  aberta: boolean;
+  codigo?: string;
+  token?: string;
+  expira_em?: string;
+}
+
+export interface ResultadoConfirmacao {
+  ok: boolean;
+  ja?: boolean;
+  curso?: string;
+  aula?: string;
+  mensagem?: string;
+}
+
+const DURACAO_CHAMADA_MS = 4 * 60 * 60 * 1000;
+
+export function situacaoChamada(
+  e: Pick<Encontro, "chamada_aberta_em" | "chamada_fechada_em">,
+  agora = Date.now(),
+) {
+  if (e.chamada_fechada_em) return "encerrada" as const;
+  if (!e.chamada_aberta_em) return "agendada" as const;
+  return agora < new Date(e.chamada_aberta_em).getTime() + DURACAO_CHAMADA_MS
+    ? ("aberta" as const)
+    : ("encerrada" as const);
+}
+
+async function rpc<T>(nome: string, args: Record<string, unknown>): Promise<T> {
+  const { data, error } = await cursosDb().rpc(nome, args);
+  if (error) throw error;
+  return data as T;
+}
+
+export const chavesPresenca = {
+  encontros: (cursoId: string) => ["cursos", "encontros", cursoId] as const,
+  encontro: (id: string) => ["cursos", "encontro", id] as const,
+  chamada: (id: string) => ["cursos", "chamada", id] as const,
+  frequencia: (cursoId: string) => ["cursos", "frequencia", cursoId] as const,
+  minha: (cursoId: string) => ["cursos", "minha-frequencia", cursoId] as const,
+};
+
+export function useEncontros(cursoId: string) {
+  return useQuery({
+    queryKey: chavesPresenca.encontros(cursoId),
+    queryFn: async () => {
+      const { data, error } = await cursosDb()
+        .from("encontros")
+        .select("*")
+        .eq("curso_id", cursoId)
+        .order("inicio", { ascending: true });
+      if (error) throw error;
+      return (data ?? []) as Encontro[];
+    },
+  });
+}
+
+export function useEncontro(id: string) {
+  return useQuery({
+    queryKey: chavesPresenca.encontro(id),
+    queryFn: async () => {
+      const { data, error } = await cursosDb()
+        .from("encontros")
+        .select("*, curso:cursos(id, titulo)")
+        .eq("id", id)
+        .maybeSingle();
+      if (error) throw error;
+      return data as (Encontro & { curso: { id: string; titulo: string } | null }) | null;
+    },
+  });
+}
+
+export function useChamada(encontroId: string, aoVivo: boolean) {
+  return useQuery({
+    queryKey: chavesPresenca.chamada(encontroId),
+    queryFn: () => rpc<LinhaChamada[]>("chamada_do_encontro", { _encontro: encontroId }),
+    refetchInterval: aoVivo ? 4000 : false,
+  });
+}
+
+export function useCodigoChamada(encontroId: string, aberta: boolean) {
+  return useQuery({
+    queryKey: ["cursos", "codigo-chamada", encontroId],
+    enabled: aberta,
+    queryFn: () => rpc<CodigoChamada>("codigo_chamada", { _encontro: encontroId }),
+    // Busca de novo logo depois da virada da janela de 30 s.
+    refetchInterval: (q) => {
+      const exp = q.state.data?.expira_em;
+      if (!exp) return 5000;
+      return Math.max(500, new Date(exp).getTime() - Date.now() + 300);
+    },
+    refetchIntervalInBackground: true,
+    staleTime: 0,
+  });
+}
+
+export function useFrequencia(cursoId: string) {
+  return useQuery({
+    queryKey: chavesPresenca.frequencia(cursoId),
+    queryFn: () => rpc<LinhaFrequencia[]>("frequencia_do_curso", { _curso: cursoId }),
+  });
+}
+
+export function useMinhaFrequencia(cursoId: string, ativo = true) {
+  return useQuery({
+    queryKey: chavesPresenca.minha(cursoId),
+    enabled: ativo && !!cursoId,
+    queryFn: () => rpc<MinhaFrequencia[]>("minha_frequencia", { _curso: cursoId }),
+  });
+}
+
+function useInvalidarPresenca() {
+  const qc = useQueryClient();
+  return () => {
+    qc.invalidateQueries({ queryKey: ["cursos", "encontros"] });
+    qc.invalidateQueries({ queryKey: ["cursos", "encontro"] });
+    qc.invalidateQueries({ queryKey: ["cursos", "chamada"] });
+    qc.invalidateQueries({ queryKey: ["cursos", "codigo-chamada"] });
+    qc.invalidateQueries({ queryKey: ["cursos", "frequencia"] });
+    qc.invalidateQueries({ queryKey: ["cursos", "minha-frequencia"] });
+  };
+}
+
+export function useAbrirFecharChamada() {
+  const invalidar = useInvalidarPresenca();
+  return useMutation({
+    mutationFn: ({ encontroId, abrir }: { encontroId: string; abrir: boolean }) =>
+      rpc<Encontro>(abrir ? "abrir_chamada" : "fechar_chamada", { _encontro: encontroId }),
+    onSuccess: invalidar,
+  });
+}
+
+export function useMarcarPresenca() {
+  const invalidar = useInvalidarPresenca();
+  return useMutation({
+    mutationFn: ({
+      encontroId,
+      alunoId,
+      status,
+    }: {
+      encontroId: string;
+      alunoId: string;
+      status: Exclude<StatusPresenca, "pendente"> | null;
+    }) => rpc<null>("marcar_presenca", { _encontro: encontroId, _aluno: alunoId, _status: status }),
+    onSuccess: invalidar,
+  });
+}
+
+export function useConfirmarPresenca() {
+  const invalidar = useInvalidarPresenca();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (p: { encontroId: string; token: string } | { codigo: string }) =>
+      "codigo" in p
+        ? rpc<ResultadoConfirmacao>("confirmar_presenca_codigo", { _codigo: p.codigo })
+        : rpc<ResultadoConfirmacao>("confirmar_presenca", {
+            _encontro: p.encontroId,
+            _token: p.token,
+          }),
+    onSuccess: (r) => {
+      if (r.ok) {
+        invalidar();
+        qc.invalidateQueries({ queryKey: ["cursos", "matriculas"] });
+      }
+    },
+  });
+}
+
+export const ROTULO_PRESENCA: Record<string, string> = {
+  presente: "Presente",
+  falta: "Falta",
+  justificada: "Justificada",
+  pendente: "Aguardando",
+  aberta: "Chamada aberta",
+  agendada: "Agendada",
+};
+
+export function formatarDataHora(iso: string) {
+  return new Date(iso).toLocaleString("pt-BR", {
+    weekday: "short",
+    day: "2-digit",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}

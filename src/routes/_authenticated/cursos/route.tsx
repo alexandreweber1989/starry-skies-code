@@ -1,5 +1,5 @@
 import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
-import { ArrowLeft, Compass, GraduationCap, Home, PenSquare, Settings, UserRound } from "lucide-react";
+import { ArrowLeft, Compass, GraduationCap, Home, PenSquare, QrCode, Settings, UserRound } from "lucide-react";
 import { ChurchLogo } from "@/components/ui/church-logo";
 import { useAuth } from "@/lib/auth-context";
 import { usePodeCriar } from "@/lib/cursos/queries";
@@ -28,7 +28,7 @@ function CursosLayout() {
     i.exato ? pathname === i.to || pathname === i.to + "/" : pathname === i.to || pathname.startsWith(i.to + "/");
 
   // Na aula, a tela fica imersiva: sem a barra de abas no celular.
-  const imersivo = pathname.startsWith("/cursos/aula/");
+  const imersivo = pathname.startsWith("/cursos/aula/") || pathname.startsWith("/cursos/chamada/");
 
   return (
     <div className="min-h-screen bg-background text-foreground lg:grid lg:grid-cols-[248px_1fr]">
@@ -62,6 +62,18 @@ function CursosLayout() {
               </Link>
             );
           })}
+          <Link
+            to="/cursos/presenca"
+            className={cn(
+              "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors",
+              pathname.startsWith("/cursos/presenca")
+                ? "bg-sidebar-primary text-sidebar-primary-foreground font-semibold"
+                : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground",
+            )}
+          >
+            <QrCode className="h-4 w-4" aria-hidden />
+            Confirmar presença
+          </Link>
           {isAdmin && (
             <Link
               to="/cursos/configuracoes"
@@ -97,6 +109,13 @@ function CursosLayout() {
               <span className="font-serif text-base">IBA Cursos</span>
             </Link>
             <div className="flex items-center gap-1">
+              <Link
+                to="/cursos/presenca"
+                aria-label="Confirmar presença na aula"
+                className="grid h-11 w-11 place-items-center rounded-full text-muted-foreground hover:bg-muted"
+              >
+                <QrCode className="h-5 w-5" />
+              </Link>
               {isAdmin && (
                 <Link
                   to="/cursos/configuracoes"
