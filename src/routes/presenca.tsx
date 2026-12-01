@@ -13,7 +13,7 @@ import { guardarVolta } from "@/lib/voltar-apos-login";
 
 /**
  * Página que o QR code da chamada abre — pública, funciona logado ou não.
- *  1. Troca o token do QR (30 s) por um "passe" de 30 min (fica na URL como ?p=).
+ *  1. Troca o token do QR (1 min) por um "passe" de 30 min (fica na URL como ?p=).
  *  2. Logado → confirma na hora.
  *  3. Sem login → nome, e-mail e telefone:
  *       – já é membro → "Você é Maria S.?" → login com a própria senha → volta e confirma;
@@ -49,7 +49,7 @@ function PresencaPublica() {
   const passeEmitido = useRef(false);
   const confirmou = useRef(false);
 
-  // 1. QR lido: emite o passe e troca a URL (o token de 30 s não precisa mais).
+  // 1. QR lido: emite o passe e troca a URL (o token de 1 minuto não precisa mais).
   useEffect(() => {
     if (p || passeEmitido.current) return;
     if (!e || !t) {

@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Lock, PenSquare, PlayCircle, Plus, QrCode } from "lucide-react";
+import { Lock, PenSquare, Plus } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -12,7 +12,7 @@ import { Capa, EstadoVazio, TituloPagina } from "@/components/cursos/ui";
 import { useAuth } from "@/lib/auth-context";
 import { cursosDb, mensagemErro, type Curso } from "@/lib/cursos/db";
 import { chaves, useCategorias, usePodeCriar } from "@/lib/cursos/queries";
-import { useAulasEmAndamento, useIniciarAula } from "@/lib/cursos/presenca";
+import { IniciarAula } from "@/components/cursos/iniciar-aula";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/cursos/ensinar/")({
@@ -194,34 +194,7 @@ function Ensinar() {
   );
 }
 
-/** Atalho na lista: inicia a aula do curso e abre a chamada. */
+/** Atalho na lista: inicia a aula do curso (escolhendo qual) e abre a chamada. */
 function BotaoIniciarAula({ cursoId }: { cursoId: string }) {
-  const navigate = useNavigate();
-  const iniciar = useIniciarAula();
-  const emAndamento = useAulasEmAndamento();
-  const aberta = emAndamento.data?.some((a) => a.curso_id === cursoId);
-  return (
-    <Button
-      className="mt-2 h-11 w-full rounded-full"
-      variant={aberta ? "default" : "outline"}
-      disabled={iniciar.isPending}
-      onClick={() =>
-        iniciar.mutate(cursoId, {
-          onSuccess: (e) =>
-            navigate({ to: "/cursos/chamada/$encontroId", params: { encontroId: e.id } }),
-          onError: (err) => toast.error(mensagemErro(err)),
-        })
-      }
-    >
-      {aberta ? (
-        <>
-          <QrCode className="h-4 w-4" aria-hidden /> Aula em andamento — voltar para a chamada
-        </>
-      ) : (
-        <>
-          <PlayCircle className="h-4 w-4" aria-hidden /> {iniciar.isPending ? "Iniciando…" : "Iniciar nova aula"}
-        </>
-      )}
-    </Button>
-  );
+  return <IniciarAula cursoId={cursoId} variante="lista" />;
 }

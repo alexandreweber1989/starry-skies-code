@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Archive, ArrowLeft, Eye, PlayCircle, QrCode, Rocket, Trash2 } from "lucide-react";
+import { Archive, ArrowLeft, Eye, Rocket, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import {
@@ -22,7 +22,8 @@ import { EstadoVazio } from "@/components/cursos/ui";
 import { useAuth } from "@/lib/auth-context";
 import { cursosDb, mensagemErro } from "@/lib/cursos/db";
 import { useCurso, useEProfessor } from "@/lib/cursos/queries";
-import { useAulasEmAndamento, useIniciarAula } from "@/lib/cursos/presenca";
+import { useAulasEmAndamento } from "@/lib/cursos/presenca";
+import { IniciarAula } from "@/components/cursos/iniciar-aula";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/cursos/ensinar/$cursoId")({
@@ -47,16 +48,8 @@ function EditarCurso() {
   const [aba, setAba] = useState<(typeof ABAS)[number]["id"]>("conteudo");
   const [excluir, setExcluir] = useState(false);
   const [mudando, setMudando] = useState(false);
-  const iniciar = useIniciarAula();
   const emAndamento = useAulasEmAndamento();
   const aulaAberta = emAndamento.data?.find((a) => a.curso_id === cursoId);
-
-  function iniciarAula() {
-    iniciar.mutate(cursoId, {
-      onSuccess: (e) => navigate({ to: "/cursos/chamada/$encontroId", params: { encontroId: e.id } }),
-      onError: (err) => toast.error(mensagemErro(err)),
-    });
-  }
 
   if (isLoading || carregandoPerm) {
     return <div className="mx-4 mt-8 h-40 rounded-3xl bg-muted animate-pulse sm:mx-auto sm:max-w-4xl" />;
@@ -165,24 +158,7 @@ function EditarCurso() {
             </p>
           )}
         </div>
-        <Button
-          size="lg"
-          variant="secondary"
-          className="h-14 shrink-0 rounded-full px-7 text-base font-semibold"
-          onClick={iniciarAula}
-          disabled={iniciar.isPending}
-        >
-          {aulaAberta ? (
-            <>
-              <QrCode className="h-5 w-5" aria-hidden /> Voltar para a chamada
-            </>
-          ) : (
-            <>
-              <PlayCircle className="h-5 w-5" aria-hidden />{" "}
-              {iniciar.isPending ? "Iniciando…" : "Iniciar nova aula"}
-            </>
-          )}
-        </Button>
+        <IniciarAula cursoId={cursoId} variante="destaque" />
       </section>
 
       <div className="flex rounded-full bg-muted p-1" role="tablist" aria-label="Partes do curso">

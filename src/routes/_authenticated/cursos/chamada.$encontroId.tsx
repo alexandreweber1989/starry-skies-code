@@ -7,6 +7,7 @@ import {
   Expand,
   ListChecks,
   Lock,
+  BookOpen,
   MonitorUp,
   Play,
   QrCode,
@@ -166,6 +167,13 @@ function Chamada() {
         </span>
         {/* Ações do computador */}
         <div className="hidden gap-2 lg:flex">
+          {e.aula_id && (
+            <Button asChild variant="outline" className="h-11 rounded-full">
+              <Link to="/cursos/aula/$aulaId" params={{ aulaId: e.aula_id }}>
+                <BookOpen className="h-4 w-4" aria-hidden /> Abrir conteúdo da aula
+              </Link>
+            </Button>
+          )}
           {aberta && (
             <>
               <Button
@@ -260,6 +268,13 @@ function Chamada() {
                 <MonitorUp className="h-4 w-4" aria-hidden /> Projetar no telão
               </Button>
             </div>
+            {e.aula_id && (
+              <Button asChild variant="outline" className="h-12 w-full rounded-full">
+                <Link to="/cursos/aula/$aulaId" params={{ aulaId: e.aula_id }}>
+                  <BookOpen className="h-4 w-4" aria-hidden /> Abrir conteúdo da aula
+                </Link>
+              </Button>
+            )}
             {lista}
             <Button
               className="h-12 w-full rounded-full"
