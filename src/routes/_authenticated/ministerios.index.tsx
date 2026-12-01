@@ -81,12 +81,12 @@ function MinistriesPage() {
               )}
               <div className="mt-auto pt-6 flex items-center justify-between">
                 <div 
-                  className="font-mono text-[10px] uppercase tracking-[0.2em] px-2 py-0.5 rounded-full bg-primary/5 text-primary/70"
+                  className="font-mono text-[11px] uppercase tracking-[0.2em] px-2 py-0.5 rounded-full bg-primary/5 text-primary/70"
                 >
                   {String(i + 1).padStart(2, "0")}
                 </div>
                 {m.meeting_info && (
-                  <span className="font-mono text-[9px] uppercase tracking-widest text-muted-foreground/60">
+                  <span className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground/60">
                     {m.meeting_info}
                   </span>
                 )}

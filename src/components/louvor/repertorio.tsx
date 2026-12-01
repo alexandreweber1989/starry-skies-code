@@ -131,12 +131,12 @@ export function Repertorio() {
                 <div className="flex items-center justify-between">
                   <div className="flex gap-2">
                     {(song.song_key || song.original_key) && (
-                      <Badge variant="outline" className="font-mono text-[10px] tracking-wider uppercase bg-primary/5 text-primary border-primary/20">
+                      <Badge variant="outline" className="font-mono text-[11px] tracking-wider uppercase bg-primary/5 text-primary border-primary/20">
                         {song.song_key || song.original_key}
                       </Badge>
                     )}
                     {song.bpm && (
-                      <Badge variant="outline" className="font-mono text-[10px] tracking-wider uppercase">
+                      <Badge variant="outline" className="font-mono text-[11px] tracking-wider uppercase">
                         {song.bpm} BPM
                       </Badge>
                     )}
@@ -151,7 +151,7 @@ export function Repertorio() {
 
                 <div className="flex flex-wrap gap-1.5">
                   {(song.tags ?? []).map((t: string) => (
-                    <span key={t} className="text-[9px] uppercase tracking-widest text-muted-foreground/70 bg-muted/50 px-2 py-0.5 rounded-full border border-border/30">
+                    <span key={t} className="text-[11px] uppercase tracking-widest text-muted-foreground/70 bg-muted/50 px-2 py-0.5 rounded-full border border-border/30">
                       {t}
                     </span>
                   ))}

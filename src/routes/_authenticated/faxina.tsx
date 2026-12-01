@@ -217,7 +217,7 @@ function CleaningSchedulePage() {
                 <CardHeader className="bg-muted/30 border-b border-border/40 flex flex-row items-center justify-between py-4">
                   <div className="flex items-center gap-4">
                     <div className="h-12 w-12 rounded-sm bg-primary/10 flex flex-col items-center justify-center border border-primary/20">
-                      <span className="text-[10px] uppercase font-mono text-primary font-bold">Sex</span>
+                      <span className="text-[11px] uppercase font-mono text-primary font-bold">Sex</span>
                       <span className="text-xl font-serif leading-none">{format(friday, "dd")}</span>
                     </div>
                     <div>
@@ -226,11 +226,11 @@ function CleaningSchedulePage() {
                       </CardTitle>
                       <div className="flex items-center gap-2 mt-1">
                         {schedule?.mesa ? (
-                          <Badge variant="secondary" className="font-mono text-[10px] uppercase tracking-wider bg-primary/10 text-primary border-primary/20">
+                          <Badge variant="secondary" className="font-mono text-[11px] uppercase tracking-wider bg-primary/10 text-primary border-primary/20">
                             Mesa: {schedule.mesa.name}
                           </Badge>
                         ) : (
-                          <Badge variant="outline" className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground border-dashed">
+                          <Badge variant="outline" className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground border-dashed">
                             Sem mesa definida
                           </Badge>
                         )}
@@ -241,7 +241,7 @@ function CleaningSchedulePage() {
                   {isAdmin && (
                     <Sheet>
                       <SheetTrigger asChild>
-                        <Button variant="ghost" size="sm" className="font-mono text-[10px] uppercase tracking-wider">
+                        <Button variant="ghost" size="sm" className="font-mono text-[11px] uppercase tracking-wider">
                           <Users className="h-4 w-4 mr-2" />
                           Escalar Mesa
                         </Button>
@@ -320,7 +320,7 @@ function CleaningSchedulePage() {
                                     {task.title}
                                   </p>
                                   {task.is_completed && task.completed_at && (
-                                    <p className="text-[10px] text-primary/60 font-mono uppercase">
+                                    <p className="text-[11px] text-primary/60 font-mono uppercase">
                                       Concluído em {format(new Date(task.completed_at), "HH:mm")}
                                     </p>
                                   )}
@@ -354,11 +354,11 @@ function CleaningSchedulePage() {
                          </div>
                       </div>
                       <div className="pt-4 border-t border-border/40 space-y-2">
-                        <div className="flex items-center gap-2 text-[10px] uppercase tracking-widest text-muted-foreground">
+                        <div className="flex items-center gap-2 text-[11px] uppercase tracking-widest text-muted-foreground">
                           <Clock className="h-3 w-3" />
                           Sexta-feira • 19:30
                         </div>
-                        <div className="flex items-center gap-2 text-[10px] uppercase tracking-widest text-muted-foreground">
+                        <div className="flex items-center gap-2 text-[11px] uppercase tracking-widest text-muted-foreground">
                           <Calendar className="h-3 w-3" />
                           Presencial
                         </div>
@@ -434,7 +434,7 @@ function PhotoGallery({ task, scheduleId, onUpload, onDelete, canEdit }: {
         <Button variant="ghost" size="icon" className="h-8 w-8 relative">
           <ImageIcon className="h-4 w-4" />
           {photos.length > 0 && (
-            <span className="absolute -top-1 -right-1 bg-primary text-[8px] text-white rounded-full w-3 h-3 flex items-center justify-center font-bold">
+            <span className="absolute -top-1 -right-1 bg-primary text-[11px] text-white rounded-full w-3 h-3 flex items-center justify-center font-bold">
               {photos.length}
             </span>
           )}
@@ -506,7 +506,7 @@ function PhotoTabContent({ type, photos, onUpload, onDelete, canEdit }: {
               <Button 
                 variant="destructive" 
                 size="icon" 
-                className="absolute top-2 right-2 h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
+                className="absolute top-2 right-2 h-9 w-9 opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity"
                 onClick={() => onDelete(photo.id)}
               >
                 <Trash2 className="h-3 w-3" />

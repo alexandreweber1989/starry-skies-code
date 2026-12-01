@@ -222,7 +222,7 @@ function ScrollProgress() {
   return (
     <div
       aria-hidden
-      className="pointer-events-none fixed left-0 top-0 z-[60] h-screen w-1.5 mix-blend-difference"
+      className="pointer-events-none fixed left-0 top-0 z-[60] h-dvh w-1.5 mix-blend-difference"
     >
       {/* Trilha de fundo bem sutil. */}
       <div className="absolute inset-0 bg-white/15" />
@@ -341,7 +341,7 @@ function FloatingNav({ cta }: { cta: { to: string; label: string } }) {
               </span>
               <span
                 className={`block overflow-hidden font-mono uppercase tracking-[0.3em] text-muted-foreground transition-all duration-300 motion-reduce:transition-none ${
-                  scrolled ? "mt-0 max-h-0 text-[0px] opacity-0" : "mt-1 max-h-3 text-[8px] opacity-60"
+                  scrolled ? "mt-0 max-h-0 text-[0px] opacity-0" : "mt-1 max-h-3 text-[11px] opacity-60"
                 }`}
               >
                 PG · 2014
@@ -559,7 +559,7 @@ function Hero({ cta }: { cta: { to: string; label: string } }) {
 
   return (
     <section ref={ref} className="relative h-[200vh] z-10">
-      <div className="sticky top-0 h-screen overflow-hidden flex flex-col justify-center px-6 lg:px-10">
+      <div className="sticky top-0 h-dvh overflow-hidden flex flex-col justify-center px-6 lg:px-10">
         {/* Background Grid Pattern */}
         <div 
           className="absolute inset-0 z-0 opacity-[0.07]"
@@ -598,7 +598,7 @@ function Hero({ cta }: { cta: { to: string; label: string } }) {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.8, delay: 0.2 }}
-            className="flex items-center gap-4 font-mono text-[10px] md:text-[12px] uppercase tracking-[0.4em] text-muted-foreground mb-12"
+            className="flex items-center gap-4 font-mono text-[11px] md:text-[12px] uppercase tracking-[0.4em] text-muted-foreground mb-12"
           >
             <motion.span
               initial={{ scaleX: 0 }}
@@ -670,7 +670,7 @@ function Hero({ cta }: { cta: { to: string; label: string } }) {
             >
               <div className="flex -space-x-3">
                 {[1, 2, 3].map((i) => (
-                  <div key={i} className="h-10 w-10 rounded-full border-2 border-background bg-muted overflow-hidden flex items-center justify-center text-[10px] font-bold">
+                  <div key={i} className="h-10 w-10 rounded-full border-2 border-background bg-muted overflow-hidden flex items-center justify-center text-[11px] font-bold">
                     {i}
                   </div>
                 ))}
@@ -690,7 +690,7 @@ function Hero({ cta }: { cta: { to: string; label: string } }) {
           style={reduce ? undefined : { opacity }}
           className="absolute bottom-12 left-1/2 -translate-x-1/2 flex flex-col items-center gap-4"
         >
-          <span className="font-mono text-[9px] uppercase tracking-[0.5em] text-muted-foreground/60">
+          <span className="font-mono text-[11px] uppercase tracking-[0.5em] text-muted-foreground/60">
             Explorar Gênese
           </span>
           <div className="h-20 w-px relative overflow-hidden">
@@ -732,7 +732,7 @@ function CadastroSection() {
           transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
           className="w-full text-center mb-12 lg:mb-20"
         >
-          <div className="font-mono text-[10px] uppercase tracking-[0.3em] text-muted-foreground mb-5">
+          <div className="font-mono text-[11px] uppercase tracking-[0.3em] text-muted-foreground mb-5">
             Comece por aqui
           </div>
           <h2 className="font-serif text-3xl md:text-5xl lg:text-6xl font-bold tracking-tight mb-6">
@@ -792,7 +792,7 @@ function HistoriaEmpilhada() {
   return (
     <section className="relative z-20 bg-background border-t border-border/10 py-32 px-6 lg:px-10">
       <div className="max-w-4xl mx-auto">
-        <div className="font-mono text-[10px] uppercase tracking-[0.3em] text-muted-foreground mb-10">
+        <div className="font-mono text-[11px] uppercase tracking-[0.3em] text-muted-foreground mb-10">
           § 01 — Nossa Gênese
         </div>
         <div className="space-y-16">
@@ -864,7 +864,7 @@ function HistoriaScroll() {
       className="relative z-20 bg-background border-t border-border/10"
       style={{ height: `${capitulos.length * ALTURA_CAPITULO_VH}vh` }}
     >
-      <div className="sticky top-0 h-screen overflow-hidden flex items-center px-6 lg:px-10">
+      <div className="sticky top-0 h-dvh overflow-hidden flex items-center px-6 lg:px-10">
         {/* Luz atmosférica */}
         <div className="absolute inset-0 z-0 pointer-events-none">
           <motion.div
@@ -900,7 +900,7 @@ function HistoriaScroll() {
                 style={{ top: marcadorTopo, opacity: marcadorOpacidade }}
                 className="absolute right-5 -translate-y-1/2 whitespace-nowrap"
               >
-                <span className="font-mono text-[8px] bg-primary text-primary-foreground px-1.5 py-0.5 rounded-sm inline-block">
+                <span className="font-mono text-[11px] bg-primary text-primary-foreground px-1.5 py-0.5 rounded-sm inline-block">
                   <motion.span>{percentual}</motion.span>
                 </span>
               </motion.div>
@@ -931,7 +931,7 @@ function HistoriaScroll() {
                 </motion.div>
                 <div className="flex flex-col">
                   <span
-                    className={`font-mono text-[10px] uppercase tracking-[0.2em] transition-colors duration-500 ${
+                    className={`font-mono text-[11px] uppercase tracking-[0.2em] transition-colors duration-500 ${
                       i === ativo ? "text-primary" : "text-muted-foreground/40"
                     }`}
                   >
@@ -989,7 +989,7 @@ function HistoriaScroll() {
           </div>
           {/* Camadas dos capítulos: todas montadas, reveladas pelo scroll */}
           <div className="order-2 lg:order-1 relative flex flex-col justify-center">
-            <div className="hidden sm:flex font-mono text-[9px] sm:text-[11px] uppercase tracking-[0.4em] text-primary/60 mb-6 sm:mb-10 items-center gap-4">
+            <div className="hidden sm:flex font-mono text-[11px] sm:text-[11px] uppercase tracking-[0.4em] text-primary/60 mb-6 sm:mb-10 items-center gap-4">
               <motion.span
                 className="h-px bg-primary/40 origin-left"
                 style={{ width: 32, scaleX: tracoEyebrow }}
@@ -1175,7 +1175,7 @@ function NumerosEstaticos() {
                 <div className="font-serif italic text-2xl text-muted-foreground">
                   {n.rotulo.toLowerCase()}
                 </div>
-                <div className="mt-2 font-mono text-[10px] uppercase tracking-[0.3em] text-primary/40">
+                <div className="mt-2 font-mono text-[11px] uppercase tracking-[0.3em] text-primary/40">
                   {n.nota}
                 </div>
               </div>
@@ -1223,7 +1223,7 @@ function NumerosScroll() {
       className="relative z-20 bg-background"
       style={{ height: `${numeros.length * 115}vh` }}
     >
-      <div className="sticky top-0 h-screen w-full overflow-hidden flex flex-col px-6 lg:px-10">
+      <div className="sticky top-0 h-dvh w-full overflow-hidden flex flex-col px-6 lg:px-10">
         {/* Textura de fundo */}
         <div
           className="absolute inset-0 z-0 opacity-[0.03] pointer-events-none"
@@ -1264,7 +1264,7 @@ function NumerosScroll() {
                 className="group flex items-center gap-3 outline-none"
               >
                 <span
-                  className={`font-mono text-[10px] tracking-[0.3em] transition-colors duration-500 ${
+                  className={`font-mono text-[11px] tracking-[0.3em] transition-colors duration-500 ${
                     i === ativo ? "text-primary" : "text-muted-foreground/35"
                   }`}
                 >
@@ -1291,7 +1291,7 @@ function NumerosScroll() {
 
 function RotuloSecao() {
   return (
-    <div className="font-mono text-[9px] sm:text-[11px] uppercase tracking-[0.4em] text-primary/60 flex items-center gap-4">
+    <div className="font-mono text-[11px] sm:text-[11px] uppercase tracking-[0.4em] text-primary/60 flex items-center gap-4">
       <span className="h-px w-8 bg-primary/40" />
       Em números
     </div>
@@ -1366,7 +1366,7 @@ function PainelNumero({
           <h3 className="mt-6 font-serif italic text-2xl sm:text-4xl lg:text-5xl text-muted-foreground tracking-tight">
             {metrica.rotulo.toLowerCase()}
           </h3>
-          <div className="mt-3 font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.3em] text-primary/40">
+          <div className="mt-3 font-mono text-[11px] sm:text-[11px] uppercase tracking-[0.3em] text-primary/40">
             {metrica.nota}
           </div>
         </div>
@@ -1484,7 +1484,7 @@ function GlifoRegua({
           <TracoAno key={i} indice={i} total={total} progresso={progresso} />
         ))}
       </div>
-      <div className="mt-4 flex justify-between font-mono text-[10px] tracking-[0.28em] text-muted-foreground/45">
+      <div className="mt-4 flex justify-between font-mono text-[11px] tracking-[0.28em] text-muted-foreground/45">
         <span>{ANO_FUNDACAO}</span>
         <span>{ANO_FUNDACAO + total}</span>
       </div>
@@ -1675,7 +1675,7 @@ function Pilares() {
 
   const Cabecalho = (
     <div className="mb-6 md:mb-10">
-      <div className="font-mono text-[10px] uppercase tracking-[0.3em] mb-4" style={{ color: "var(--fe-1)" }}>
+      <div className="font-mono text-[11px] uppercase tracking-[0.3em] mb-4" style={{ color: "var(--fe-1)" }}>
         § 02 — Pilares
       </div>
       <h2 className="font-serif text-3xl sm:text-4xl md:text-[min(4.5rem,11vh)] leading-tight">
@@ -1711,7 +1711,7 @@ function Pilares() {
           >
             <Icone className="h-6 w-6 sm:h-7 sm:w-7" aria-hidden />
           </span>
-          <span className="font-mono text-[10px] uppercase tracking-[0.2em] opacity-70">
+          <span className="font-mono text-[11px] uppercase tracking-[0.2em] opacity-70">
             {p.n} / 0{pilares.length}
           </span>
         </div>
@@ -1745,7 +1745,7 @@ function Pilares() {
       className="relative z-20 text-white"
       style={{ height: "320vh", background: "var(--fe-fundo)" }}
     >
-      <div className="sticky top-0 h-screen overflow-hidden flex flex-col justify-center">
+      <div className="sticky top-0 h-dvh overflow-hidden flex flex-col justify-center">
         <div className="px-6 lg:px-10 max-w-7xl mx-auto w-full">{Cabecalho}</div>
 
         <motion.div
@@ -1817,7 +1817,7 @@ function Ministerios() {
       <div className="relative max-w-7xl mx-auto">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-10 mb-16 md:mb-20">
           <div className="max-w-2xl">
-            <div className="font-mono text-[10px] uppercase tracking-[0.3em] text-muted-foreground mb-4">
+            <div className="font-mono text-[11px] uppercase tracking-[0.3em] text-muted-foreground mb-4">
               § 03 — Serviço
             </div>
             <h2 className="font-serif text-3xl sm:text-4xl md:text-7xl leading-tight">
@@ -1861,7 +1861,7 @@ function Ministerios() {
                     strokeWidth={2.2}
                   />
                 </div>
-                <div className="font-mono text-[9px] uppercase tracking-[0.2em] px-3 py-1 bg-muted rounded-full text-muted-foreground">
+                <div className="font-mono text-[11px] uppercase tracking-[0.2em] px-3 py-1 bg-muted rounded-full text-muted-foreground">
                   {m.tag}
                 </div>
               </div>

@@ -174,7 +174,7 @@ function AuthPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground grid grid-cols-1 lg:grid-cols-2">
+    <div className="min-h-dvh bg-background text-foreground grid grid-cols-1 lg:grid-cols-2">
       <aside className="hidden lg:flex flex-col justify-between bg-sidebar text-sidebar-foreground p-12">
         <Link
           to="/"

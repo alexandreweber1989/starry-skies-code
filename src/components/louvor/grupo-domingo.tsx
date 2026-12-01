@@ -116,7 +116,7 @@ export function GrupoDomingo({ scheduleId }: Props) {
         </DialogHeader>
         <div className="space-y-5">
           <div>
-            <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground mb-2">
+            <div className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground mb-2">
               Escalados ({people.length})
             </div>
             <ul className="divide-y divide-border">
@@ -124,7 +124,7 @@ export function GrupoDomingo({ scheduleId }: Props) {
                 <li key={i} className="py-2 flex items-center justify-between gap-3 text-sm">
                   <span className="min-w-0 truncate">
                     {p.profiles?.full_name}
-                    <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground ml-2">
+                    <span className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground ml-2">
                       {p.function_name}
                     </span>
                   </span>
@@ -140,7 +140,7 @@ export function GrupoDomingo({ scheduleId }: Props) {
           </div>
 
           <div className="space-y-2">
-            <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+            <div className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
               Mensagem do grupo
             </div>
             <Textarea rows={10} readOnly value={message} className="font-mono text-xs" />

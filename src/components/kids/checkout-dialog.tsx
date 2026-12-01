@@ -110,7 +110,7 @@ export function CheckoutPanel({ checkin, childName, onDone }: CheckoutPanelProps
         />
         <div className="text-center">
           <h2 className="text-2xl font-serif">{childName}</h2>
-          <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-primary/70">
+          <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-primary/70">
             Conferência de Segurança
           </span>
         </div>
@@ -118,7 +118,7 @@ export function CheckoutPanel({ checkin, childName, onDone }: CheckoutPanelProps
 
       <div className="bg-card/50 border border-primary/5 rounded-3xl overflow-hidden shadow-sm">
         <div className="bg-muted/30 px-4 py-3 border-b border-primary/5">
-          <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+          <span className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
             Responsáveis Autorizados
           </span>
         </div>
@@ -150,7 +150,7 @@ export function CheckoutPanel({ checkin, childName, onDone }: CheckoutPanelProps
                   />
                   <div className="min-w-0">
                     <span className="font-medium text-sm block truncate">{g.full_name}</span>
-                    <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-mono">
+                    <span className="text-[11px] text-muted-foreground uppercase tracking-wider font-mono">
                       {GUARDIAN_RELATION_LABEL[g.relation] ?? g.relation}
                       {g.is_primary && " · Principal"}
                     </span>
@@ -178,7 +178,7 @@ export function CheckoutPanel({ checkin, childName, onDone }: CheckoutPanelProps
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
-          <Label className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground ml-1">
+          <Label className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground ml-1">
             Código de Segurança
           </Label>
           <Input
@@ -190,7 +190,7 @@ export function CheckoutPanel({ checkin, childName, onDone }: CheckoutPanelProps
           />
         </div>
         <div className="space-y-2">
-          <Label className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground ml-1">
+          <Label className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground ml-1">
             Nome de quem retirou
           </Label>
           <Input

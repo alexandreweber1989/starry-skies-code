@@ -41,7 +41,7 @@ export function DonationWidget() {
         </div>
         
         <div className="grid grid-cols-2 gap-3">
-          <div className="text-[10px] text-muted-foreground leading-tight italic">
+          <div className="text-[11px] text-muted-foreground leading-tight italic">
             * 100% das ofertas desta categoria são destinadas à Assistência Social.
           </div>
           <Button variant="outline" size="sm" className="text-xs border-rose-200 hover:bg-rose-100 hover:text-rose-700" asChild>

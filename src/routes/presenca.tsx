@@ -98,7 +98,7 @@ function PresencaPublica() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-background text-foreground">
+    <div className="flex min-h-dvh flex-col bg-background text-foreground">
       <header className="flex items-center gap-2 px-4 py-4">
         <ChurchLogo className="h-7 w-7" />
         <span className="font-serif text-lg">IBA Cursos</span>

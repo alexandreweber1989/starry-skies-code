@@ -121,7 +121,7 @@ function KidsReportsPage() {
   };
 
   return (
-    <div className="font-kids min-h-screen bg-background">
+    <div className="font-kids min-h-dvh bg-background">
       <PageHeader
         eyebrow="Relatórios e Auditoria"
         title="Histórico de Presença"
@@ -194,12 +194,12 @@ function KidsReportsPage() {
             <Table>
               <TableHeader className="bg-muted/50">
                 <TableRow className="hover:bg-transparent border-primary/5">
-                  <TableHead className="font-mono text-[10px] uppercase tracking-widest">Data</TableHead>
-                  <TableHead className="font-mono text-[10px] uppercase tracking-widest">Criança</TableHead>
-                  <TableHead className="font-mono text-[10px] uppercase tracking-widest">Turma</TableHead>
-                  <TableHead className="font-mono text-[10px] uppercase tracking-widest">Horários</TableHead>
-                  <TableHead className="font-mono text-[10px] uppercase tracking-widest">Responsáveis</TableHead>
-                  <TableHead className="font-mono text-[10px] uppercase tracking-widest">Status</TableHead>
+                  <TableHead className="font-mono text-[11px] uppercase tracking-widest">Data</TableHead>
+                  <TableHead className="font-mono text-[11px] uppercase tracking-widest">Criança</TableHead>
+                  <TableHead className="font-mono text-[11px] uppercase tracking-widest">Turma</TableHead>
+                  <TableHead className="font-mono text-[11px] uppercase tracking-widest">Horários</TableHead>
+                  <TableHead className="font-mono text-[11px] uppercase tracking-widest">Responsáveis</TableHead>
+                  <TableHead className="font-mono text-[11px] uppercase tracking-widest">Status</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -225,7 +225,7 @@ function KidsReportsPage() {
                         {childDisplayName(c.child)}
                       </TableCell>
                       <TableCell>
-                        <Badge variant="outline" className="text-[10px] uppercase tracking-widest rounded-lg font-mono">
+                        <Badge variant="outline" className="text-[11px] uppercase tracking-widest rounded-lg font-mono">
                           {KIDS_CLASSROOM_LABEL[c.child?.classroom] || c.child?.classroom}
                         </Badge>
                       </TableCell>
@@ -242,7 +242,7 @@ function KidsReportsPage() {
                         </div>
                       </TableCell>
                       <TableCell>
-                        <div className="text-[10px] space-y-1 text-muted-foreground uppercase tracking-wider font-mono">
+                        <div className="text-[11px] space-y-1 text-muted-foreground uppercase tracking-wider font-mono">
                           <div>Entrada: {c.dropped_by_name || "—"}</div>
                           <div>Saída: {c.picked_up_by_name || "—"}</div>
                         </div>

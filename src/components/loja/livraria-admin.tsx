@@ -117,7 +117,7 @@ function ProductDialog({ initial, trigger }: { initial: ProductDraft; trigger: R
                   <img src={draft.image_url} alt="Preview" className="w-full h-full object-cover" />
                   <button
                     onClick={() => setDraft({ ...draft, image_url: "" })}
-                    className="absolute top-2 right-2 p-1.5 bg-black/50 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+                    className="absolute top-2 right-2 p-1.5 bg-black/50 text-white rounded-full opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity"
                   >
                     <X className="h-4 w-4" />
                   </button>
@@ -172,7 +172,7 @@ function ProductDialog({ initial, trigger }: { initial: ProductDraft; trigger: R
                 </div>
               )}
               <div className="space-y-1">
-                <Label className="text-[10px] uppercase tracking-wider opacity-50">Ou cole uma URL</Label>
+                <Label className="text-[11px] uppercase tracking-wider opacity-50">Ou cole uma URL</Label>
                 <Input 
                   value={draft.image_url} 
                   placeholder="https://exemplo.com/imagem.jpg"
@@ -234,7 +234,7 @@ export function LivrariaAdminProducts() {
       <div className="bg-card border border-border/50 rounded-3xl overflow-hidden shadow-sm">
         <table className="w-full text-sm">
           <thead className="bg-muted/30">
-            <tr className="text-left font-mono text-[10px] uppercase tracking-[0.3em] text-muted-foreground border-b border-border/50">
+            <tr className="text-left font-mono text-[11px] uppercase tracking-[0.3em] text-muted-foreground border-b border-border/50">
               <th className="px-6 py-4">Produto</th>
               <th className="px-6 py-4">Categoria</th>
               <th className="px-6 py-4">Preço</th>
@@ -259,7 +259,7 @@ export function LivrariaAdminProducts() {
                   </div>
                 </td>
                 <td className="px-6 py-4">
-                  <Badge variant="secondary" className="bg-muted/50 font-mono text-[9px] uppercase tracking-widest border-border/50 px-2">
+                  <Badge variant="secondary" className="bg-muted/50 font-mono text-[11px] uppercase tracking-widest border-border/50 px-2">
                     {p.category}
                   </Badge>
                 </td>
@@ -273,7 +273,7 @@ export function LivrariaAdminProducts() {
                       {p.stock} un
                     </span>
                   ) : (
-                    <span className="text-muted-foreground/40 font-mono text-[10px]">ILIMITADO</span>
+                    <span className="text-muted-foreground/40 font-mono text-[11px]">ILIMITADO</span>
                   )}
                 </td>
                 <td className="px-6 py-4">
@@ -415,14 +415,14 @@ export function LivrariaAdminOrders() {
                       <ShoppingBag className="h-5 w-5 text-muted-foreground" />
                     </div>
                     <div>
-                      <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground block">Código</span>
+                      <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground block">Código</span>
                       <span className="font-serif text-2xl text-foreground tracking-tight">{o.pickup_code}</span>
                     </div>
                   </div>
                   <Badge 
                     variant="outline" 
                     className={cn(
-                      "font-mono text-[9px] uppercase tracking-widest px-3 py-1 border-opacity-30",
+                      "font-mono text-[11px] uppercase tracking-widest px-3 py-1 border-opacity-30",
                       status.className
                     )}
                   >
@@ -432,7 +432,7 @@ export function LivrariaAdminOrders() {
 
                 <div className="space-y-4 mb-8 flex-1">
                   <div className="space-y-2">
-                    <span className="font-mono text-[9px] uppercase tracking-widest text-muted-foreground block opacity-60">Itens do Pedido</span>
+                    <span className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground block opacity-60">Itens do Pedido</span>
                     <ul className="space-y-2">
                       {o.items?.map((i: any) => (
                         <li key={i.id} className="flex items-center gap-2 text-sm text-foreground/80 font-light">
@@ -445,7 +445,7 @@ export function LivrariaAdminOrders() {
 
                   <div className="pt-4 border-t border-border/50">
                     <div className="flex items-baseline justify-between">
-                      <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Valor Total</span>
+                      <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">Valor Total</span>
                       <span className="font-serif text-2xl text-primary">{formatBRL(o.total_cents)}</span>
                     </div>
                   </div>

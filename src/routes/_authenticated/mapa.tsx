@@ -142,7 +142,7 @@ function MapaPage() {
           </Select>
         </div>
 
-        <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground mb-4">
+        <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground mb-4">
           {grupos.length} bairro(s) · {totalPessoas} membro(s) ativo(s)
         </p>
 
@@ -165,7 +165,7 @@ function MapaPage() {
                   <MapPin className="h-4 w-4 text-primary mt-0.5 shrink-0" />
                   <div className="min-w-0">
                     <h3 className="text-sm font-medium truncate">{g.bairro}</h3>
-                    <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground truncate">
+                    <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground truncate">
                       {g.cidade}
                     </p>
                   </div>

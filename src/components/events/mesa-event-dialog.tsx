@@ -145,7 +145,7 @@ export function MesaEventDialog({ mesa }: { mesa: any }) {
                   <SelectItem key={addr.id} value={addr.id}>
                     <div className="flex items-center gap-2">
                       {addr.label}: {addr.street}, {addr.number}
-                      {addr.is_main && <span className="text-[10px] bg-primary/20 text-primary px-1 rounded font-bold uppercase">Padrão</span>}
+                      {addr.is_main && <span className="text-[11px] bg-primary/20 text-primary px-1 rounded font-bold uppercase">Padrão</span>}
                     </div>
                   </SelectItem>
                 ))}
@@ -156,7 +156,7 @@ export function MesaEventDialog({ mesa }: { mesa: any }) {
                 )}
               </SelectContent>
             </Select>
-            <p className="text-[10px] text-muted-foreground italic">
+            <p className="text-[11px] text-muted-foreground italic">
               Se nenhum local for selecionado, usaremos o ponto de referência da mesa.
             </p>
           </div>

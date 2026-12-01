@@ -317,7 +317,7 @@ function CuidadoSemanaPage() {
             <div className="border border-border bg-card/50 rounded-xl p-5 sm:p-6">
               <div className="flex flex-wrap items-end justify-between gap-3">
                 <div>
-                  <div className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
+                  <div className="font-mono text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
                     Esta semana
                   </div>
                   <p className="mt-1 font-serif text-2xl leading-tight">
@@ -332,7 +332,7 @@ function CuidadoSemanaPage() {
                 </div>
                 <div className="text-right">
                   <div className="font-serif text-4xl tabular-nums leading-none">{pct}%</div>
-                  <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground mt-1">
+                  <div className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground mt-1">
                     da mesa
                   </div>
                 </div>

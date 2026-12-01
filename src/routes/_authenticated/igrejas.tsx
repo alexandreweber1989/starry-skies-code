@@ -98,7 +98,7 @@ function SocialActionPage() {
                             <CardTitle className="text-xl mb-1">{campaign.title}</CardTitle>
                             <CardDescription>{campaign.description}</CardDescription>
                           </div>
-                          <Badge variant="outline" className="uppercase text-[10px] tracking-wider">
+                          <Badge variant="outline" className="uppercase text-[11px] tracking-wider">
                             {campaign.goal_type}
                           </Badge>
                         </CardHeader>
@@ -145,19 +145,19 @@ function SocialActionPage() {
               <CardContent className="space-y-6">
                 <div className="space-y-1">
                   <div className="text-3xl font-serif">{familiesReached}+</div>
-                  <div className="text-[10px] uppercase tracking-widest opacity-70">
+                  <div className="text-[11px] uppercase tracking-widest opacity-70">
                     Famílias Atendidas
                   </div>
                 </div>
                 <div className="space-y-1">
                   <div className="text-3xl font-serif text-primary">{familiesInNeed}</div>
-                  <div className="text-[10px] uppercase tracking-widest opacity-70">
+                  <div className="text-[11px] uppercase tracking-widest opacity-70">
                     Famílias Aguardando
                   </div>
                 </div>
                 <div className="space-y-1 pt-4 border-t border-background/20">
                   <div className="text-3xl font-serif">1.2t</div>
-                  <div className="text-[10px] uppercase tracking-widest opacity-70">
+                  <div className="text-[11px] uppercase tracking-widest opacity-70">
                     Total Arrecadado
                   </div>
                 </div>

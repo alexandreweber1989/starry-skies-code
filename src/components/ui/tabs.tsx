@@ -14,7 +14,9 @@ const TabsList = React.forwardRef<
     className={cn(
       // Sem altura fixa: a lista se ajusta ao gatilho (44px) mais o proprio
       // padding, garantindo o alvo minimo sem depender de um numero magico.
-      "inline-flex items-center justify-center rounded-lg bg-muted p-1 text-muted-foreground",
+      // No celular, abas que não cabem deslizam de lado em vez de empurrar a página
+      // inteira para a direita (o "justify-center" cortaria o começo da lista).
+      "inline-flex max-w-full items-center justify-start sm:justify-center overflow-x-auto rounded-lg bg-muted p-1 text-muted-foreground [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
       className,
     )}
     {...props}
@@ -29,7 +31,7 @@ const TabsTrigger = React.forwardRef<
   <TabsPrimitive.Trigger
     ref={ref}
     className={cn(
-      "inline-flex items-center justify-center whitespace-nowrap rounded-md h-11 px-4 text-sm font-medium ring-offset-background cursor-pointer transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 disabled:cursor-not-allowed data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow",
+      "inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-md h-11 px-4 text-sm font-medium ring-offset-background cursor-pointer transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 disabled:cursor-not-allowed data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow",
       className,
     )}
     {...props}

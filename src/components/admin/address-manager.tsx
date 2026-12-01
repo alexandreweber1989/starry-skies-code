@@ -221,7 +221,7 @@ export function AddressManager({ mesaId }: { mesaId: string }) {
                 <div className="font-medium text-sm flex items-center gap-2">
                   {addr.label}
                   {addr.is_main && (
-                    <span className="flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-primary/10 text-[10px] text-primary font-bold uppercase tracking-wider">
+                    <span className="flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-primary/10 text-[11px] text-primary font-bold uppercase tracking-wider">
                       <Star className="h-2.5 w-2.5 fill-current" />
                       Principal
                     </span>
@@ -231,7 +231,7 @@ export function AddressManager({ mesaId }: { mesaId: string }) {
                   {addr.street}, {addr.number} - {addr.neighborhood}
                 </div>
               </div>
-              <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+              <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity">
                 {!addr.is_main && (
                   <Button
                     variant="ghost"

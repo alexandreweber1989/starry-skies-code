@@ -43,27 +43,27 @@ export function AvisoCard({
       <div className="flex flex-wrap items-center gap-2">
         <span
           className={cn(
-            "font-mono text-[10px] uppercase tracking-[0.2em] border rounded-full px-2 py-0.5",
+            "font-mono text-[11px] uppercase tracking-[0.2em] border rounded-full px-2 py-0.5",
             CATEGORY_CLASS[aviso.category],
           )}
         >
           {CATEGORY_LABEL[aviso.category]}
         </span>
-        <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+        <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
           {SCOPE_LABEL[aviso.scope]}
         </span>
         {aviso.is_pinned && (
-          <span className="flex items-center gap-1 text-[10px] font-mono uppercase tracking-[0.18em] text-primary">
+          <span className="flex items-center gap-1 text-[11px] font-mono uppercase tracking-[0.18em] text-primary">
             <Pin className="h-3 w-3" /> Fixado
           </span>
         )}
         {!aviso.is_published && (
-          <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-muted-foreground border border-dashed border-border rounded-full px-2 py-0.5">
+          <span className="text-[11px] font-mono uppercase tracking-[0.18em] text-muted-foreground border border-dashed border-border rounded-full px-2 py-0.5">
             Rascunho
           </span>
         )}
         {aviso.is_published && !vigente && (
-          <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-muted-foreground">
+          <span className="text-[11px] font-mono uppercase tracking-[0.18em] text-muted-foreground">
             Expirado
           </span>
         )}

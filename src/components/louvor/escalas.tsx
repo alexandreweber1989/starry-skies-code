@@ -137,7 +137,7 @@ export function Escalas() {
                   <div className="flex flex-wrap items-start justify-between gap-4">
                     <div className="space-y-1 flex-1">
                       <div className="flex items-center gap-2">
-                        <Badge variant="outline" className="font-mono text-[9px] uppercase tracking-widest bg-muted/50 border-none">
+                        <Badge variant="outline" className="font-mono text-[11px] uppercase tracking-widest bg-muted/50 border-none">
                           {SCHEDULE_TYPE_LABELS[s.schedule_type] || s.schedule_type}
                         </Badge>
                         <span className="text-xs font-mono text-muted-foreground uppercase tracking-wider">
@@ -156,7 +156,7 @@ export function Escalas() {
                     </div>
                     
                     <div className="flex flex-wrap items-center gap-2">
-                      <Badge className={`uppercase text-[10px] tracking-widest py-1 px-3 ${statusCfg.className} border-none`}>
+                      <Badge className={`uppercase text-[11px] tracking-widest py-1 px-3 ${statusCfg.className} border-none`}>
                         {statusCfg.label}
                       </Badge>
                       

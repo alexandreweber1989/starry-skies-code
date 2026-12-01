@@ -190,7 +190,7 @@ export function SongDialog({ initial, trigger }: { initial: SongDraft; trigger: 
           </div>
 
           <div className="border border-border rounded-sm p-4 space-y-3 bg-muted/30">
-            <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+            <div className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
               Importar cifra
             </div>
             <p className="text-xs text-muted-foreground">

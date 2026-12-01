@@ -57,7 +57,7 @@ export function ChurchFunctionCards({
                 <span className="font-medium text-sm">{f.label}</span>
                 {active && <Check className="h-4 w-4 text-primary" />}
               </span>
-              <span className="mt-1 block font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+              <span className="mt-1 block font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
                 {prefix ? `${prefix} ` : ""}
                 {CHURCH_FUNCTION_HINT[f.value] ?? ""}
               </span>

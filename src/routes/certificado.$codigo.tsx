@@ -26,7 +26,7 @@ function ValidarCertificado() {
   });
 
   return (
-    <main className="min-h-screen bg-muted/40 px-4 py-10">
+    <main className="min-h-dvh bg-muted/40 px-4 py-10">
       <div className="mx-auto max-w-lg">
         <Link to="/" className="mb-8 flex items-center justify-center gap-2">
           <ChurchLogo className="h-8 w-8" />

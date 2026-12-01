@@ -109,9 +109,12 @@ export const GlobalBroadcast = () => {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button className="rounded-full gap-2 shadow-lg shadow-primary/20 bg-primary hover:bg-primary/90">
+        <Button
+          aria-label="Notificar a igreja"
+          className="h-11 w-11 sm:w-auto rounded-full gap-2 px-0 sm:px-5 shadow-lg shadow-primary/20 bg-primary hover:bg-primary/90"
+        >
           <Megaphone className="h-4 w-4" />
-          Notificar
+          <span className="hidden sm:inline">Notificar</span>
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-[500px] max-h-[90vh] overflow-y-auto border-none bg-background/95 backdrop-blur-xl">
@@ -135,7 +138,7 @@ export const GlobalBroadcast = () => {
                   key={t.label}
                   variant="outline"
                   size="sm"
-                  className="text-[10px] h-7 rounded-full uppercase tracking-tighter"
+                  className="text-[11px] h-7 rounded-full uppercase tracking-tighter"
                   onClick={() => {
                     setTitle(t.title);
                     setMessage(t.message);
@@ -214,7 +217,7 @@ export const GlobalBroadcast = () => {
           {/* Prévia fiel do que aparece na tela de bloqueio do celular. */}
           {(title || message) && (
             <div className="rounded-xl border border-border bg-card/60 p-3 shadow-sm">
-              <p className="mb-2 text-[10px] font-mono uppercase tracking-widest text-muted-foreground">
+              <p className="mb-2 text-[11px] font-mono uppercase tracking-widest text-muted-foreground">
                 Prévia no celular
               </p>
               <div className="flex gap-3">

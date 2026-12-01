@@ -103,7 +103,7 @@ function ItemDialog({ initial, trigger }: { initial: ItemDraft; trigger: React.R
                   <img src={draft.image_url} alt="Preview" className="w-full h-full object-cover" />
                   <button
                     onClick={() => setDraft({ ...draft, image_url: "" })}
-                    className="absolute top-2 right-2 p-1.5 bg-black/50 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+                    className="absolute top-2 right-2 p-1.5 bg-black/50 text-white rounded-full opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity"
                   >
                     <X className="h-4 w-4" />
                   </button>
@@ -158,7 +158,7 @@ function ItemDialog({ initial, trigger }: { initial: ItemDraft; trigger: React.R
                 </div>
               )}
               <div className="space-y-1">
-                <Label className="text-[10px] uppercase tracking-wider opacity-50">Ou cole uma URL</Label>
+                <Label className="text-[11px] uppercase tracking-wider opacity-50">Ou cole uma URL</Label>
                 <Input 
                   value={draft.image_url} 
                   placeholder="https://exemplo.com/imagem.jpg"
@@ -221,13 +221,13 @@ export function CantinaAdminItems() {
                   )}
                 </div>
                 <div>
-                  <Badge variant="secondary" className="bg-muted/50 font-mono text-[8px] uppercase tracking-widest border-border/50 px-2 py-0 mb-2">
+                  <Badge variant="secondary" className="bg-muted/50 font-mono text-[11px] uppercase tracking-widest border-border/50 px-2 py-0 mb-2">
                     {i.category}
                   </Badge>
                   <div className="font-serif text-xl leading-none">{i.name}</div>
                   <div className="font-mono text-sm mt-2 text-primary">{formatBRL(i.price_cents)}</div>
                   {!i.is_active && (
-                    <span className="inline-block mt-2 px-2 py-0.5 rounded font-mono text-[9px] uppercase bg-muted text-muted-foreground">Inativo</span>
+                    <span className="inline-block mt-2 px-2 py-0.5 rounded font-mono text-[11px] uppercase bg-muted text-muted-foreground">Inativo</span>
                   )}
                 </div>
               </div>
@@ -337,7 +337,7 @@ function MenuDialog() {
                   <img src={artUrl} alt="Preview" className="w-full h-full object-cover" />
                   <button
                     onClick={() => setArtUrl("")}
-                    className="absolute top-2 right-2 p-1.5 bg-black/50 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+                    className="absolute top-2 right-2 p-1.5 bg-black/50 text-white rounded-full opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity"
                   >
                     <X className="h-4 w-4" />
                   </button>
@@ -392,7 +392,7 @@ function MenuDialog() {
                 </div>
               )}
               <div className="space-y-1">
-                <Label className="text-[10px] uppercase tracking-wider opacity-50">Ou cole a URL do banner</Label>
+                <Label className="text-[11px] uppercase tracking-wider opacity-50">Ou cole a URL do banner</Label>
                 <Input 
                   value={artUrl} 
                   placeholder="https://exemplo.com/banner.jpg"
@@ -502,12 +502,12 @@ export function CantinaAdminMenus() {
                   <div className="space-y-2">
                     <div className="flex items-center gap-3">
                       <Badge variant="outline" className={cn(
-                        "font-mono text-[9px] uppercase tracking-widest px-3 py-1",
+                        "font-mono text-[11px] uppercase tracking-widest px-3 py-1",
                         menu.status === "aberto" ? "border-emerald-500/30 text-emerald-600 bg-emerald-50" : "border-muted-foreground/30 text-muted-foreground bg-muted"
                       )}>
                         {menu.status === "aberto" ? "Ativo no App" : "Encerrado"}
                       </Badge>
-                      <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+                      <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
                         {new Date(menu.service_date + "T12:00:00").toLocaleDateString("pt-BR", { weekday: 'long', day: 'numeric', month: 'long' })}
                       </span>
                     </div>
@@ -527,7 +527,7 @@ export function CantinaAdminMenus() {
 
                 {/* Production Summary */}
                 <div className="mt-10 bg-background/50 border border-border/50 rounded-3xl p-6">
-                  <span className="font-mono text-[10px] uppercase tracking-[0.3em] text-primary/60 block mb-4">Produção Necessária (Cozinha)</span>
+                  <span className="font-mono text-[11px] uppercase tracking-[0.3em] text-primary/60 block mb-4">Produção Necessária (Cozinha)</span>
                   {totals.size === 0 ? (
                     <p className="text-sm text-muted-foreground font-light italic">Aguardando as primeiras reservas...</p>
                   ) : (
@@ -567,13 +567,13 @@ export function CantinaAdminMenus() {
                             <p className="text-sm font-light text-foreground/70 mb-1">
                               {(r.items ?? []).map((i: any) => `${i.quantity}× ${i.item_name}`).join(", ")}
                             </p>
-                            <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground/60">{formatBRL(r.total_cents)}</span>
+                            <span className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground/60">{formatBRL(r.total_cents)}</span>
                           </div>
                         </div>
 
                         <div className="flex items-center gap-4">
                           <Badge variant="outline" className={cn(
-                            "font-mono text-[9px] uppercase tracking-widest px-3 py-1",
+                            "font-mono text-[11px] uppercase tracking-widest px-3 py-1",
                             RESERVATION_STATUS[r.status].className
                           )}>
                             {RESERVATION_STATUS[r.status].label}

@@ -39,7 +39,7 @@ export function OnboardingTracker({
     <div className="space-y-3">
       <div className="flex items-center gap-3">
         <Progress value={pct} className="h-2 flex-1" />
-        <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+        <span className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
           {doneIds.size}/{list.length}
         </span>
       </div>

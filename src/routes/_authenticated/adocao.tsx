@@ -256,7 +256,7 @@ function AdocaoPage() {
                         <Users className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                         <span className="truncate font-medium">{p.nome}</span>
                         {p.igreja && (
-                          <span className="ml-auto shrink-0 font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+                          <span className="ml-auto shrink-0 font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
                             {p.igreja}
                           </span>
                         )}
@@ -303,9 +303,9 @@ function AdocaoPage() {
                         <p className="font-mono text-sm tabular-nums">
                           {e.entregues}/{e.total}
                         </p>
-                        <p className="text-[10px] uppercase tracking-widest text-muted-foreground">entregues</p>
+                        <p className="text-[11px] uppercase tracking-widest text-muted-foreground">entregues</p>
                         {e.semAparelho > 0 && (
-                          <p className="text-[10px] text-amber-500">{e.semAparelho} sem app</p>
+                          <p className="text-[11px] text-amber-500">{e.semAparelho} sem app</p>
                         )}
                       </div>
                     </div>

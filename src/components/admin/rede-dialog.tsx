@@ -166,7 +166,7 @@ export function RedeDialog({ rede, trigger }: { rede?: RedeRecord; trigger?: Rea
           <div className="space-y-2">
             <Label>
               Responsáveis pela rede{" "}
-              <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+              <span className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
                 opcional
               </span>
             </Label>

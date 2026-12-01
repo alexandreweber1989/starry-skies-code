@@ -97,6 +97,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const secaoAtual = secaoDaRota(pathname);
+  // Quem vê o botão flutuante (+) precisa de folga no fim da página para ele não cobrir o último item.
+  const temBotaoFlutuante =
+    isAdmin || roles.some((r) => ["admin_livraria", "admin_cantina", "admin_kids"].includes(r.role));
 
   const filteredNavGroups = navGroups.map(group => ({
     ...group,
@@ -123,7 +126,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <nav className="flex-1 px-4 py-6 space-y-8 overflow-y-auto scrollbar-thin scrollbar-thumb-sidebar-border/50">
         {filteredNavGroups.map((group) => (
           <div key={group.label} className="space-y-3">
-            <h3 className="px-1 text-[10px] font-mono uppercase tracking-[0.2em] text-sidebar-foreground/40 font-bold">
+            <h3 className="px-1 text-[11px] font-mono uppercase tracking-[0.2em] text-sidebar-foreground/40 font-bold">
               {group.label}
             </h3>
             <div className="grid grid-cols-2 gap-2">
@@ -145,7 +148,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     >
                       <Icon className="h-4 w-4" />
                     </div>
-                    <span className="text-[10px] leading-tight font-bold break-words px-1 uppercase tracking-tight">
+                    <span className="text-[11px] leading-tight font-bold break-words px-1 uppercase tracking-tight">
                       {item.label}
                     </span>
                   </>
@@ -207,7 +210,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="flex-1 min-w-0">
             <div className="truncate font-medium">{user?.email}</div>
             {isAdmin && (
-              <div className="flex items-center gap-1 text-[10px] uppercase tracking-wider text-sidebar-primary mt-0.5 font-bold">
+              <div className="flex items-center gap-1 text-[11px] uppercase tracking-wider text-sidebar-primary mt-0.5 font-bold">
                 <ShieldCheck className="h-3 w-3" /> Admin geral
               </div>
             )}
@@ -228,9 +231,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
 
   return (
-    <div className="min-h-screen bg-background text-foreground selection:bg-primary/20">
-      <div className="grid min-h-screen lg:grid-cols-[280px_1fr]">
-        <aside className="hidden lg:flex flex-col border-r border-sidebar-border sticky top-0 h-screen overflow-hidden">
+    <div className="min-h-dvh bg-background text-foreground selection:bg-primary/20">
+      <div className="grid min-h-dvh lg:grid-cols-[280px_1fr]">
+        <aside className="hidden lg:flex flex-col border-r border-sidebar-border sticky top-0 h-dvh overflow-hidden">
           {sidebarContent}
         </aside>
 
@@ -239,7 +242,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <div className="flex items-center gap-2 lg:hidden">
               <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
                 <SheetTrigger asChild>
-                  <Button variant="ghost" size="icon" className="h-9 w-9">
+                  <Button variant="ghost" size="icon" className="h-11 w-11" aria-label="Abrir menu">
                     <Menu className="h-5 w-5" />
                   </Button>
                 </SheetTrigger>
@@ -265,14 +268,17 @@ export function AppShell({ children }: { children: ReactNode }) {
               {isAdmin && <GlobalBroadcast />}
               <div className="hidden sm:block h-6 w-px bg-border mx-1" />
               <div className="hidden sm:flex items-center gap-2">
-                 <span className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground/60">
+                 <span className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground/60">
                    {user?.email?.split('@')[0]}
                  </span>
               </div>
             </div>
           </header>
           
-          <div className="flex-1 min-h-0" data-secao={secaoAtual}>
+          <div
+            className={`flex-1 min-h-0 pb-[env(safe-area-inset-bottom)] ${temBotaoFlutuante ? "max-lg:pb-24" : ""}`}
+            data-secao={secaoAtual}
+          >
             <PageTransition>{children}</PageTransition>
           </div>
         </main>

@@ -25,7 +25,7 @@ export const Route = createFileRoute("/config-vercel")({
 
 function ConfigVercelPage() {
   return (
-    <div className="min-h-screen bg-background text-foreground p-6 md:p-12">
+    <div className="min-h-dvh bg-background text-foreground p-6 md:p-12">
       <div className="max-w-4xl mx-auto space-y-8">
         <header className="space-y-4">
           <div className="flex items-center gap-2 text-primary font-mono text-xs uppercase tracking-[0.3em]">
@@ -114,8 +114,8 @@ function ConfigVercelPage() {
                         Copie as variáveis do Lovable (Configurações {" > "} Environment Variables) para o Vercel:
                       </p>
                       <div className="mt-3 grid grid-cols-1 gap-2">
-                        <code className="text-[10px] bg-muted/50 p-2 rounded border border-border/50">VITE_SUPABASE_URL</code>
-                        <code className="text-[10px] bg-muted/50 p-2 rounded border border-border/50">VITE_SUPABASE_PUBLISHABLE_KEY</code>
+                        <code className="text-[11px] bg-muted/50 p-2 rounded border border-border/50">VITE_SUPABASE_URL</code>
+                        <code className="text-[11px] bg-muted/50 p-2 rounded border border-border/50">VITE_SUPABASE_PUBLISHABLE_KEY</code>
                       </div>
                     </div>
                   </div>

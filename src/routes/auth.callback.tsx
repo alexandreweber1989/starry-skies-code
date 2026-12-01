@@ -90,7 +90,7 @@ function AuthCallback() {
 
   if (error) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-background p-4 text-center">
+      <div className="flex min-h-dvh flex-col items-center justify-center bg-background p-4 text-center">
         <h2 className="mb-2 text-xl font-serif text-destructive">Falha na autenticação</h2>
         <p className="mb-4 max-w-md text-muted-foreground">{error}</p>
         <p className="animate-pulse text-xs font-mono uppercase tracking-widest text-muted-foreground">
@@ -101,7 +101,7 @@ function AuthCallback() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
+    <div className="flex min-h-dvh items-center justify-center bg-background px-4">
       <div className="text-center">
         <div className="mx-auto mb-4 h-12 w-12 animate-spin rounded-full border-b-2 border-primary" />
         <p className="text-xs font-mono uppercase tracking-widest text-muted-foreground">

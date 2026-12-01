@@ -130,7 +130,7 @@ export function MemberCard({
         <div
           className={cn(
             "absolute right-3 top-3 transition-opacity duration-200",
-            selected ? "opacity-100" : "opacity-0 group-hover:opacity-100",
+            selected ? "opacity-100" : "opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100",
           )}
           onClick={(e) => e.stopPropagation()}
         >
@@ -184,7 +184,7 @@ export function MemberCard({
               key={`min-${a.title}-${i}`}
               title={a.role ? `${a.title} · ${a.role}` : a.title}
               style={affiliationStyle(a.color)}
-              className="inline-flex items-center gap-1 rounded-sm border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-widest"
+              className="inline-flex items-center gap-1 rounded-sm border px-2 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-widest"
             >
               <span className="size-1.5 rounded-full" style={{ backgroundColor: a.color }} />
               {a.label}
@@ -195,7 +195,7 @@ export function MemberCard({
               key={`grp-${a.title}-${i}`}
               title={a.title}
               style={affiliationStyle(a.color)}
-              className="inline-flex items-center gap-1 rounded-sm border border-dashed px-2 py-0.5 font-mono text-[10px] uppercase tracking-widest"
+              className="inline-flex items-center gap-1 rounded-sm border border-dashed px-2 py-0.5 font-mono text-[11px] uppercase tracking-widest"
             >
               {a.kind === "rede" ? "Rede" : "Mesa"} · {a.label}
             </span>
@@ -204,11 +204,11 @@ export function MemberCard({
       )}
 
       <div className="mt-3 flex flex-wrap gap-1.5">
-        <Badge variant={active ? "default" : "secondary"} className="text-[10px] sm:text-xs">
+        <Badge variant={active ? "default" : "secondary"} className="text-[11px] sm:text-xs">
           {labelOf(MEMBERSHIP_STATUS, profile.membership_status ?? "ativo")}
         </Badge>
-        {age !== null && <Badge variant="outline" className="text-[10px] sm:text-xs">{age} anos</Badge>}
-        {profile.is_baptized && <Badge variant="outline" className="text-[10px] sm:text-xs">Batizado</Badge>}
+        {age !== null && <Badge variant="outline" className="text-[11px] sm:text-xs">{age} anos</Badge>}
+        {profile.is_baptized && <Badge variant="outline" className="text-[11px] sm:text-xs">Batizado</Badge>}
         {isBirthday && <Badge className="animate-pulse">🎂 Aniversário do mês</Badge>}
       </div>
 
@@ -272,7 +272,7 @@ export function MemberCard({
 
       <p
         className={cn(
-          "mt-2 font-mono text-[10px] uppercase tracking-widest text-muted-foreground transition-opacity",
+          "mt-2 font-mono text-[11px] uppercase tracking-widest text-muted-foreground transition-opacity",
           expanded ? "opacity-0" : "opacity-60 group-hover:opacity-100",
         )}
       >

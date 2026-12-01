@@ -121,7 +121,7 @@ function MesasPage() {
               ))}
             </SelectContent>
           </Select>
-          <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground self-center">
+          <span className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground self-center">
             {filtered.length} {filtered.length === 1 ? "mesa" : "mesas"}
           </span>
         </div>
@@ -141,7 +141,7 @@ function MesasPage() {
                 <div className="flex items-start justify-between mb-4">
                   <UtensilsCrossed className="h-5 w-5 text-primary" />
                   {m.rede && (
-                    <div className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+                    <div className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
                       {m.rede.name}
                     </div>
                   )}

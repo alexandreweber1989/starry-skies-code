@@ -167,7 +167,7 @@ function ChoiceGrid({
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="space-y-2">
-      <Label className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+      <Label className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
         {label}
       </Label>
       {children}
@@ -709,7 +709,7 @@ export function MemberWizardDialog() {
             className="animate-in fade-in slide-in-from-right-6 duration-300 space-y-6"
           >
             <div className="space-y-2">
-              <div className="font-mono text-[10px] uppercase tracking-[0.25em] text-primary flex items-center gap-2">
+              <div className="font-mono text-[11px] uppercase tracking-[0.25em] text-primary flex items-center gap-2">
                 <Sparkles className="h-3 w-3" />
                 {step.eyebrow} · {index + 1} de {total}
               </div>
@@ -731,7 +731,7 @@ export function MemberWizardDialog() {
             {!step.valid && !isLast && (
               <button
                 type="button"
-                className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground hover:text-foreground"
+                className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground hover:text-foreground"
                 onClick={() => setIndex((i) => i + 1)}
               >
                 Pular

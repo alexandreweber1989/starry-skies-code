@@ -119,7 +119,7 @@ export function MemberToolbar({
         />
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground mr-auto">
+        <span className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground mr-auto">
           {count} resultado{count === 1 ? "" : "s"}
         </span>
         <Picker
@@ -138,13 +138,13 @@ export function MemberToolbar({
             Limpar filtros
           </Button>
         )}
-        <Button variant="outline" size="sm" onClick={onExport} className="h-9 sm:h-10">
+        <Button variant="outline" size="sm" onClick={onExport} className="h-11 sm:h-10">
           Exportar CSV
         </Button>
         <Button
           variant="outline"
           size="sm"
-          className="h-9 sm:h-10"
+          className="h-11 sm:h-10"
           onClick={() => onViewChange(view === "table" ? "cards" : "table")}
         >
           {view === "table" ? "Ver em cards" : "Ver em tabela"}

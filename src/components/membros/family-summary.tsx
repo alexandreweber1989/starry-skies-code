@@ -62,7 +62,7 @@ export function FamilySummary({ personId, enabled }: { personId: string; enabled
           if (!items.length) return null;
           return (
             <section key={group.title} className="border-l-2 border-border pl-3 space-y-1.5">
-              <h5 className="font-mono text-[9px] uppercase tracking-widest text-muted-foreground">
+              <h5 className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
                 {group.title}
               </h5>
               <ul className="space-y-1.5">

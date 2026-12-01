@@ -41,7 +41,7 @@ export function SongSheet({
               <SheetTitle className="font-serif text-4xl text-left leading-none">{song.title}</SheetTitle>
             </SheetHeader>
             <div className="px-4 pb-10 space-y-6">
-              <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+              <div className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
                 {[song.artist, (song.song_key || song.original_key) && `Tom ${song.song_key || song.original_key}`, song.bpm && `${song.bpm} BPM`,
                   song.tempo && TEMPO_LABELS[song.tempo]].filter(Boolean).join(" · ")}
               </div>
@@ -63,14 +63,14 @@ export function SongSheet({
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-4">
-                      <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+                      <div className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
                         Cifra {shift !== 0 && `(${shift > 0 ? "+" : ""}${shift})`}
                       </div>
                       <div className="flex items-center gap-2">
                         <Button 
                           variant="ghost" 
                           size="sm" 
-                          className="h-7 px-2 font-mono text-[10px] uppercase tracking-widest"
+                          className="h-7 px-2 font-mono text-[11px] uppercase tracking-widest"
                           onClick={() => setShowChords(!showChords)}
                         >
                           {showChords ? "Ocultar Cifra" : "Exibir Cifra"}
@@ -103,7 +103,7 @@ export function SongSheet({
 
               {!song.chords && song.lyrics && (
                 <div className="space-y-3">
-                  <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Letra</div>
+                  <div className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">Letra</div>
                   <p className="whitespace-pre-wrap text-sm leading-relaxed">{song.lyrics}</p>
                 </div>
               )}

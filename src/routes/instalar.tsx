@@ -18,7 +18,7 @@ export const Route = createFileRoute("/instalar")({
 
 function InstalarPage() {
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="min-h-dvh bg-background text-foreground">
       <div className="mx-auto w-full max-w-xl px-4 py-10">
         <Link
           to="/"

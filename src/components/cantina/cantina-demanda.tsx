@@ -80,10 +80,10 @@ export function CantinaDemanda() {
                   <div className="flex items-start justify-between mb-8">
                     <div className="space-y-2">
                       <div className="flex items-center gap-3">
-                        <Badge variant="outline" className="font-mono text-[9px] uppercase tracking-widest border-primary/30 text-primary px-3 py-1">
+                        <Badge variant="outline" className="font-mono text-[11px] uppercase tracking-widest border-primary/30 text-primary px-3 py-1">
                           {dateObj.toLocaleDateString("pt-BR", { day: '2-digit', month: '2-digit' })}
                         </Badge>
-                        <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+                        <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
                           {dateObj.toLocaleDateString("pt-BR", { weekday: 'long' })}
                         </span>
                       </div>
@@ -105,7 +105,7 @@ export function CantinaDemanda() {
                           <div key={nome} className="space-y-2">
                             <div className="flex items-baseline justify-between gap-4">
                               <span className="text-sm font-serif font-light">{nome}</span>
-                              <span className="font-mono text-[10px] uppercase tracking-widest text-primary font-bold">
+                              <span className="font-mono text-[11px] uppercase tracking-widest text-primary font-bold">
                                 {qtd} porções
                               </span>
                             </div>
@@ -125,7 +125,7 @@ export function CantinaDemanda() {
                   
                   {linhas.length > 0 && (
                     <div className="mt-8 pt-6 border-t border-border/50 flex justify-between items-center">
-                      <span className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground">Popularidade por item</span>
+                      <span className="text-[11px] font-mono uppercase tracking-widest text-muted-foreground">Popularidade por item</span>
                       <span className="text-xs font-serif text-foreground/50">{doMenu.length} porções totais</span>
                     </div>
                   )}

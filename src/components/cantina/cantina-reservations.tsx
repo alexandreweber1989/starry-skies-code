@@ -84,14 +84,14 @@ export function CantinaMyReservations() {
                     {r.pickup_code}
                   </div>
                   <div>
-                    <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-muted-foreground block">Mesa</span>
+                    <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground block">Mesa</span>
                     <span className="font-serif text-xl text-foreground tracking-tight line-clamp-1">{r.menu?.title || "Reserva de Culto"}</span>
                   </div>
                 </div>
                 <Badge 
                   variant="outline" 
                   className={cn(
-                    "font-mono text-[9px] uppercase tracking-widest px-3 py-1 border-opacity-30",
+                    "font-mono text-[11px] uppercase tracking-widest px-3 py-1 border-opacity-30",
                     status.className
                   )}
                 >
@@ -100,7 +100,7 @@ export function CantinaMyReservations() {
               </div>
 
               {serviceDate && (
-                <div className="flex items-center gap-2 mb-6 text-[10px] font-mono uppercase tracking-widest text-muted-foreground/70">
+                <div className="flex items-center gap-2 mb-6 text-[11px] font-mono uppercase tracking-widest text-muted-foreground/70">
                   <Calendar className="h-3 w-3" />
                   {serviceDate.toLocaleDateString("pt-BR", { weekday: 'long', day: 'numeric', month: 'long' })}
                 </div>
@@ -108,7 +108,7 @@ export function CantinaMyReservations() {
 
               <div className="space-y-4 mb-8 flex-1">
                 <div className="space-y-2">
-                  <span className="font-mono text-[9px] uppercase tracking-widest text-muted-foreground block opacity-60">Pedido</span>
+                  <span className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground block opacity-60">Pedido</span>
                   <ul className="space-y-2">
                     {r.items?.map((i: any) => (
                       <li key={i.id} className="flex justify-between items-center text-sm font-light">
@@ -124,7 +124,7 @@ export function CantinaMyReservations() {
 
                 <div className="pt-4 border-t border-border/50">
                   <div className="flex items-baseline justify-between">
-                    <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Pagar na Retirada</span>
+                    <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">Pagar na Retirada</span>
                     <span className="font-serif text-2xl text-primary">{formatBRL(r.total_cents)}</span>
                   </div>
                 </div>
@@ -140,7 +140,7 @@ export function CantinaMyReservations() {
                       </p>
                     </div>
                     <button
-                      className="text-[10px] text-muted-foreground/40 hover:text-destructive transition-colors underline underline-offset-4 w-fit"
+                      className="text-[11px] text-muted-foreground/40 hover:text-destructive transition-colors underline underline-offset-4 w-fit"
                       onClick={() => cancel.mutate(r.id)}
                     >
                       Cancelar Reserva

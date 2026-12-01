@@ -16,7 +16,7 @@ export function GroupSummary({ stats, emptyHint }: { stats: GroupStats; emptyHin
 
   return (
     <div className="space-y-2">
-      <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+      <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
         <Users className="size-3.5" aria-hidden />
         {stats.total} {stats.total === 1 ? "pessoa" : "pessoas"}
       </div>

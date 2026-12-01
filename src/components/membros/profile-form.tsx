@@ -175,7 +175,7 @@ export function ProfileForm({
             {initialsOf(str("full_name"))}
           </div>
           <div className="flex-1 min-w-0">
-            <div className="font-mono text-[10px] uppercase tracking-widest text-primary">
+            <div className="font-mono text-[11px] uppercase tracking-widest text-primary">
               Ficha do membro
             </div>
             <h2 className="font-serif text-2xl sm:text-3xl truncate">
@@ -188,7 +188,7 @@ export function ProfileForm({
           </div>
           <div className="w-full sm:w-44 space-y-2">
             <div className="flex items-baseline justify-between">
-              <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+              <span className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
                 Preenchido
               </span>
               <span className="font-serif text-lg text-primary">{completion}%</span>
@@ -207,7 +207,7 @@ export function ProfileForm({
                 value={t.value}
                 className={cn(
                   "gap-2 rounded-none border-b-2 border-transparent px-3 py-3",
-                  "font-mono text-[10px] uppercase tracking-widest",
+                  "font-mono text-[11px] uppercase tracking-widest",
                   "data-[state=active]:border-primary data-[state=active]:text-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none",
                 )}
               >

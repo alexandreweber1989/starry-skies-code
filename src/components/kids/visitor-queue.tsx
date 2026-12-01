@@ -204,7 +204,7 @@ export function VisitorQueue({ session, churchId }: VisitorQueueProps) {
                       ? `${req.child_full_name} (${req.child_nickname})`
                       : req.child_full_name}
                   </h4>
-                  <div className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground mt-1">
+                  <div className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground mt-1">
                     {KIDS_CLASSROOM_LABEL[req.classroom] ?? req.classroom} ·{" "}
                     {shortTime(req.created_at)}
                   </div>
@@ -260,7 +260,7 @@ export function VisitorQueue({ session, churchId }: VisitorQueueProps) {
 function Line({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex gap-2">
-      <dt className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground pt-1 w-28 shrink-0">
+      <dt className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground pt-1 w-28 shrink-0">
         {label}
       </dt>
       <dd className="text-foreground">{value}</dd>

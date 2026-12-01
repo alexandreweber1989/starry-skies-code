@@ -54,7 +54,7 @@ function Kpi({
   return (
     <div className="border border-border bg-card rounded-sm p-5 flex flex-col justify-between min-h-32">
       <div className="flex items-start justify-between gap-2">
-        <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+        <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
           {label}
         </span>
         <Icon className="h-4 w-4 text-muted-foreground" aria-hidden />
@@ -70,7 +70,7 @@ function Kpi({
 export function QueryError({ error }: { error: Error }) {
   return (
     <div className="border border-destructive/40 bg-destructive/5 rounded-sm p-6">
-      <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-destructive">
+      <div className="font-mono text-[11px] uppercase tracking-[0.2em] text-destructive">
         Erro ao carregar
       </div>
       <p className="text-sm text-muted-foreground mt-2">{error.message}</p>
@@ -191,7 +191,7 @@ export function VisaoGeral() {
       {next && (
         <section className="border border-border bg-card rounded-sm overflow-hidden">
           <div className="bg-foreground text-background p-6 sm:p-8">
-            <div className="font-mono text-[10px] uppercase tracking-[0.3em] opacity-70">
+            <div className="font-mono text-[11px] uppercase tracking-[0.3em] opacity-70">
               Próxima {SCHEDULE_TYPE_LABELS[next.schedule_type]}
             </div>
             <h3 className="font-serif text-4xl sm:text-6xl leading-[0.9] mt-2">{next.title}</h3>
@@ -212,7 +212,7 @@ export function VisaoGeral() {
               )}
             </div>
             <div className="mt-6">
-              <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-widest opacity-80">
+              <div className="flex items-center justify-between font-mono text-[11px] uppercase tracking-widest opacity-80">
                 <span>Confirmações</span>
                 <span>
                   {confirmed}/{total} · {pct}%
@@ -229,24 +229,24 @@ export function VisaoGeral() {
 
           <div className="grid md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-border">
             <div className="p-6 sm:p-8">
-              <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground mb-4">
+              <div className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground mb-4">
                 Escalados
               </div>
               <ul className="space-y-2">
                 {next.assignments.map((a) => (
                   <li key={a.id} className="flex items-center gap-3">
-                    <span className="h-8 w-8 shrink-0 rounded-full border border-border grid place-items-center font-mono text-[10px]">
+                    <span className="h-8 w-8 shrink-0 rounded-full border border-border grid place-items-center font-mono text-[11px]">
                       {initials(a.profiles?.full_name ?? "?")}
                     </span>
                     <span className="flex-1 min-w-0">
                       <span className="block text-sm truncate">{a.profiles?.full_name ?? "—"}</span>
-                      <span className="block font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+                      <span className="block font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
                         {a.function_name}
                       </span>
                     </span>
                     <span
                       className={cn(
-                        "px-2 py-1 rounded-sm font-mono text-[9px] uppercase tracking-widest",
+                        "px-2 py-1 rounded-sm font-mono text-[11px] uppercase tracking-widest",
                         ASSIGNMENT_STATUS[a.status]?.className,
                       )}
                     >
@@ -260,7 +260,7 @@ export function VisaoGeral() {
               </ul>
             </div>
             <div className="p-6 sm:p-8">
-              <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground mb-4 inline-flex items-center gap-2">
+              <div className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground mb-4 inline-flex items-center gap-2">
                 <ListMusic className="h-3.5 w-3.5" /> Repertório do dia
               </div>
               <ol className="divide-y divide-border">
@@ -280,7 +280,7 @@ export function VisaoGeral() {
                         )}
                       </span>
                       {item.song_key && (
-                        <span className="font-mono text-[10px] uppercase tracking-widest border border-border px-2 py-1 rounded-sm">
+                        <span className="font-mono text-[11px] uppercase tracking-widest border border-border px-2 py-1 rounded-sm">
                           {item.song_key}
                         </span>
                       )}
@@ -297,7 +297,7 @@ export function VisaoGeral() {
 
       <section className="grid lg:grid-cols-2 gap-4">
         <div className="border border-border bg-card rounded-sm p-6 sm:p-8">
-          <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+          <div className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
             Cobertura por naipe
           </div>
           <div className="mt-6 space-y-4">
@@ -321,7 +321,7 @@ export function VisaoGeral() {
         </div>
 
         <div className="border border-border bg-card rounded-sm p-6 sm:p-8">
-          <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+          <div className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
             Pendências de confirmação
           </div>
           <ul className="mt-4 divide-y divide-border">
@@ -329,13 +329,13 @@ export function VisaoGeral() {
               <li key={a.id} className="py-3 flex items-center justify-between gap-3">
                 <span className="min-w-0">
                   <span className="block text-sm truncate">{a.profiles?.full_name ?? "—"}</span>
-                  <span className="block font-mono text-[10px] uppercase tracking-widest text-muted-foreground truncate">
+                  <span className="block font-mono text-[11px] uppercase tracking-widest text-muted-foreground truncate">
                     {a.function_name} · {a.schedule.title}
                   </span>
                 </span>
                 <span
                   className={cn(
-                    "px-2 py-1 rounded-sm font-mono text-[9px] uppercase tracking-widest shrink-0",
+                    "px-2 py-1 rounded-sm font-mono text-[11px] uppercase tracking-widest shrink-0",
                     ASSIGNMENT_STATUS[a.status]?.className,
                   )}
                 >

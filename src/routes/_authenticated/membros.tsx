@@ -272,7 +272,7 @@ function MembrosPage() {
 
         {isAdmin && selected.length > 0 && (
           <div className="flex flex-wrap items-center gap-2 border border-border bg-muted/40 rounded-sm px-4 py-3 mb-4">
-            <span className="font-mono text-[10px] uppercase tracking-widest">
+            <span className="font-mono text-[11px] uppercase tracking-widest">
               {selected.length} selecionado{selected.length === 1 ? "" : "s"}
             </span>
             <div className="flex flex-wrap gap-1 ml-auto">
@@ -300,7 +300,7 @@ function MembrosPage() {
           <div className="border border-border bg-card rounded-sm overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="bg-muted/50">
-                <tr className="text-left [&>th]:px-4 [&>th]:py-3 [&>th]:font-mono [&>th]:text-[10px] [&>th]:uppercase [&>th]:tracking-widest [&>th]:text-muted-foreground">
+                <tr className="text-left [&>th]:px-4 [&>th]:py-3 [&>th]:font-mono [&>th]:text-[11px] [&>th]:uppercase [&>th]:tracking-widest [&>th]:text-muted-foreground">
                   {isAdmin && (
                     <th className="w-10">
                       <Checkbox
@@ -459,7 +459,7 @@ function MembrosPage() {
 
         {totalPages > 1 && (
           <div className="flex items-center justify-between mt-4">
-            <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+            <span className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
               Página {current} de {totalPages}
             </span>
             <div className="flex gap-2">

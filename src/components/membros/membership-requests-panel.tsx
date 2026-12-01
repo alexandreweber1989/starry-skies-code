@@ -102,7 +102,7 @@ export function MembershipRequestsPanel({ compact = false }: { compact?: boolean
     <div className="border border-border bg-card rounded-sm">
       <div className="flex items-center gap-2 border-b border-border px-4 py-3">
         <Clock className="h-4 w-4 text-primary" />
-        <span className="font-mono text-[10px] uppercase tracking-widest">
+        <span className="font-mono text-[11px] uppercase tracking-widest">
           Solicitações de cadastro
         </span>
         <Badge variant="secondary" className="ml-auto">

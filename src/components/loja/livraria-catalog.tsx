@@ -145,14 +145,14 @@ export function LivrariaCatalog() {
                   
                   {soldOut && (
                     <div className="absolute inset-0 bg-background/60 backdrop-blur-[2px] flex items-center justify-center">
-                      <Badge variant="destructive" className="font-mono uppercase tracking-widest text-[10px] px-3">
+                      <Badge variant="destructive" className="font-mono uppercase tracking-widest text-[11px] px-3">
                         Esgotado
                       </Badge>
                     </div>
                   )}
 
                   <div className="absolute top-4 left-4">
-                    <Badge variant="secondary" className="bg-background/80 backdrop-blur-md border-border/50 font-mono text-[9px] uppercase tracking-widest px-2 py-0">
+                    <Badge variant="secondary" className="bg-background/80 backdrop-blur-md border-border/50 font-mono text-[11px] uppercase tracking-widest px-2 py-0">
                       {p.category}
                     </Badge>
                   </div>
@@ -170,7 +170,7 @@ export function LivrariaCatalog() {
                     <div>
                       <span className="font-serif text-2xl text-foreground">{formatBRL(p.price_cents)}</span>
                       {p.track_stock && !soldOut && (
-                        <div className="text-[10px] font-mono text-muted-foreground uppercase tracking-widest mt-1 opacity-60">
+                        <div className="text-[11px] font-mono text-muted-foreground uppercase tracking-widest mt-1 opacity-60">
                           {p.stock} em estoque
                         </div>
                       )}
@@ -241,7 +241,7 @@ export function LivrariaCatalog() {
                 <ShoppingBag className="h-5 w-5 text-primary" />
               </div>
               <div>
-                <span className="font-mono text-[10px] uppercase tracking-[0.3em] text-primary/60 block">Checkout</span>
+                <span className="font-mono text-[11px] uppercase tracking-[0.3em] text-primary/60 block">Checkout</span>
                 <span className="font-serif text-xl">Seu Pedido</span>
               </div>
             </div>
@@ -274,7 +274,7 @@ export function LivrariaCatalog() {
                         </div>
                         <div className="min-w-0">
                           <p className="font-serif truncate">{l.product.name}</p>
-                          <p className="font-mono text-[10px] text-muted-foreground uppercase">{l.qty} unidades</p>
+                          <p className="font-mono text-[11px] text-muted-foreground uppercase">{l.qty} unidades</p>
                         </div>
                       </div>
                       <span className="font-mono font-medium text-primary">
@@ -286,7 +286,7 @@ export function LivrariaCatalog() {
 
                 <div className="pt-6 border-t border-border/50">
                   <div className="flex items-baseline justify-between mb-6">
-                    <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Total Final</span>
+                    <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">Total Final</span>
                     <span className="font-serif text-4xl text-foreground tracking-tighter">{formatBRL(total)}</span>
                   </div>
                   

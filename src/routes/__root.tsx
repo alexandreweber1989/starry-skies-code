@@ -21,7 +21,7 @@ const PushRegistration = lazy(() => import("@/components/auth/push-registration"
 
 function NotFoundComponent() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
+    <div className="flex min-h-dvh items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
         <h1 className="text-7xl font-bold text-foreground">404</h1>
         <h2 className="mt-4 text-xl font-semibold text-foreground">Página não encontrada</h2>
@@ -52,7 +52,7 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
   }, [error]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
+    <div className="flex min-h-dvh items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
         <h1 className="text-xl font-bold tracking-tight text-foreground">Ops! Algo deu errado</h1>
         <p className="mt-2 text-sm text-muted-foreground">
@@ -173,7 +173,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <GlobalErrorBoundary>
         <AuthProvider>
-          <div className="flex flex-col min-h-screen">
+          <div className="flex flex-col min-h-dvh">
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={state.location.pathname}
