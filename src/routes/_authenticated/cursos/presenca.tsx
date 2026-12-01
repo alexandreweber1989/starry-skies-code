@@ -6,7 +6,11 @@ import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { mensagemErro } from "@/lib/cursos/db";
-import { useConfirmarPresenca, type ResultadoConfirmacao } from "@/lib/cursos/presenca";
+import {
+  useAulasEmAndamento,
+  useConfirmarPresenca,
+  type ResultadoConfirmacao,
+} from "@/lib/cursos/presenca";
 
 export const Route = createFileRoute("/_authenticated/cursos/presenca")({
   head: () => ({ meta: [{ title: "Confirmar presença — IBA Cursos" }] }),
@@ -21,6 +25,7 @@ function ConfirmarPresenca() {
   const [resultado, setResultado] = useState<ResultadoConfirmacao | null>(null);
   const [codigo, setCodigo] = useState("");
   const enviado = useRef(false);
+  const emAndamento = useAulasEmAndamento();
 
   function tratar(r: ResultadoConfirmacao) {
     setResultado(r);
@@ -87,6 +92,31 @@ function ConfirmarPresenca() {
           que aparece embaixo dele.
         </p>
       </div>
+
+      {(emAndamento.data ?? []).length > 0 && (
+        <ul className="w-full space-y-2" aria-label="Aulas em andamento">
+          {(emAndamento.data ?? []).map((a) => (
+            <li
+              key={a.id}
+              className="flex items-center gap-3 rounded-2xl border border-primary/30 bg-primary/5 px-4 py-3 text-left"
+            >
+              <span className="relative flex h-2.5 w-2.5 shrink-0" aria-hidden>
+                <span className="absolute inline-flex h-full w-full rounded-full bg-primary opacity-60 motion-safe:animate-ping" />
+                <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-primary" />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-[11px] font-bold uppercase tracking-[0.2em] text-primary">
+                  Aula em andamento
+                </span>
+                <span className="block truncate font-medium">
+                  {a.titulo}
+                  {a.curso?.titulo ? ` · ${a.curso.titulo}` : ""}
+                </span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
 
       {carregandoQr ? (
         <p className="text-sm text-muted-foreground" aria-live="polite">

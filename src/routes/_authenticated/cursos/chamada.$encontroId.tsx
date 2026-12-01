@@ -145,7 +145,7 @@ function Chamada() {
         </div>
       </header>
 
-      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-6 sm:px-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-6 sm:px-8 lg:max-w-none lg:grid-cols-[minmax(0,1.9fr)_minmax(320px,1fr)] lg:px-10">
         <section
           aria-label="Código da chamada"
           className="flex flex-col items-center justify-center rounded-3xl border border-border bg-card p-6 sm:p-10"
@@ -227,24 +227,29 @@ function CodigoAoVivo({ encontroId }: { encontroId: string }) {
 
   return (
     <div className="flex w-full flex-col items-center gap-6 text-center">
-      <p className="text-sm font-semibold uppercase tracking-[0.2em] text-muted-foreground">
+      <p className="text-sm font-semibold uppercase tracking-[0.2em] text-muted-foreground lg:text-lg">
         Leia com a câmera do celular
       </p>
-      <div className="rounded-3xl bg-white p-4 shadow-sm sm:p-6">
-        <QRCodeSVG value={url} size={320} level="M" className="h-auto w-[min(70vw,320px)]" />
+      <div className="rounded-3xl bg-white p-4 shadow-sm sm:p-6 lg:p-8">
+        <QRCodeSVG
+          value={url}
+          size={640}
+          level="M"
+          className="h-auto w-[min(75vw,320px)] lg:w-[min(46vw,62vh)]"
+        />
       </div>
       <div className="space-y-1">
         <p className="text-sm text-muted-foreground">
           ou digite o código em Cursos → Confirmar presença
         </p>
         <div
-          className="font-mono text-6xl font-bold tracking-[0.3em] tabular-nums sm:text-7xl"
+          className="font-mono text-6xl font-bold tracking-[0.3em] tabular-nums sm:text-7xl lg:text-8xl"
           aria-live="polite"
         >
           {d.codigo}
         </div>
       </div>
-      <div className="w-full max-w-[320px] space-y-1">
+      <div className="w-full max-w-[320px] space-y-1 lg:max-w-[min(46vw,62vh)]">
         <div className="h-1.5 overflow-hidden rounded-full bg-muted">
           <div
             className="h-full rounded-full bg-primary transition-[width] duration-200"

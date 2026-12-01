@@ -231,3 +231,29 @@ export function formatarDataHora(iso: string) {
     minute: "2-digit",
   });
 }
+
+export type EncontroComCurso = Encontro & { curso: { id: string; titulo: string } | null };
+
+/**
+ * Aulas presenciais com a chamada aberta agora, nos cursos que a pessoa enxerga.
+ * Alimenta o aviso "Aula em andamento" (início dos Cursos e painel).
+ */
+export function useAulasEmAndamento(ativo = true) {
+  return useQuery({
+    queryKey: ["cursos", "em-andamento"],
+    enabled: ativo,
+    refetchInterval: 30_000,
+    queryFn: async () => {
+      const desde = new Date(Date.now() - DURACAO_CHAMADA_MS).toISOString();
+      const { data, error } = await cursosDb()
+        .from("encontros")
+        .select("*, curso:cursos(id, titulo)")
+        .not("chamada_aberta_em", "is", null)
+        .is("chamada_fechada_em", null)
+        .gte("chamada_aberta_em", desde)
+        .order("chamada_aberta_em", { ascending: false });
+      if (error) throw error;
+      return (data ?? []) as EncontroComCurso[];
+    },
+  });
+}
