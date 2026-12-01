@@ -5,6 +5,7 @@ import { Church, ArrowLeft, Key } from "lucide-react";
 import { VersiculoAnimado } from "@/components/auth/VersiculoAnimado";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth-context";
+import { consumirVolta, lerVolta } from "@/lib/voltar-apos-login";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -33,6 +34,13 @@ export const Route = createFileRoute("/auth")({
 function AuthPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  // Se a pessoa caiu aqui vindo de um link (ex.: QR code da presença na aula), volta para ele.
+  const [volta] = useState(() => (typeof window === "undefined" ? null : lerVolta()));
+  const irDepoisDoLogin = () => {
+    consumirVolta();
+    if (volta) navigate({ href: volta, replace: true });
+    else navigate({ to: "/dashboard", replace: true });
+  };
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [loading, setLoading] = useState(false);
   const [email, setEmail] = useState("");
@@ -52,7 +60,8 @@ function AuthPage() {
   }, []);
 
   useEffect(() => {
-    if (user) navigate({ to: "/dashboard", replace: true });
+    if (user) irDepoisDoLogin();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, navigate]);
 
   async function handleSignIn(e: React.FormEvent) {
@@ -62,7 +71,7 @@ function AuthPage() {
     setLoading(false);
     if (error) return toast.error(error.message);
     toast.success("Bem-vindo(a)!");
-    navigate({ to: "/dashboard", replace: true });
+    irDepoisDoLogin();
   }
 
   /**

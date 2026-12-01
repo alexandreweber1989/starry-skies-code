@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { consumirVolta } from "@/lib/voltar-apos-login";
 
 export const Route = createFileRoute("/auth/callback")({
   component: AuthCallback,
@@ -21,7 +22,9 @@ function AuthCallback() {
       settled = true;
       if (timeout) clearTimeout(timeout);
       toast.success("Login realizado com sucesso!");
-      navigate({ to: "/dashboard", replace: true });
+      const volta = consumirVolta();
+      if (volta) navigate({ href: volta, replace: true });
+      else navigate({ to: "/dashboard", replace: true });
     };
 
     const { data } = supabase.auth.onAuthStateChange((event, session) => {

@@ -48,6 +48,7 @@ import { Route as AuthenticatedCursosConfiguracoesRouteImport } from './routes/_
 import { Route as AuthenticatedCursosExplorarRouteImport } from './routes/_authenticated/cursos/explorar'
 import { Route as AuthenticatedCursosMeusRouteImport } from './routes/_authenticated/cursos/meus'
 import { Route as AuthenticatedCursosPerfilRouteImport } from './routes/_authenticated/cursos/perfil'
+import { Route as AuthenticatedCursosPresencaRouteImport } from './routes/_authenticated/cursos/presenca'
 import { Route as AuthenticatedKidsRetiradaCheckinIdRouteImport } from './routes/_authenticated/kids-retirada.$checkinId'
 import { Route as AuthenticatedKidsRelatoriosRouteImport } from './routes/_authenticated/kids.relatorios'
 import { Route as AuthenticatedMinisteriosIndexRouteImport } from './routes/_authenticated/ministerios.index'
@@ -61,6 +62,7 @@ import { Route as ApiPublicYoutubeMetadataRouteImport } from './routes/api/publi
 import { Route as ApiPublicYoutubeOembedRouteImport } from './routes/api/public/youtube-oembed'
 import { Route as ApiPushVapidKeyRouteImport } from './routes/api/push/vapid-key'
 import { Route as AuthenticatedCursosAulaAulaIdRouteImport } from './routes/_authenticated/cursos/aula.$aulaId'
+import { Route as AuthenticatedCursosChamadaEncontroIdRouteImport } from './routes/_authenticated/cursos/chamada.$encontroId'
 import { Route as AuthenticatedCursosCursoCursoIdRouteImport } from './routes/_authenticated/cursos/curso.$cursoId'
 import { Route as AuthenticatedCursosEnsinarIndexRouteImport } from './routes/_authenticated/cursos/ensinar/index'
 import { Route as AuthenticatedCursosEnsinarCursoIdRouteImport } from './routes/_authenticated/cursos/ensinar/$cursoId'
@@ -266,6 +268,12 @@ const AuthenticatedCursosPerfilRoute =
     path: '/perfil',
     getParentRoute: () => AuthenticatedCursosRouteRoute,
   } as any)
+const AuthenticatedCursosPresencaRoute =
+  AuthenticatedCursosPresencaRouteImport.update({
+    id: '/presenca',
+    path: '/presenca',
+    getParentRoute: () => AuthenticatedCursosRouteRoute,
+  } as any)
 const AuthenticatedKidsRetiradaCheckinIdRoute =
   AuthenticatedKidsRetiradaCheckinIdRouteImport.update({
     id: '/kids-retirada/$checkinId',
@@ -337,6 +345,12 @@ const AuthenticatedCursosAulaAulaIdRoute =
     path: '/aula/$aulaId',
     getParentRoute: () => AuthenticatedCursosRouteRoute,
   } as any)
+const AuthenticatedCursosChamadaEncontroIdRoute =
+  AuthenticatedCursosChamadaEncontroIdRouteImport.update({
+    id: '/chamada/$encontroId',
+    path: '/chamada/$encontroId',
+    getParentRoute: () => AuthenticatedCursosRouteRoute,
+  } as any)
 const AuthenticatedCursosCursoCursoIdRoute =
   AuthenticatedCursosCursoCursoIdRouteImport.update({
     id: '/curso/$cursoId',
@@ -394,6 +408,7 @@ export interface FileRoutesByFullPath {
   '/cursos/explorar': typeof AuthenticatedCursosExplorarRoute
   '/cursos/meus': typeof AuthenticatedCursosMeusRoute
   '/cursos/perfil': typeof AuthenticatedCursosPerfilRoute
+  '/cursos/presenca': typeof AuthenticatedCursosPresencaRoute
   '/kids-retirada/$checkinId': typeof AuthenticatedKidsRetiradaCheckinIdRoute
   '/kids/relatorios': typeof AuthenticatedKidsRelatoriosRoute
   '/ministerios/$slug': typeof AuthenticatedMinisteriosSlugRoute
@@ -408,6 +423,7 @@ export interface FileRoutesByFullPath {
   '/cursos/': typeof AuthenticatedCursosIndexRoute
   '/ministerios/': typeof AuthenticatedMinisteriosIndexRoute
   '/cursos/aula/$aulaId': typeof AuthenticatedCursosAulaAulaIdRoute
+  '/cursos/chamada/$encontroId': typeof AuthenticatedCursosChamadaEncontroIdRoute
   '/cursos/curso/$cursoId': typeof AuthenticatedCursosCursoCursoIdRoute
   '/cursos/ensinar/$cursoId': typeof AuthenticatedCursosEnsinarCursoIdRoute
   '/cursos/ensinar/': typeof AuthenticatedCursosEnsinarIndexRoute
@@ -449,6 +465,7 @@ export interface FileRoutesByTo {
   '/cursos/explorar': typeof AuthenticatedCursosExplorarRoute
   '/cursos/meus': typeof AuthenticatedCursosMeusRoute
   '/cursos/perfil': typeof AuthenticatedCursosPerfilRoute
+  '/cursos/presenca': typeof AuthenticatedCursosPresencaRoute
   '/kids-retirada/$checkinId': typeof AuthenticatedKidsRetiradaCheckinIdRoute
   '/kids/relatorios': typeof AuthenticatedKidsRelatoriosRoute
   '/ministerios/$slug': typeof AuthenticatedMinisteriosSlugRoute
@@ -463,6 +480,7 @@ export interface FileRoutesByTo {
   '/cursos': typeof AuthenticatedCursosIndexRoute
   '/ministerios': typeof AuthenticatedMinisteriosIndexRoute
   '/cursos/aula/$aulaId': typeof AuthenticatedCursosAulaAulaIdRoute
+  '/cursos/chamada/$encontroId': typeof AuthenticatedCursosChamadaEncontroIdRoute
   '/cursos/curso/$cursoId': typeof AuthenticatedCursosCursoCursoIdRoute
   '/cursos/ensinar/$cursoId': typeof AuthenticatedCursosEnsinarCursoIdRoute
   '/cursos/ensinar': typeof AuthenticatedCursosEnsinarIndexRoute
@@ -507,6 +525,7 @@ export interface FileRoutesById {
   '/_authenticated/cursos/explorar': typeof AuthenticatedCursosExplorarRoute
   '/_authenticated/cursos/meus': typeof AuthenticatedCursosMeusRoute
   '/_authenticated/cursos/perfil': typeof AuthenticatedCursosPerfilRoute
+  '/_authenticated/cursos/presenca': typeof AuthenticatedCursosPresencaRoute
   '/_authenticated/kids-retirada/$checkinId': typeof AuthenticatedKidsRetiradaCheckinIdRoute
   '/_authenticated/kids/relatorios': typeof AuthenticatedKidsRelatoriosRoute
   '/_authenticated/ministerios/$slug': typeof AuthenticatedMinisteriosSlugRoute
@@ -521,6 +540,7 @@ export interface FileRoutesById {
   '/_authenticated/cursos/': typeof AuthenticatedCursosIndexRoute
   '/_authenticated/ministerios/': typeof AuthenticatedMinisteriosIndexRoute
   '/_authenticated/cursos/aula/$aulaId': typeof AuthenticatedCursosAulaAulaIdRoute
+  '/_authenticated/cursos/chamada/$encontroId': typeof AuthenticatedCursosChamadaEncontroIdRoute
   '/_authenticated/cursos/curso/$cursoId': typeof AuthenticatedCursosCursoCursoIdRoute
   '/_authenticated/cursos/ensinar/$cursoId': typeof AuthenticatedCursosEnsinarCursoIdRoute
   '/_authenticated/cursos/ensinar/': typeof AuthenticatedCursosEnsinarIndexRoute
@@ -565,6 +585,7 @@ export interface FileRouteTypes {
     | '/cursos/explorar'
     | '/cursos/meus'
     | '/cursos/perfil'
+    | '/cursos/presenca'
     | '/kids-retirada/$checkinId'
     | '/kids/relatorios'
     | '/ministerios/$slug'
@@ -579,6 +600,7 @@ export interface FileRouteTypes {
     | '/cursos/'
     | '/ministerios/'
     | '/cursos/aula/$aulaId'
+    | '/cursos/chamada/$encontroId'
     | '/cursos/curso/$cursoId'
     | '/cursos/ensinar/$cursoId'
     | '/cursos/ensinar/'
@@ -620,6 +642,7 @@ export interface FileRouteTypes {
     | '/cursos/explorar'
     | '/cursos/meus'
     | '/cursos/perfil'
+    | '/cursos/presenca'
     | '/kids-retirada/$checkinId'
     | '/kids/relatorios'
     | '/ministerios/$slug'
@@ -634,6 +657,7 @@ export interface FileRouteTypes {
     | '/cursos'
     | '/ministerios'
     | '/cursos/aula/$aulaId'
+    | '/cursos/chamada/$encontroId'
     | '/cursos/curso/$cursoId'
     | '/cursos/ensinar/$cursoId'
     | '/cursos/ensinar'
@@ -677,6 +701,7 @@ export interface FileRouteTypes {
     | '/_authenticated/cursos/explorar'
     | '/_authenticated/cursos/meus'
     | '/_authenticated/cursos/perfil'
+    | '/_authenticated/cursos/presenca'
     | '/_authenticated/kids-retirada/$checkinId'
     | '/_authenticated/kids/relatorios'
     | '/_authenticated/ministerios/$slug'
@@ -691,6 +716,7 @@ export interface FileRouteTypes {
     | '/_authenticated/cursos/'
     | '/_authenticated/ministerios/'
     | '/_authenticated/cursos/aula/$aulaId'
+    | '/_authenticated/cursos/chamada/$encontroId'
     | '/_authenticated/cursos/curso/$cursoId'
     | '/_authenticated/cursos/ensinar/$cursoId'
     | '/_authenticated/cursos/ensinar/'
@@ -990,6 +1016,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCursosPerfilRouteImport
       parentRoute: typeof AuthenticatedCursosRouteRoute
     }
+    '/_authenticated/cursos/presenca': {
+      id: '/_authenticated/cursos/presenca'
+      path: '/presenca'
+      fullPath: '/cursos/presenca'
+      preLoaderRoute: typeof AuthenticatedCursosPresencaRouteImport
+      parentRoute: typeof AuthenticatedCursosRouteRoute
+    }
     '/_authenticated/kids-retirada/$checkinId': {
       id: '/_authenticated/kids-retirada/$checkinId'
       path: '/kids-retirada/$checkinId'
@@ -1081,6 +1114,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCursosAulaAulaIdRouteImport
       parentRoute: typeof AuthenticatedCursosRouteRoute
     }
+    '/_authenticated/cursos/chamada/$encontroId': {
+      id: '/_authenticated/cursos/chamada/$encontroId'
+      path: '/chamada/$encontroId'
+      fullPath: '/cursos/chamada/$encontroId'
+      preLoaderRoute: typeof AuthenticatedCursosChamadaEncontroIdRouteImport
+      parentRoute: typeof AuthenticatedCursosRouteRoute
+    }
     '/_authenticated/cursos/curso/$cursoId': {
       id: '/_authenticated/cursos/curso/$cursoId'
       path: '/curso/$cursoId'
@@ -1110,8 +1150,10 @@ interface AuthenticatedCursosRouteRouteChildren {
   AuthenticatedCursosExplorarRoute: typeof AuthenticatedCursosExplorarRoute
   AuthenticatedCursosMeusRoute: typeof AuthenticatedCursosMeusRoute
   AuthenticatedCursosPerfilRoute: typeof AuthenticatedCursosPerfilRoute
+  AuthenticatedCursosPresencaRoute: typeof AuthenticatedCursosPresencaRoute
   AuthenticatedCursosIndexRoute: typeof AuthenticatedCursosIndexRoute
   AuthenticatedCursosAulaAulaIdRoute: typeof AuthenticatedCursosAulaAulaIdRoute
+  AuthenticatedCursosChamadaEncontroIdRoute: typeof AuthenticatedCursosChamadaEncontroIdRoute
   AuthenticatedCursosCursoCursoIdRoute: typeof AuthenticatedCursosCursoCursoIdRoute
   AuthenticatedCursosEnsinarCursoIdRoute: typeof AuthenticatedCursosEnsinarCursoIdRoute
   AuthenticatedCursosEnsinarIndexRoute: typeof AuthenticatedCursosEnsinarIndexRoute
@@ -1124,8 +1166,11 @@ const AuthenticatedCursosRouteRouteChildren: AuthenticatedCursosRouteRouteChildr
     AuthenticatedCursosExplorarRoute: AuthenticatedCursosExplorarRoute,
     AuthenticatedCursosMeusRoute: AuthenticatedCursosMeusRoute,
     AuthenticatedCursosPerfilRoute: AuthenticatedCursosPerfilRoute,
+    AuthenticatedCursosPresencaRoute: AuthenticatedCursosPresencaRoute,
     AuthenticatedCursosIndexRoute: AuthenticatedCursosIndexRoute,
     AuthenticatedCursosAulaAulaIdRoute: AuthenticatedCursosAulaAulaIdRoute,
+    AuthenticatedCursosChamadaEncontroIdRoute:
+      AuthenticatedCursosChamadaEncontroIdRoute,
     AuthenticatedCursosCursoCursoIdRoute: AuthenticatedCursosCursoCursoIdRoute,
     AuthenticatedCursosEnsinarCursoIdRoute:
       AuthenticatedCursosEnsinarCursoIdRoute,

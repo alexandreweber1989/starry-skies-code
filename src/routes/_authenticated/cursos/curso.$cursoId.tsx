@@ -19,6 +19,7 @@ import { Markdown } from "@/components/cursos/markdown";
 import { formatarDuracao, mensagemErro, NIVEL_ROTULO } from "@/lib/cursos/db";
 import { situacaoDasAulas } from "@/lib/cursos/liberacao";
 import { useCurso, useEProfessor, useInscrever, useMeuProgresso, useMinhasMatriculas } from "@/lib/cursos/queries";
+import { MinhaFrequencia } from "@/components/cursos/minha-frequencia";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/cursos/curso/$cursoId")({
@@ -274,6 +275,7 @@ function PaginaCurso() {
 
         {/* Lateral */}
         <aside className="space-y-6">
+          {matriculado && <MinhaFrequencia cursoId={cursoId} />}
           {equipe.length > 0 && (
             <section className="rounded-2xl border border-border p-5">
               <h2 className="mb-4 text-[11px] font-bold uppercase tracking-widest text-muted-foreground">

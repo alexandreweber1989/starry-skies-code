@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Play, PenSquare, Sparkles } from "lucide-react";
+import { ArrowRight, Play, PenSquare, QrCode, Sparkles } from "lucide-react";
 import { useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { BarraProgresso, Capa, CursoCard, EsqueletoCards, EstadoVazio, Fileira } from "@/components/cursos/ui";
@@ -43,6 +43,11 @@ function Inicio() {
           {primeiroNome ? `, ${primeiroNome}` : ""}
         </p>
         <h1 className="mt-1 font-serif text-3xl sm:text-5xl tracking-tight">O que vamos aprender hoje?</h1>
+        <Button asChild variant="outline" className="mt-4 h-11 rounded-full px-5">
+          <Link to="/cursos/presenca">
+            <QrCode className="h-4 w-4" aria-hidden /> Estou na aula: confirmar presença
+          </Link>
+        </Button>
       </section>
 
       {/* Continue de onde parou */}
