@@ -257,3 +257,122 @@ export function useAulasEmAndamento(ativo = true) {
     },
   });
 }
+
+// ───────── aula intuitiva: iniciar, telão e visitantes ─────────
+// Migration: supabase/migrations/20261201170000_cursos_aula_intuitiva.sql
+
+/** Endereço que o QR abre (página pública: funciona logado ou não). */
+export function urlDoQr(encontroId: string, token: string) {
+  return `${window.location.origin}/presenca?e=${encontroId}&t=${token}`;
+}
+
+export function urlDoTelao(codigo: string) {
+  return `${window.location.origin}/telao/${codigo}`;
+}
+
+/** Professor: cria a aula de agora (ou devolve a que já está com chamada aberta). */
+export function useIniciarAula() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (cursoId: string) => rpc<Encontro>("iniciar_aula", { _curso: cursoId }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["cursos", "encontros"] });
+      qc.invalidateQueries({ queryKey: ["cursos", "em-andamento"] });
+    },
+  });
+}
+
+export function useLinkTelao(encontroId: string, ativo: boolean) {
+  return useQuery({
+    queryKey: ["cursos", "link-telao", encontroId],
+    enabled: ativo,
+    staleTime: Infinity,
+    queryFn: () => rpc<string>("link_telao", { _encontro: encontroId }),
+  });
+}
+
+export interface Visitante {
+  id: string;
+  nome: string;
+  telefone: string | null;
+  created_at: string;
+  user_id: string | null;
+}
+
+export function useVisitantes(encontroId: string, aoVivo: boolean) {
+  return useQuery({
+    queryKey: ["cursos", "visitantes", encontroId],
+    refetchInterval: aoVivo ? 5000 : false,
+    queryFn: () => rpc<Visitante[]>("visitantes_do_encontro", { _encontro: encontroId }),
+  });
+}
+
+export interface CodigoTelao {
+  encontrado: boolean;
+  aberta?: boolean;
+  aula?: string;
+  curso?: string;
+  encontro_id?: string;
+  codigo?: string;
+  token?: string;
+  expira_em?: string;
+}
+
+/** Telão público (sem login): QR e código pelo endereço curto. */
+export function useCodigoTelao(codigo: string) {
+  return useQuery({
+    queryKey: ["cursos", "telao", codigo],
+    queryFn: () => rpc<CodigoTelao>("codigo_telao", { _codigo: codigo }),
+    refetchInterval: (q) => {
+      const exp = q.state.data?.expira_em;
+      if (!exp) return 5000;
+      return Math.max(500, new Date(exp).getTime() - Date.now() + 300);
+    },
+    refetchIntervalInBackground: true,
+    staleTime: 0,
+  });
+}
+
+export interface ResultadoPasse {
+  ok: boolean;
+  passe?: string;
+  aula?: string;
+  curso?: string;
+  mensagem?: string;
+}
+
+export interface ResultadoIdentificacao {
+  ok: boolean;
+  encontrado?: boolean;
+  nome?: string;
+  por_email?: boolean;
+  mensagem?: string;
+}
+
+export interface ResultadoVisitante {
+  ok: boolean;
+  tem_conta?: boolean;
+  curso?: string;
+  aula?: string;
+  mensagem?: string;
+}
+
+export const presencaPublica = {
+  emitirPasse: (encontroId: string, token: string) =>
+    rpc<ResultadoPasse>("emitir_passe", { _encontro: encontroId, _token: token }),
+  confirmarComPasse: (passe: string) =>
+    rpc<ResultadoConfirmacao>("confirmar_presenca_passe", { _passe: passe }),
+  identificar: (passe: string, email: string, telefone: string) =>
+    rpc<ResultadoIdentificacao>("identificar_pessoa", {
+      _passe: passe,
+      _email: email,
+      _telefone: telefone,
+    }),
+  registrarVisitante: (passe: string, nome: string, email: string, telefone: string) =>
+    rpc<ResultadoVisitante>("registrar_visitante", {
+      _passe: passe,
+      _nome: nome,
+      _email: email,
+      _telefone: telefone,
+    }),
+};

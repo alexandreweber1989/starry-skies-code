@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Archive, ArrowLeft, Eye, Rocket, Trash2 } from "lucide-react";
+import { Archive, ArrowLeft, Eye, PlayCircle, QrCode, Rocket, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import {
@@ -22,6 +22,7 @@ import { EstadoVazio } from "@/components/cursos/ui";
 import { useAuth } from "@/lib/auth-context";
 import { cursosDb, mensagemErro } from "@/lib/cursos/db";
 import { useCurso, useEProfessor } from "@/lib/cursos/queries";
+import { useAulasEmAndamento, useIniciarAula } from "@/lib/cursos/presenca";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/cursos/ensinar/$cursoId")({
@@ -46,6 +47,16 @@ function EditarCurso() {
   const [aba, setAba] = useState<(typeof ABAS)[number]["id"]>("conteudo");
   const [excluir, setExcluir] = useState(false);
   const [mudando, setMudando] = useState(false);
+  const iniciar = useIniciarAula();
+  const emAndamento = useAulasEmAndamento();
+  const aulaAberta = emAndamento.data?.find((a) => a.curso_id === cursoId);
+
+  function iniciarAula() {
+    iniciar.mutate(cursoId, {
+      onSuccess: (e) => navigate({ to: "/cursos/chamada/$encontroId", params: { encontroId: e.id } }),
+      onError: (err) => toast.error(mensagemErro(err)),
+    });
+  }
 
   if (isLoading || carregandoPerm) {
     return <div className="mx-4 mt-8 h-40 rounded-3xl bg-muted animate-pulse sm:mx-auto sm:max-w-4xl" />;
@@ -137,6 +148,42 @@ function EditarCurso() {
           )}
         </div>
       </header>
+
+      <section className="flex flex-col gap-4 rounded-3xl bg-primary p-5 text-primary-foreground sm:flex-row sm:items-center sm:p-6">
+        <div className="min-w-0 flex-1">
+          <p className="text-[11px] font-bold uppercase tracking-[0.2em] opacity-80">
+            {aulaAberta ? "Aula em andamento" : "Vai dar aula agora?"}
+          </p>
+          <p className="font-serif text-xl leading-tight sm:text-2xl">
+            {aulaAberta
+              ? `${aulaAberta.titulo} — a chamada está aberta`
+              : "Inicie a aula e a chamada abre na hora"}
+          </p>
+          {!aulaAberta && (
+            <p className="mt-1 text-sm opacity-80">
+              O QR code aparece para projetar no telão e os alunos confirmam pelo celular.
+            </p>
+          )}
+        </div>
+        <Button
+          size="lg"
+          variant="secondary"
+          className="h-14 shrink-0 rounded-full px-7 text-base font-semibold"
+          onClick={iniciarAula}
+          disabled={iniciar.isPending}
+        >
+          {aulaAberta ? (
+            <>
+              <QrCode className="h-5 w-5" aria-hidden /> Voltar para a chamada
+            </>
+          ) : (
+            <>
+              <PlayCircle className="h-5 w-5" aria-hidden />{" "}
+              {iniciar.isPending ? "Iniciando…" : "Iniciar nova aula"}
+            </>
+          )}
+        </Button>
+      </section>
 
       <div className="flex rounded-full bg-muted p-1" role="tablist" aria-label="Partes do curso">
         {ABAS.map((a) => (

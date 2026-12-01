@@ -1,14 +1,17 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { QRCodeSVG } from "qrcode.react";
 import {
   ArrowLeft,
   Check,
   CircleSlash,
+  Copy,
   Expand,
-  FileCheck2,
+  ListChecks,
   Lock,
+  MonitorUp,
   Play,
+  QrCode,
   RotateCcw,
+  UserPlus,
   UsersRound,
   X,
 } from "lucide-react";
@@ -16,17 +19,30 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { EstadoVazio } from "@/components/cursos/ui";
+import { QrComCodigo } from "@/components/cursos/qr-com-codigo";
 import { mensagemErro } from "@/lib/cursos/db";
 import {
   formatarDataHora,
   ROTULO_PRESENCA,
   situacaoChamada,
+  urlDoQr,
+  urlDoTelao,
   useAbrirFecharChamada,
   useChamada,
   useCodigoChamada,
   useEncontro,
+  useLinkTelao,
   useMarcarPresenca,
+  useVisitantes,
   type LinhaChamada,
 } from "@/lib/cursos/presenca";
 import { useEProfessor } from "@/lib/cursos/queries";
@@ -46,6 +62,16 @@ function useAgora(intervalo = 1000) {
   return agora;
 }
 
+function telaCheia() {
+  if (document.fullscreenElement) document.exitFullscreen?.();
+  else document.documentElement.requestFullscreen?.().catch(() => {});
+}
+
+/**
+ * Chamada da aula.
+ * • Computador (telão): só o QR e o código, grandes; a lista abre num painel lateral ("Ver lista").
+ * • Celular: a lista ao vivo; "Mostrar QR" e "Projetar no telão" (endereço curto, sem login).
+ */
 function Chamada() {
   const { encontroId } = Route.useParams();
   const encontro = useEncontro(encontroId);
@@ -55,7 +81,11 @@ function Chamada() {
   const situacao = encontro.data ? situacaoChamada(encontro.data, agora) : "agendada";
   const aberta = situacao === "aberta";
   const chamada = useChamada(encontroId, aberta);
+  const visitantes = useVisitantes(encontroId, aberta);
   const abrirFechar = useAbrirFecharChamada();
+  const [listaAberta, setListaAberta] = useState(false);
+  const [qrNoCelular, setQrNoCelular] = useState(false);
+  const [projetar, setProjetar] = useState(false);
 
   if (encontro.isLoading || (cursoId && professor.isLoading)) {
     return (
@@ -75,7 +105,9 @@ function Chamada() {
 
   const e = encontro.data;
   const linhas = chamada.data ?? [];
-  const presentes = linhas.filter((l) => l.status === "presente").length;
+  const visit = visitantes.data ?? [];
+  const presentes = linhas.filter((l) => l.status === "presente").length + visit.length;
+  const total = linhas.length + visit.length;
 
   function mudar(abrir: boolean) {
     abrirFechar.mutate(
@@ -84,136 +116,223 @@ function Chamada() {
         onSuccess: () =>
           toast.success(
             abrir
-              ? "Chamada aberta. Projete o QR code."
-              : "Chamada encerrada. Quem não confirmou ficou com falta.",
+              ? "Chamada aberta. Os alunos já podem confirmar."
+              : "Chamada encerrada. Pode seguir com a aula — atrasados você marca na lista.",
           ),
         onError: (err) => toast.error(mensagemErro(err)),
       },
     );
   }
 
-  function telaCheia() {
-    const el = document.documentElement;
-    if (document.fullscreenElement) document.exitFullscreen?.();
-    else el.requestFullscreen?.().catch(() => {});
-  }
+  const lista = (
+    <ListaPresenca
+      encontroId={encontroId}
+      linhas={linhas}
+      visitantes={visit}
+      carregando={chamada.isLoading}
+    />
+  );
 
   return (
-    <div className="min-h-screen bg-background">
-      <header className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-3 sm:px-8">
+    <div className="flex min-h-screen flex-col bg-background">
+      {/* Cabeçalho */}
+      <header className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3 sm:px-6">
         <Button asChild variant="ghost" className="h-11 rounded-full px-3">
           <Link to="/cursos/ensinar/$cursoId" params={{ cursoId: e.curso_id }}>
-            <ArrowLeft className="h-4 w-4" aria-hidden /> Voltar
+            <ArrowLeft className="h-4 w-4" aria-hidden />{" "}
+            <span className="sr-only sm:not-sr-only">Voltar</span>
           </Link>
         </Button>
         <div className="min-w-0 flex-1">
           <div className="truncate text-xs uppercase tracking-[0.2em] text-muted-foreground">
             {e.curso?.titulo}
           </div>
-          <h1 className="truncate font-serif text-xl sm:text-2xl">
+          <h1 className="truncate font-serif text-lg sm:text-2xl">
             {e.titulo}{" "}
-            <span className="text-base text-muted-foreground">· {formatarDataHora(e.inicio)}</span>
+            <span className="text-sm text-muted-foreground sm:text-base">
+              · {formatarDataHora(e.inicio)}
+            </span>
           </h1>
         </div>
-        <div className="flex gap-2">
-          <Button
-            variant="outline"
-            className="hidden h-11 rounded-full sm:inline-flex"
-            onClick={telaCheia}
-          >
-            <Expand className="h-4 w-4" aria-hidden /> Tela cheia
-          </Button>
-          {aberta ? (
+        <span
+          className={cn(
+            "rounded-full px-3 py-1 text-xs font-semibold",
+            aberta && "bg-emerald-100 text-emerald-800",
+            situacao === "encerrada" && "bg-muted text-muted-foreground",
+            situacao === "agendada" && "bg-primary/10 text-primary",
+          )}
+        >
+          {aberta ? "Chamada aberta" : situacao === "encerrada" ? "Chamada encerrada" : "Agendada"}
+        </span>
+        {/* Ações do computador */}
+        <div className="hidden gap-2 lg:flex">
+          {aberta && (
+            <>
+              <Button
+                variant="outline"
+                className="h-11 rounded-full"
+                onClick={() => setListaAberta(true)}
+              >
+                <ListChecks className="h-4 w-4" aria-hidden /> Ver lista
+                <span className="ml-1 rounded-full bg-emerald-600 px-2 py-0.5 text-xs font-bold text-white tabular-nums">
+                  {presentes}
+                </span>
+              </Button>
+              <Button
+                variant="outline"
+                className="h-11 rounded-full"
+                onClick={() => setProjetar(true)}
+              >
+                <MonitorUp className="h-4 w-4" aria-hidden /> Projetar em outro computador
+              </Button>
+              <Button variant="outline" className="h-11 rounded-full" onClick={telaCheia}>
+                <Expand className="h-4 w-4" aria-hidden /> Tela cheia
+              </Button>
+            </>
+          )}
+          {aberta && (
             <Button
-              variant="outline"
               className="h-11 rounded-full"
               onClick={() => mudar(false)}
               disabled={abrirFechar.isPending}
             >
               <Lock className="h-4 w-4" aria-hidden /> Encerrar chamada
             </Button>
-          ) : situacao === "encerrada" ? (
+          )}
+          {situacao === "encerrada" && (
             <Button
               variant="outline"
               className="h-11 rounded-full"
               onClick={() => mudar(true)}
               disabled={abrirFechar.isPending}
             >
-              <RotateCcw className="h-4 w-4" aria-hidden /> Reabrir
+              <RotateCcw className="h-4 w-4" aria-hidden /> Reabrir chamada
             </Button>
-          ) : null}
+          )}
         </div>
       </header>
 
-      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-6 sm:px-8 lg:max-w-none lg:grid-cols-[minmax(0,1.9fr)_minmax(320px,1fr)] lg:px-10">
-        <section
-          aria-label="Código da chamada"
-          className="flex flex-col items-center justify-center rounded-3xl border border-border bg-card p-6 sm:p-10"
-        >
-          {aberta ? (
-            <CodigoAoVivo encontroId={encontroId} />
-          ) : situacao === "agendada" ? (
-            <div className="space-y-5 py-10 text-center">
-              <FileCheck2 className="mx-auto h-12 w-12 text-primary" aria-hidden />
-              <div className="space-y-1">
-                <h2 className="font-serif text-2xl">Pronto para a chamada?</h2>
-                <p className="mx-auto max-w-sm text-sm text-muted-foreground">
-                  Ao abrir, aparece um QR code que muda a cada 30 segundos. Quem está na sala lê com
-                  o celular e a presença é confirmada.
-                </p>
-              </div>
-              <Button
-                className="h-14 rounded-full px-8 text-base"
-                onClick={() => mudar(true)}
-                disabled={abrirFechar.isPending}
-              >
-                <Play className="h-5 w-5 fill-current" aria-hidden /> Abrir chamada
-              </Button>
-            </div>
-          ) : (
-            <div className="space-y-3 py-10 text-center">
-              <Lock className="mx-auto h-10 w-10 text-muted-foreground" aria-hidden />
-              <h2 className="font-serif text-2xl">Chamada encerrada</h2>
-              <p className="text-sm text-muted-foreground">
-                {presentes} presente{presentes === 1 ? "" : "s"}. Você ainda pode corrigir na lista
-                ao lado.
+      {situacao === "agendada" ? (
+        <div className="flex flex-1 items-center justify-center p-6">
+          <div className="space-y-5 text-center">
+            <QrCode className="mx-auto h-12 w-12 text-primary" aria-hidden />
+            <div className="space-y-1">
+              <h2 className="font-serif text-2xl">Pronto para a chamada?</h2>
+              <p className="mx-auto max-w-sm text-sm text-muted-foreground">
+                Ao abrir, aparece o QR code para os alunos confirmarem pelo celular.
               </p>
             </div>
-          )}
-        </section>
-
-        <section aria-label="Lista de presença" className="space-y-3">
-          <div className="flex items-end justify-between">
-            <h2 className="font-serif text-xl">Presença</h2>
-            <span className="text-sm tabular-nums text-muted-foreground">
-              <strong className="text-2xl text-foreground">{presentes}</strong> / {linhas.length}
-            </span>
+            <Button
+              className="h-14 rounded-full px-8 text-base"
+              onClick={() => mudar(true)}
+              disabled={abrirFechar.isPending}
+            >
+              <Play className="h-5 w-5 fill-current" aria-hidden /> Abrir chamada
+            </Button>
           </div>
-          {chamada.isLoading ? (
-            <div className="h-40 rounded-2xl bg-muted animate-pulse" />
-          ) : linhas.length === 0 ? (
-            <EstadoVazio
-              icone={UsersRound}
-              titulo="Ninguém ainda"
-              texto="Quem confirmar presença aparece aqui na hora."
-            />
-          ) : (
-            <ul className="divide-y divide-border rounded-2xl border border-border">
-              {linhas.map((l) => (
-                <LinhaAluno key={l.aluno_id} linha={l} encontroId={encontroId} />
-              ))}
-            </ul>
-          )}
-          <p className="text-xs text-muted-foreground">
-            Toque nos botões para marcar quem está sem celular ou para justificar uma falta.
+        </div>
+      ) : aberta ? (
+        <>
+          {/* Computador / telão: só o QR */}
+          <section
+            aria-label="QR code da chamada"
+            className="hidden flex-1 items-center justify-center p-6 lg:flex"
+          >
+            <CodigoAoVivo encontroId={encontroId} grande />
+          </section>
+
+          {/* Celular: lista primeiro */}
+          <section className="space-y-4 p-4 lg:hidden">
+            <Contador presentes={presentes} total={total} />
+            <div className="grid grid-cols-2 gap-2">
+              <Button
+                variant="outline"
+                className="h-12 rounded-full"
+                onClick={() => setQrNoCelular(true)}
+              >
+                <QrCode className="h-4 w-4" aria-hidden /> Mostrar QR
+              </Button>
+              <Button
+                variant="outline"
+                className="h-12 rounded-full"
+                onClick={() => setProjetar(true)}
+              >
+                <MonitorUp className="h-4 w-4" aria-hidden /> Projetar no telão
+              </Button>
+            </div>
+            {lista}
+            <Button
+              className="h-12 w-full rounded-full"
+              onClick={() => mudar(false)}
+              disabled={abrirFechar.isPending}
+            >
+              <Lock className="h-4 w-4" aria-hidden /> Encerrar chamada e seguir a aula
+            </Button>
+          </section>
+        </>
+      ) : (
+        <section className="mx-auto w-full max-w-3xl space-y-4 p-4 sm:p-8">
+          <Contador presentes={presentes} total={total} />
+          <p className="text-sm text-muted-foreground">
+            Quem não confirmou ficou com falta. Chegou alguém atrasado? Toque em ✓ ao lado do nome.
           </p>
+          {lista}
+          <Button
+            variant="outline"
+            className="h-12 w-full rounded-full lg:hidden"
+            onClick={() => mudar(true)}
+            disabled={abrirFechar.isPending}
+          >
+            <RotateCcw className="h-4 w-4" aria-hidden /> Reabrir chamada
+          </Button>
         </section>
-      </div>
+      )}
+
+      {/* Lista no computador */}
+      <Sheet open={listaAberta} onOpenChange={setListaAberta}>
+        <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-md">
+          <SheetHeader>
+            <SheetTitle>Presença</SheetTitle>
+          </SheetHeader>
+          <div className="mt-4 space-y-4">
+            <Contador presentes={presentes} total={total} />
+            {lista}
+          </div>
+        </SheetContent>
+      </Sheet>
+
+      {/* QR no celular do professor */}
+      <Dialog open={qrNoCelular} onOpenChange={setQrNoCelular}>
+        <DialogContent className="rounded-3xl">
+          <DialogHeader>
+            <DialogTitle>QR code da chamada</DialogTitle>
+            <DialogDescription>Mostre esta tela para o aluno ler com a câmera.</DialogDescription>
+          </DialogHeader>
+          {aberta && <CodigoAoVivo encontroId={encontroId} />}
+        </DialogContent>
+      </Dialog>
+
+      <ProjetarDialog
+        encontroId={encontroId}
+        aberto={projetar}
+        onFechar={() => setProjetar(false)}
+      />
     </div>
   );
 }
 
-function CodigoAoVivo({ encontroId }: { encontroId: string }) {
+function Contador({ presentes, total }: { presentes: number; total: number }) {
+  return (
+    <div className="flex items-end justify-between rounded-2xl bg-muted/60 px-4 py-3">
+      <span className="text-sm text-muted-foreground">Presentes</span>
+      <span className="tabular-nums text-muted-foreground">
+        <strong className="text-3xl text-foreground">{presentes}</strong> / {total}
+      </span>
+    </div>
+  );
+}
+
+function CodigoAoVivo({ encontroId, grande = false }: { encontroId: string; grande?: boolean }) {
   const codigo = useCodigoChamada(encontroId, true);
   const agora = useAgora(250);
   const d = codigo.data;
@@ -222,45 +341,68 @@ function CodigoAoVivo({ encontroId }: { encontroId: string }) {
       <div className="aspect-square w-full max-w-[360px] rounded-3xl bg-muted animate-pulse" />
     );
   }
-  const url = `${window.location.origin}/cursos/presenca?e=${encontroId}&t=${d.token}`;
-  const restante = d.expira_em ? Math.max(0, (new Date(d.expira_em).getTime() - agora) / 1000) : 0;
+  return (
+    <QrComCodigo
+      url={urlDoQr(encontroId, d.token)}
+      codigo={d.codigo}
+      expiraEm={d.expira_em}
+      agora={agora}
+      grande={grande}
+    />
+  );
+}
+
+function ProjetarDialog({
+  encontroId,
+  aberto,
+  onFechar,
+}: {
+  encontroId: string;
+  aberto: boolean;
+  onFechar: () => void;
+}) {
+  const link = useLinkTelao(encontroId, aberto);
+  const url = link.data ? urlDoTelao(link.data) : "";
+  const curto = url.replace(/^https?:\/\//, "");
+
+  async function copiar() {
+    try {
+      await navigator.clipboard.writeText(url);
+      toast.success("Endereço copiado.");
+    } catch {
+      toast.error("Não foi possível copiar. Anote o endereço.");
+    }
+  }
 
   return (
-    <div className="flex w-full flex-col items-center gap-6 text-center">
-      <p className="text-sm font-semibold uppercase tracking-[0.2em] text-muted-foreground lg:text-lg">
-        Leia com a câmera do celular
-      </p>
-      <div className="rounded-3xl bg-white p-4 shadow-sm sm:p-6 lg:p-8">
-        <QRCodeSVG
-          value={url}
-          size={640}
-          level="M"
-          className="h-auto w-[min(75vw,320px)] lg:w-[min(46vw,62vh)]"
-        />
-      </div>
-      <div className="space-y-1">
-        <p className="text-sm text-muted-foreground">
-          ou digite o código em Cursos → Confirmar presença
-        </p>
-        <div
-          className="font-mono text-6xl font-bold tracking-[0.3em] tabular-nums sm:text-7xl lg:text-8xl"
-          aria-live="polite"
-        >
-          {d.codigo}
-        </div>
-      </div>
-      <div className="w-full max-w-[320px] space-y-1 lg:max-w-[min(46vw,62vh)]">
-        <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-          <div
-            className="h-full rounded-full bg-primary transition-[width] duration-200"
-            style={{ width: `${(restante / 30) * 100}%` }}
-          />
-        </div>
-        <p className="text-xs text-muted-foreground tabular-nums">
-          Novo código em {Math.ceil(restante)} s
-        </p>
-      </div>
-    </div>
+    <Dialog open={aberto} onOpenChange={(o) => !o && onFechar()}>
+      <DialogContent className="rounded-3xl">
+        <DialogHeader>
+          <DialogTitle>Projetar no telão</DialogTitle>
+          <DialogDescription>
+            No computador do telão, abra o navegador e digite o endereço abaixo. Não precisa entrar
+            com conta: aparece só o QR code, que vai trocando sozinho.
+          </DialogDescription>
+        </DialogHeader>
+        {link.isLoading ? (
+          <div className="h-16 rounded-2xl bg-muted animate-pulse" />
+        ) : link.error ? (
+          <p className="text-sm text-red-700">{mensagemErro(link.error)}</p>
+        ) : (
+          <div className="space-y-3">
+            <div className="break-all rounded-2xl bg-muted px-4 py-4 text-center font-mono text-xl font-semibold">
+              {curto}
+            </div>
+            <Button className="h-12 w-full rounded-full" onClick={copiar}>
+              <Copy className="h-4 w-4" aria-hidden /> Copiar endereço
+            </Button>
+            <p className="text-xs text-muted-foreground">
+              O endereço para de funcionar quando você encerra a chamada.
+            </p>
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -268,7 +410,73 @@ const METODO: Record<string, string> = {
   qr: "pelo QR",
   codigo: "pelo código",
   manual: "pelo professor",
+  visitante: "como visitante",
 };
+
+function ListaPresenca({
+  encontroId,
+  linhas,
+  visitantes,
+  carregando,
+}: {
+  encontroId: string;
+  linhas: LinhaChamada[];
+  visitantes: { id: string; nome: string; telefone: string | null }[];
+  carregando: boolean;
+}) {
+  if (carregando) return <div className="h-40 rounded-2xl bg-muted animate-pulse" />;
+  if (linhas.length === 0 && visitantes.length === 0) {
+    return (
+      <EstadoVazio
+        icone={UsersRound}
+        titulo="Ninguém ainda"
+        texto="Quem confirmar presença aparece aqui na hora."
+      />
+    );
+  }
+  // Presentes primeiro, depois quem ainda não confirmou.
+  const ordem = { presente: 0, justificada: 1, pendente: 2, falta: 3 } as const;
+  const ordenadas = [...linhas].sort(
+    (a, b) => ordem[a.status] - ordem[b.status] || a.nome.localeCompare(b.nome, "pt-BR"),
+  );
+  return (
+    <div className="space-y-4">
+      {linhas.length > 0 && (
+        <ul className="divide-y divide-border rounded-2xl border border-border">
+          {ordenadas.map((l) => (
+            <LinhaAluno key={l.aluno_id} linha={l} encontroId={encontroId} />
+          ))}
+        </ul>
+      )}
+      {visitantes.length > 0 && (
+        <div className="space-y-2">
+          <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-muted-foreground">
+            <UserPlus className="h-3.5 w-3.5" aria-hidden /> Visitantes (aguardando cadastro)
+          </h3>
+          <ul className="divide-y divide-border rounded-2xl border border-dashed border-border">
+            {visitantes.map((v) => (
+              <li key={v.id} className="flex items-center gap-3 px-4 py-3">
+                <Avatar className="h-10 w-10">
+                  <AvatarFallback>{v.nome.slice(0, 1).toUpperCase()}</AvatarFallback>
+                </Avatar>
+                <div className="min-w-0 flex-1">
+                  <div className="truncate font-medium">{v.nome}</div>
+                  <div className="text-xs text-emerald-700">
+                    Presente · {v.telefone ?? "sem telefone"}
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <p className="text-xs text-muted-foreground">
+            O pedido de acesso foi para a administração. Quando a conta for aprovada, a presença
+            passa para a ficha da pessoa.
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
 
 function LinhaAluno({ linha, encontroId }: { linha: LinhaChamada; encontroId: string }) {
   const marcar = useMarcarPresenca();
@@ -324,7 +532,7 @@ function LinhaAluno({ linha, encontroId }: { linha: LinhaChamada; encontroId: st
           )}
         >
           {ROTULO_PRESENCA[linha.status]}
-          {linha.metodo && linha.status !== "pendente" ? ` ${METODO[linha.metodo]}` : ""}
+          {linha.metodo && linha.status !== "pendente" ? ` ${METODO[linha.metodo] ?? ""}` : ""}
         </div>
       </div>
       <div className="flex shrink-0 gap-1">
