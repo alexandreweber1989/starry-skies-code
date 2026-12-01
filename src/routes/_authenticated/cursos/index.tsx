@@ -3,6 +3,7 @@ import { ArrowRight, Play, PenSquare, QrCode, Sparkles } from "lucide-react";
 import { useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { BarraProgresso, Capa, CursoCard, EsqueletoCards, EstadoVazio, Fileira } from "@/components/cursos/ui";
+import { AulaEmAndamento } from "@/components/cursos/aula-em-andamento";
 import { useAuth } from "@/lib/auth-context";
 import { useCatalogo, usePodeCriar } from "@/lib/cursos/queries";
 import { usePercentuais } from "@/lib/cursos/progresso";
@@ -43,6 +44,7 @@ function Inicio() {
           {primeiroNome ? `, ${primeiroNome}` : ""}
         </p>
         <h1 className="mt-1 font-serif text-3xl sm:text-5xl tracking-tight">O que vamos aprender hoje?</h1>
+        <AulaEmAndamento className="mt-5" />
         <Button asChild variant="outline" className="mt-4 h-11 rounded-full px-5">
           <Link to="/cursos/presenca">
             <QrCode className="h-4 w-4" aria-hidden /> Estou na aula: confirmar presença

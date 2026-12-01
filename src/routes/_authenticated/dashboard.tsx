@@ -27,6 +27,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth-context";
 import { useAvisos, isVigente, formatData, CATEGORY_LABEL } from "@/lib/avisos";
 import { PageHeader, PageBody } from "@/components/app-shell";
+import { AulaEmAndamento } from "@/components/cursos/aula-em-andamento";
 import { StatTile, PanelSection } from "@/components/painel/ui";
 import { StatTileSkeleton } from "@/components/ui/loading-states";
 import { BannerInstalarApp } from "@/components/pwa/instalar-app";
@@ -856,6 +857,7 @@ function DashboardPage() {
       />
       <PageBody>
         <div className="space-y-5">
+          <AulaEmAndamento />
           <BannerInstalarApp />
           <CompleteSeuCadastro perfil={meuPerfil} />
           <VersiculoDoDia />

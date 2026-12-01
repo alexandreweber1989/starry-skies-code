@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { CalendarPlus, ClipboardCheck, MapPin, QrCode, Trash2, UsersRound } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -229,11 +229,11 @@ function NovoEncontro({
 }) {
   const qc = useQueryClient();
   const [titulo, setTitulo] = useState("");
-  const [inicio, setInicio] = useState(() => {
-    const d = new Date();
-    d.setHours(20, 0, 0, 0);
-    return paraInputLocal(d);
-  });
+  // Já vem com a data e a hora de agora (dá para mudar tudo antes de salvar).
+  const [inicio, setInicio] = useState(() => paraInputLocal(new Date()));
+  useEffect(() => {
+    if (aberto) setInicio(paraInputLocal(new Date()));
+  }, [aberto]);
   const [local, setLocal] = useState("");
   const [salvando, setSalvando] = useState(false);
 
