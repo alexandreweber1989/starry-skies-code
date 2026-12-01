@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { churchFunctionRank, displayMemberName } from "@/lib/igreja";
+import { carregarNomes } from "@/lib/perfis-nomes";
 
 export interface GroupPerson {
   userId: string;
@@ -17,8 +18,16 @@ export interface GroupStats {
 }
 
 const EMPTY: GroupStats = { total: 0, leaders: [] };
-const LEADER_ROLES = new Set(["pastor", "apascentador", "lider", "lider_mesa", "lider_rede", "lider_ministerio", "obreiro", "diacono"]);
-
+const LEADER_ROLES = new Set([
+  "pastor",
+  "apascentador",
+  "lider",
+  "lider_mesa",
+  "lider_rede",
+  "lider_ministerio",
+  "obreiro",
+  "diacono",
+]);
 
 /** Papel exercido no grupo tem prioridade; o card mostra quem lidera. */
 function collect(rows: any[], groupKey: string): Record<string, GroupStats> {
@@ -31,18 +40,16 @@ function collect(rows: any[], groupKey: string): Record<string, GroupStats> {
     if (LEADER_ROLES.has(row.role)) {
       stats.leaders.push({
         userId: row.user_id,
-        name: displayMemberName(
-          row.profiles?.full_name,
-          row.role,
-          row.profiles?.gender,
-        ),
+        name: displayMemberName(row.profiles?.full_name, row.role, row.profiles?.gender),
         role: row.role,
       });
     }
   }
   for (const stats of Object.values(map)) {
     stats.leaders.sort(
-      (a, b) => churchFunctionRank(a.role) - churchFunctionRank(b.role) || a.name.localeCompare(b.name, "pt-BR"),
+      (a, b) =>
+        churchFunctionRank(a.role) - churchFunctionRank(b.role) ||
+        a.name.localeCompare(b.name, "pt-BR"),
     );
   }
   return map;
@@ -57,23 +64,30 @@ export function useGroupStats() {
     queryKey: ["group-stats"],
     queryFn: async () => {
       const [redes, mesas, mesasRede] = await Promise.all([
-        supabase.from("rede_members").select("rede_id, user_id, role, profiles:profiles!user_id(full_name, gender)"),
-        supabase.from("mesa_members").select("mesa_id, user_id, role, profiles:profiles!user_id(full_name, gender)"),
+        supabase.from("rede_members").select("rede_id, user_id, role"),
+        supabase.from("mesa_members").select("mesa_id, user_id, role"),
         supabase.from("mesas").select("id, rede_id"),
       ]);
       if (redes.error) throw redes.error;
       if (mesas.error) throw mesas.error;
       if (mesasRede.error) throw mesasRede.error;
-      const redeStats = collect((redes.data ?? []) as any[], "rede_id");
+      // Nome e gênero vêm de perfis_nomes: a ficha de quem não é da família não é lida.
+      const nomes = await carregarNomes([
+        ...(redes.data ?? []).map((r) => r.user_id),
+        ...(mesas.data ?? []).map((m) => m.user_id),
+      ]);
+      const comNome = (rows: any[]) =>
+        rows.map((r) => ({ ...r, profiles: nomes.get(r.user_id) ?? null }));
+      const redeStats = collect(comNome(redes.data ?? []), "rede_id");
       // Quem está numa mesa da rede faz parte da rede: o total soma (sem repetir)
       // a liderança da rede e as pessoas das mesas dela. A liderança mostrada no
       // card continua sendo a da rede (pastores). Não gravamos os membros em
-      // rede_members de propósito: ali, todos se enxergariam (ficha completa)
-      // pela rede inteira, e os apascentadores passariam a "liderar" a rede toda.
+      // rede_members de propósito: ali, todos se enxergariam (nome) pela rede
+      // inteira, e os apascentadores passariam a "liderar" a rede toda.
       const redeDaMesa = new Map((mesasRede.data ?? []).map((m) => [m.id, m.rede_id]));
       const pessoas: Record<string, Set<string>> = {};
-      for (const r of (redes.data ?? []) as any[]) (pessoas[r.rede_id] ??= new Set()).add(r.user_id);
-      for (const m of (mesas.data ?? []) as any[]) {
+      for (const r of redes.data ?? []) (pessoas[r.rede_id] ??= new Set()).add(r.user_id);
+      for (const m of mesas.data ?? []) {
         const rede = redeDaMesa.get(m.mesa_id);
         if (rede) (pessoas[rede] ??= new Set()).add(m.user_id);
       }
@@ -82,7 +96,7 @@ export function useGroupStats() {
       }
       return {
         redes: redeStats,
-        mesas: collect((mesas.data ?? []) as any[], "mesa_id"),
+        mesas: collect(comNome(mesas.data ?? []), "mesa_id"),
       };
     },
   });
