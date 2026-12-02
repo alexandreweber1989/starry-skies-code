@@ -51,10 +51,17 @@ function MesasPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("mesas")
-        .select("*, rede:redes(id, name, target_audience), church:churches(name, city)")
+        .select("*, rede:redes(id, name, target_audience, ordem), church:churches(name, city)")
         .order("name");
       if (error) throw error;
-      return data as any[];
+      // Hierarquia: Mesa Apostólica primeiro, depois na ordem das redes e das mesas.
+      const pos = (m: any) => (m.tipo === "apostolica" ? -1 : (m.rede?.ordem ?? 1e9));
+      return (data as any[]).sort(
+        (a, b) =>
+          pos(a) - pos(b) ||
+          (a.ordem ?? 1e9) - (b.ordem ?? 1e9) ||
+          a.name.localeCompare(b.name, "pt-BR"),
+      );
     },
   });
 
@@ -163,7 +170,6 @@ function MesasPage() {
                     <MesaMembersDialog mesaId={m.id} mesaName={m.name} />
                     <MesaEventDialog mesa={m} />
                     {isAdmin && <EditMesaButton mesa={m} />}
-
                   </div>
                 )}
                 <div className="mt-6 pt-4 border-t border-border space-y-1 font-mono text-[11px] uppercase tracking-widest text-muted-foreground">

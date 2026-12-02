@@ -11,6 +11,7 @@ import { RedeMembersDialog } from "@/components/admin/rede-members-dialog";
 import { GroupSummary } from "@/components/admin/group-summary";
 import { statsOf, useGroupStats } from "@/lib/use-grupos";
 import { LoadingRegion, CardGridSkeleton } from "@/components/ui/loading-states";
+import { BotoesOrdem, MesaMatriz, SeloApostolica, porOrdem } from "@/components/admin/hierarquia";
 
 export const Route = createFileRoute("/_authenticated/redes")({
   head: () => ({
@@ -45,7 +46,8 @@ function RedesPage() {
         .select("*, church:churches(name, city)")
         .order("name");
       if (error) throw error;
-      return data as any[];
+      // Ordem definida pelo admin (hierarquia); sem ordem vai para o fim.
+      return (data as any[]).sort(porOrdem);
     },
   });
 
@@ -55,15 +57,20 @@ function RedesPage() {
       const { data, error } = await supabase.from("mesas").select("*");
       if (error) throw error;
       const grouped: Record<string, any[]> = {};
-      for (const m of data ?? []) {
-        const k = m.rede_id ?? "sem-rede";
+      for (const m of (data ?? []) as any[]) {
+        const k = m.tipo === "apostolica" ? "apostolica" : (m.rede_id ?? "sem-rede");
         (grouped[k] ||= []).push(m);
       }
+      for (const lista of Object.values(grouped)) lista.sort(porOrdem);
       return grouped;
     },
   });
 
   const { data: stats } = useGroupStats();
+
+  const apostolica = mesasByRede?.["apostolica"]?.[0];
+  const semRede = mesasByRede?.["sem-rede"] ?? [];
+  const invalidar = [["redes-full"], ["mesas-by-rede"], ["mesas-full"]];
 
   const filtered = useMemo(() => {
     const q = term.trim().toLowerCase();
@@ -120,6 +127,29 @@ function RedesPage() {
           </LoadingRegion>
         ) : (
           <div className="grid grid-cols-1 gap-6 sm:gap-10">
+            {apostolica && !term.trim() && (
+              <div className="rounded-sm border-2 border-primary/40 bg-primary/5 p-4 sm:p-6">
+                <SeloApostolica />
+                <div className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="min-w-0">
+                    <h3 className="font-serif text-3xl">{apostolica.name}</h3>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      {statsOf(stats?.mesas, apostolica.id).leaders.length > 0
+                        ? statsOf(stats?.mesas, apostolica.id)
+                            .leaders.map((l) => l.name)
+                            .join(" · ")
+                        : "Acima de todas as redes. Adicione os participantes."}
+                    </p>
+                  </div>
+                  {isAdmin && (
+                    <div className="flex flex-wrap gap-2">
+                      <MesaMembersDialog mesaId={apostolica.id} mesaName={apostolica.name} />
+                      <EditMesaButton mesa={apostolica} />
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
             {filtered.map((r, i) => {
               const redeStats = statsOf(stats?.redes, r.id);
               const mesas = mesasByRede?.[r.id] ?? [];
@@ -162,6 +192,15 @@ function RedesPage() {
                         </div>
                       )}
                     </div>
+                    {isAdmin && !term.trim() && (
+                      <BotoesOrdem
+                        tabela="redes"
+                        lista={redes ?? []}
+                        indice={(redes ?? []).findIndex((x) => x.id === r.id)}
+                        rotulo={r.name}
+                        invalidar={invalidar}
+                      />
+                    )}
                     <div className="font-serif text-4xl sm:text-5xl lg:text-6xl text-muted-foreground/30 lg:text-right shrink-0">
                       {mesas.length.toString().padStart(2, "0")}
                       <div className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
@@ -169,8 +208,9 @@ function RedesPage() {
                       </div>
                     </div>
                   </div>
+                  <MesaMatriz redeId={r.id} />
                   <ul className="divide-y divide-border">
-                    {mesas.map((m: any) => {
+                    {mesas.map((m: any, mi: number) => {
                       const mesaStats = statsOf(stats?.mesas, m.id);
                       return (
                         <li
@@ -193,6 +233,15 @@ function RedesPage() {
                             </div>
                             {isAdmin && <MesaMembersDialog mesaId={m.id} mesaName={m.name} />}
                             {isAdmin && <EditMesaButton mesa={m} />}
+                            {isAdmin && (
+                              <BotoesOrdem
+                                tabela="mesas"
+                                lista={mesas}
+                                indice={mi}
+                                rotulo={m.name}
+                                invalidar={invalidar}
+                              />
+                            )}
                           </div>
                         </li>
                       );
@@ -206,6 +255,22 @@ function RedesPage() {
                 </div>
               );
             })}
+            {isAdmin && semRede.length > 0 && !term.trim() && (
+              <div className="rounded-sm border border-dashed border-amber-500/60 bg-amber-50/40 p-4 sm:p-6 dark:bg-amber-950/10">
+                <h3 className="font-serif text-2xl">Mesas sem rede ({semRede.length})</h3>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Toda mesa precisa estar numa rede. Abra cada uma e escolha a rede.
+                </p>
+                <ul className="mt-3 divide-y divide-border">
+                  {semRede.map((m: any) => (
+                    <li key={m.id} className="flex items-center justify-between gap-3 py-3">
+                      <span className="font-medium">{m.name}</span>
+                      <EditMesaButton mesa={m} />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             {redes && filtered.length === 0 && (
               <p className="text-muted-foreground">
                 {redes.length === 0
