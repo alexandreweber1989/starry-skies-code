@@ -1,5 +1,5 @@
 import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
-import { ArrowLeft, Compass, GraduationCap, Home, PenSquare, QrCode, Settings, UserRound } from "lucide-react";
+import { ArrowLeft, BarChart3, Compass, GraduationCap, Home, PenSquare, QrCode, Settings, UserRound } from "lucide-react";
 import { ChurchLogo } from "@/components/ui/church-logo";
 import { useAuth } from "@/lib/auth-context";
 import { usePodeCriar } from "@/lib/cursos/queries";
@@ -10,7 +10,7 @@ export const Route = createFileRoute("/_authenticated/cursos")({
   component: CursosLayout,
 });
 
-type ItemNav = { to: string; rotulo: string; icone: typeof Home; exato?: boolean };
+type ItemNav = { to: string; rotulo: string; icone: typeof Home; exato?: boolean; soLateral?: boolean };
 
 function CursosLayout() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
@@ -22,6 +22,7 @@ function CursosLayout() {
     { to: "/cursos/explorar", rotulo: "Explorar", icone: Compass },
     { to: "/cursos/meus", rotulo: "Meus cursos", icone: GraduationCap },
     ...(podeCriar ? [{ to: "/cursos/ensinar", rotulo: "Ensinar", icone: PenSquare }] : []),
+    ...(podeCriar ? [{ to: "/cursos/painel", rotulo: "Painel", icone: BarChart3, soLateral: true }] : []),
     { to: "/cursos/perfil", rotulo: "Perfil", icone: UserRound },
   ];
   const ativo = (i: ItemNav) =>
@@ -146,7 +147,7 @@ function CursosLayout() {
             className="lg:hidden fixed inset-x-0 bottom-0 z-40 border-t border-border/70 bg-background/95 backdrop-blur-xl pb-safe"
           >
             <ul className="mx-auto flex max-w-lg">
-              {itens.map((i) => {
+              {itens.filter((i) => !i.soLateral).map((i) => {
                 const Icone = i.icone;
                 const a = ativo(i);
                 return (

@@ -107,5 +107,52 @@ export async function rotinaDiariaCursos() {
     const r = await enviarAvisoCurso(p.tipo, p.ref_id);
     resumo[p.tipo] = (resumo[p.tipo] ?? 0) + r.pessoas;
   }
+  resumo.alerta_faltas = await alertasPastorais();
   return resumo;
+}
+
+/**
+ * Cuidado pastoral: o líder da mesa do aluno fica sabendo quando ele falta às duas
+ * últimas aulas presenciais. Uma vez por aluno e por aula; texto de cuidado, não cobrança.
+ */
+async function alertasPastorais() {
+  const { data, error } = await db().rpc("alertas_faltas_pendentes");
+  if (error) throw error;
+  const lista = (data ?? []) as {
+    ref_id: string;
+    lider_id: string;
+    aluno_nome: string;
+    titulo_curso: string;
+    curso_id: string;
+    faltas: number;
+  }[];
+  let enviados = 0;
+  for (const a of lista) {
+    const { data: marcado } = await db()
+      .from("avisos_enviados")
+      .upsert(
+        { tipo: "alerta_faltas", ref_id: a.ref_id, user_id: a.lider_id },
+        { onConflict: "tipo,ref_id,user_id", ignoreDuplicates: true },
+      )
+      .select("user_id");
+    if (!marcado?.length) continue;
+    const primeiro = a.aluno_nome.split(" ")[0];
+    try {
+      await enviarPush(
+        [a.lider_id],
+        {
+          title: `${primeiro} faltou às últimas aulas`,
+          body: `${a.aluno_nome} não esteve nas ${a.faltas} últimas aulas de ${a.titulo_curso}. Que tal uma palavra de cuidado?`,
+          url: "/cursos",
+          type: "announcement",
+          tag: `curso-alerta-${a.ref_id}`,
+        },
+        { audience: `curso:${a.curso_id}:lider` },
+      );
+      enviados++;
+    } catch (e) {
+      console.warn("[Cursos] alerta não entregue:", (e as Error).message);
+    }
+  }
+  return enviados;
 }

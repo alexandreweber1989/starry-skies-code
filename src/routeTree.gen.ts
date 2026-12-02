@@ -49,6 +49,7 @@ import { Route as AuthenticatedCursosIndexRouteImport } from './routes/_authenti
 import { Route as AuthenticatedCursosConfiguracoesRouteImport } from './routes/_authenticated/cursos/configuracoes'
 import { Route as AuthenticatedCursosExplorarRouteImport } from './routes/_authenticated/cursos/explorar'
 import { Route as AuthenticatedCursosMeusRouteImport } from './routes/_authenticated/cursos/meus'
+import { Route as AuthenticatedCursosPainelRouteImport } from './routes/_authenticated/cursos/painel'
 import { Route as AuthenticatedCursosPerfilRouteImport } from './routes/_authenticated/cursos/perfil'
 import { Route as AuthenticatedCursosPresencaRouteImport } from './routes/_authenticated/cursos/presenca'
 import { Route as AuthenticatedKidsRetiradaCheckinIdRouteImport } from './routes/_authenticated/kids-retirada.$checkinId'
@@ -275,6 +276,12 @@ const AuthenticatedCursosMeusRoute = AuthenticatedCursosMeusRouteImport.update({
   path: '/meus',
   getParentRoute: () => AuthenticatedCursosRouteRoute,
 } as any)
+const AuthenticatedCursosPainelRoute =
+  AuthenticatedCursosPainelRouteImport.update({
+    id: '/painel',
+    path: '/painel',
+    getParentRoute: () => AuthenticatedCursosRouteRoute,
+  } as any)
 const AuthenticatedCursosPerfilRoute =
   AuthenticatedCursosPerfilRouteImport.update({
     id: '/perfil',
@@ -427,6 +434,7 @@ export interface FileRoutesByFullPath {
   '/cursos/configuracoes': typeof AuthenticatedCursosConfiguracoesRoute
   '/cursos/explorar': typeof AuthenticatedCursosExplorarRoute
   '/cursos/meus': typeof AuthenticatedCursosMeusRoute
+  '/cursos/painel': typeof AuthenticatedCursosPainelRoute
   '/cursos/perfil': typeof AuthenticatedCursosPerfilRoute
   '/cursos/presenca': typeof AuthenticatedCursosPresencaRoute
   '/kids-retirada/$checkinId': typeof AuthenticatedKidsRetiradaCheckinIdRoute
@@ -487,6 +495,7 @@ export interface FileRoutesByTo {
   '/cursos/configuracoes': typeof AuthenticatedCursosConfiguracoesRoute
   '/cursos/explorar': typeof AuthenticatedCursosExplorarRoute
   '/cursos/meus': typeof AuthenticatedCursosMeusRoute
+  '/cursos/painel': typeof AuthenticatedCursosPainelRoute
   '/cursos/perfil': typeof AuthenticatedCursosPerfilRoute
   '/cursos/presenca': typeof AuthenticatedCursosPresencaRoute
   '/kids-retirada/$checkinId': typeof AuthenticatedKidsRetiradaCheckinIdRoute
@@ -550,6 +559,7 @@ export interface FileRoutesById {
   '/_authenticated/cursos/configuracoes': typeof AuthenticatedCursosConfiguracoesRoute
   '/_authenticated/cursos/explorar': typeof AuthenticatedCursosExplorarRoute
   '/_authenticated/cursos/meus': typeof AuthenticatedCursosMeusRoute
+  '/_authenticated/cursos/painel': typeof AuthenticatedCursosPainelRoute
   '/_authenticated/cursos/perfil': typeof AuthenticatedCursosPerfilRoute
   '/_authenticated/cursos/presenca': typeof AuthenticatedCursosPresencaRoute
   '/_authenticated/kids-retirada/$checkinId': typeof AuthenticatedKidsRetiradaCheckinIdRoute
@@ -613,6 +623,7 @@ export interface FileRouteTypes {
     | '/cursos/configuracoes'
     | '/cursos/explorar'
     | '/cursos/meus'
+    | '/cursos/painel'
     | '/cursos/perfil'
     | '/cursos/presenca'
     | '/kids-retirada/$checkinId'
@@ -673,6 +684,7 @@ export interface FileRouteTypes {
     | '/cursos/configuracoes'
     | '/cursos/explorar'
     | '/cursos/meus'
+    | '/cursos/painel'
     | '/cursos/perfil'
     | '/cursos/presenca'
     | '/kids-retirada/$checkinId'
@@ -735,6 +747,7 @@ export interface FileRouteTypes {
     | '/_authenticated/cursos/configuracoes'
     | '/_authenticated/cursos/explorar'
     | '/_authenticated/cursos/meus'
+    | '/_authenticated/cursos/painel'
     | '/_authenticated/cursos/perfil'
     | '/_authenticated/cursos/presenca'
     | '/_authenticated/kids-retirada/$checkinId'
@@ -1062,6 +1075,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCursosMeusRouteImport
       parentRoute: typeof AuthenticatedCursosRouteRoute
     }
+    '/_authenticated/cursos/painel': {
+      id: '/_authenticated/cursos/painel'
+      path: '/painel'
+      fullPath: '/cursos/painel'
+      preLoaderRoute: typeof AuthenticatedCursosPainelRouteImport
+      parentRoute: typeof AuthenticatedCursosRouteRoute
+    }
     '/_authenticated/cursos/perfil': {
       id: '/_authenticated/cursos/perfil'
       path: '/perfil'
@@ -1209,6 +1229,7 @@ interface AuthenticatedCursosRouteRouteChildren {
   AuthenticatedCursosConfiguracoesRoute: typeof AuthenticatedCursosConfiguracoesRoute
   AuthenticatedCursosExplorarRoute: typeof AuthenticatedCursosExplorarRoute
   AuthenticatedCursosMeusRoute: typeof AuthenticatedCursosMeusRoute
+  AuthenticatedCursosPainelRoute: typeof AuthenticatedCursosPainelRoute
   AuthenticatedCursosPerfilRoute: typeof AuthenticatedCursosPerfilRoute
   AuthenticatedCursosPresencaRoute: typeof AuthenticatedCursosPresencaRoute
   AuthenticatedCursosIndexRoute: typeof AuthenticatedCursosIndexRoute
@@ -1225,6 +1246,7 @@ const AuthenticatedCursosRouteRouteChildren: AuthenticatedCursosRouteRouteChildr
       AuthenticatedCursosConfiguracoesRoute,
     AuthenticatedCursosExplorarRoute: AuthenticatedCursosExplorarRoute,
     AuthenticatedCursosMeusRoute: AuthenticatedCursosMeusRoute,
+    AuthenticatedCursosPainelRoute: AuthenticatedCursosPainelRoute,
     AuthenticatedCursosPerfilRoute: AuthenticatedCursosPerfilRoute,
     AuthenticatedCursosPresencaRoute: AuthenticatedCursosPresencaRoute,
     AuthenticatedCursosIndexRoute: AuthenticatedCursosIndexRoute,

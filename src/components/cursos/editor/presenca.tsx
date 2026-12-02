@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { CalendarDays, CalendarPlus, ClipboardCheck, MapPin, QrCode, Trash2, UsersRound } from "lucide-react";
+import { CalendarDays, CalendarPlus, Download, ClipboardCheck, MapPin, QrCode, Trash2, UsersRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -26,6 +26,7 @@ import {
   useFrequencia,
   type Encontro,
 } from "@/lib/cursos/presenca";
+import { exportarFrequencia } from "@/lib/cursos/painel";
 import { cn } from "@/lib/utils";
 
 /** Aba "Presença" do editor do curso: encontros presenciais, chamada e frequência. */
@@ -152,6 +153,13 @@ export function EditorPresenca({ curso }: { curso: Curso }) {
           <p className="text-sm text-muted-foreground">
             Contam só as aulas com a chamada encerrada.
           </p>
+          <Button
+            variant="outline"
+            className="mt-2 h-10 rounded-full"
+            onClick={() => exportarFrequencia(curso.id, curso.titulo).catch((e) => toast.error(mensagemErro(e)))}
+          >
+            <Download className="h-4 w-4" aria-hidden /> Baixar planilha de frequência
+          </Button>
         </div>
         {frequencia.isLoading ? (
           <div className="h-24 rounded-2xl bg-muted animate-pulse" />
