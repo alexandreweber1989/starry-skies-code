@@ -1,4 +1,4 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ImagePlus, Loader2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -56,6 +56,7 @@ export function EditorDados({ curso }: { curso: Curso }) {
           sequencial: f.sequencial,
           emite_certificado: f.emite_certificado,
           permite_pular: f.permite_pular,
+          pre_requisito: f.pre_requisito ?? null,
           frequencia_minima: Math.min(100, Math.max(1, Math.round(f.frequencia_minima ?? 75))),
           ...(isAdmin ? { destaque: f.destaque } : {}),
         })
@@ -269,6 +270,8 @@ export function EditorDados({ curso }: { curso: Curso }) {
         )}
       </div>
 
+      <PreRequisito valor={f.pre_requisito ?? null} cursoId={curso.id} onChange={(v) => set("pre_requisito", v)} />
+
       <EquipeCurso curso={curso} />
 
       <EncerrarCurso curso={curso} />
@@ -325,6 +328,47 @@ function EncerrarCurso({ curso }: { curso: Curso }) {
       <Button variant="outline" className="h-11 rounded-full" onClick={alternar} disabled={enviando}>
         {enviando ? "Salvando…" : encerrado ? "Reabrir curso" : "Encerrar e emitir certificados"}
       </Button>
+    </div>
+  );
+}
+
+/** Curso que precisa estar concluído antes deste (trilha de formação). */
+function PreRequisito({
+  valor,
+  cursoId,
+  onChange,
+}: {
+  valor: string | null;
+  cursoId: string;
+  onChange: (v: string | null) => void;
+}) {
+  const { data } = useQuery({
+    queryKey: ["cursos", "para-pre-requisito"],
+    queryFn: async () => {
+      const { data, error } = await cursosDb().from("cursos").select("id, titulo").neq("status", "arquivado").order("titulo");
+      if (error) throw error;
+      return (data ?? []) as { id: string; titulo: string }[];
+    },
+  });
+  return (
+    <div className="space-y-2 rounded-2xl border border-border p-4">
+      <Label htmlFor="pre-req">Pré-requisito (opcional)</Label>
+      <select
+        id="pre-req"
+        className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm"
+        value={valor ?? ""}
+        onChange={(e) => onChange(e.target.value || null)}
+      >
+        <option value="">Nenhum: qualquer pessoa pode se inscrever</option>
+        {(data ?? [])
+          .filter((c) => c.id !== cursoId)
+          .map((c) => (
+            <option key={c.id} value={c.id}>
+              Concluir antes: {c.titulo}
+            </option>
+          ))}
+      </select>
+      <p className="text-xs text-muted-foreground">A inscrição só abre para quem já concluiu o curso escolhido.</p>
     </div>
   );
 }

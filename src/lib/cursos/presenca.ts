@@ -5,6 +5,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { cursosDb } from "./db";
 import { avisarTurma } from "./avisos";
+import { eErroDeRede, guardarMarcacao } from "./fila-offline";
 
 export interface Encontro {
   id: string;
@@ -186,8 +187,9 @@ export function useAbrirFecharChamada() {
 
 export function useMarcarPresenca() {
   const invalidar = useInvalidarPresenca();
+  const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({
+    mutationFn: async ({
       encontroId,
       alunoId,
       status,
@@ -195,8 +197,34 @@ export function useMarcarPresenca() {
       encontroId: string;
       alunoId: string;
       status: Exclude<StatusPresenca, "pendente"> | null;
-    }) => rpc<null>("marcar_presenca", { _encontro: encontroId, _aluno: alunoId, _status: status }),
-    onSuccess: invalidar,
+    }) => {
+      // Sem internet: guarda no aparelho e envia quando a conexão voltar.
+      if (typeof navigator !== "undefined" && !navigator.onLine) {
+        guardarMarcacao({ encontroId, alunoId, status });
+        return { offline: true };
+      }
+      try {
+        await rpc<null>("marcar_presenca", { _encontro: encontroId, _aluno: alunoId, _status: status });
+        return { offline: false };
+      } catch (e) {
+        if (!eErroDeRede(e)) throw e;
+        guardarMarcacao({ encontroId, alunoId, status });
+        return { offline: true };
+      }
+    },
+    onMutate: ({ encontroId, alunoId, status }) => {
+      // Mostra na lista na hora (vale também sem internet).
+      qc.setQueryData<LinhaChamada[]>(chavesPresenca.chamada(encontroId), (lista) =>
+        lista?.map((l) =>
+          l.aluno_id === alunoId
+            ? { ...l, status: status ?? "pendente", metodo: status ? "manual" : null, marcado_em: new Date().toISOString() }
+            : l,
+        ),
+      );
+    },
+    onSuccess: (r) => {
+      if (!r.offline) invalidar();
+    },
   });
 }
 

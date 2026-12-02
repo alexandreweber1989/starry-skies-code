@@ -24,6 +24,8 @@ import { BarraProgresso, EstadoVazio, ICONE_TIPO } from "@/components/cursos/ui"
 import { Markdown } from "@/components/cursos/markdown";
 import { YoutubePlayer } from "@/components/cursos/youtube-player";
 import { AulaAoVivo } from "@/components/cursos/aula-ao-vivo";
+import { Questionario } from "@/components/cursos/questionario";
+import { DuvidasDaAula } from "@/components/cursos/duvidas";
 import { cursosDb, mensagemErro, type Aula, type Material } from "@/lib/cursos/db";
 import { materialTrancado, situacaoDasAulas } from "@/lib/cursos/liberacao";
 import {
@@ -372,6 +374,8 @@ function PaginaAula() {
                 a.tipo === "texto" && <p className="text-muted-foreground">Esta aula ainda não tem texto.</p>
               )}
 
+              {!trancada && (a.questionario?.length ?? 0) > 0 && <Questionario perguntas={a.questionario!} />}
+
               {!trancada && (materiais.data?.length ?? 0) > 0 && (
                 <section aria-labelledby="materiais" className="space-y-2">
                   <h2 id="materiais" className="flex items-center gap-2 font-semibold">
@@ -397,6 +401,7 @@ function PaginaAula() {
                   </ul>
                 </section>
               )}
+              {(matriculado || professor) && <DuvidasDaAula aulaId={a.id} professor={!!professor} />}
             </article>
 
             {/* Barra de ações */}

@@ -9,6 +9,8 @@ import { Input } from "@/components/ui/input";
 import { BarraProgresso, EstadoVazio } from "@/components/cursos/ui";
 import { cursosDb, mensagemErro, type AlunoDoCurso, type Curso } from "@/lib/cursos/db";
 import { cn } from "@/lib/utils";
+import { DuvidasPendentes } from "@/components/cursos/duvidas";
+import { LinkInscricao } from "./link-inscricao";
 
 const STATUS: Record<string, string> = {
   ativa: "Cursando",
@@ -57,6 +59,8 @@ export function EditorAlunos({ curso }: { curso: Curso }) {
       {curso.status !== "publicado" && (
         <p className="rounded-xl bg-muted px-4 py-3 text-sm">Publique o curso para poder matricular pessoas.</p>
       )}
+      <DuvidasPendentes cursoId={curso.id} />
+      <LinkInscricao curso={curso} />
       {pedidos.length > 0 && (
         <section className="space-y-2 rounded-2xl border border-amber-300 bg-amber-50/60 p-4">
           <h3 className="text-sm font-semibold">

@@ -9,14 +9,24 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { capaYoutube, cursosDb, extrairYoutubeId, mensagemErro, type Aula, type Material, type TipoAula } from "@/lib/cursos/db";
+import {
+  capaYoutube,
+  cursosDb,
+  extrairYoutubeId,
+  mensagemErro,
+  type Aula,
+  type Material,
+  type Pergunta,
+  type TipoAula,
+} from "@/lib/cursos/db";
+import { GerarComIa } from "./gerar-com-ia";
 import { cn } from "@/lib/utils";
 import { SeloVideo, formatarSegundos, useInfoVideo } from "./video-info";
 
 type Rascunho = Pick<
   Aula,
   "titulo" | "tipo" | "youtube_id" | "conteudo" | "duracao_min" | "duracao_seg" | "publicada" | "live_inicio" | "live_status"
->;
+> & { questionario?: Pergunta[] | null };
 
 const VAZIO: Rascunho = {
   titulo: "",
@@ -103,6 +113,7 @@ export function AulaDialog({
         duracao_min: f.duracao_min || 0,
         duracao_seg: usaVideo && idVideo === aula?.youtube_id ? (f.duracao_seg ?? null) : usaVideo ? (info.data?.duracao_seg ?? null) : null,
         publicada: f.publicada,
+        questionario: f.questionario?.length ? f.questionario : null,
         live_inicio: f.tipo === "ao_vivo" ? f.live_inicio : null,
         ...(f.tipo === "ao_vivo" ? { live_status: f.live_status ?? "agendada" } : {}),
       };
@@ -269,6 +280,49 @@ export function AulaDialog({
             />
             <p className="text-xs text-muted-foreground">Use “##” para títulos, “-” para listas e “&gt;” para destacar um versículo.</p>
           </div>
+
+          {aula && (
+            <GerarComIa
+              aulaId={aula.id}
+              onGerado={(resumo, perguntas) =>
+                setF((x) => ({
+                  ...x,
+                  conteudo: x.conteudo?.trim() ? `${x.conteudo.trim()}\n\n${resumo}` : resumo,
+                  questionario: perguntas,
+                }))
+              }
+            />
+          )}
+
+          {(f.questionario?.length ?? 0) > 0 && (
+            <div className="space-y-2 rounded-2xl border border-border p-4">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-sm font-medium">Perguntas de revisão ({f.questionario!.length})</p>
+                <Button type="button" variant="ghost" size="sm" onClick={() => setF((x) => ({ ...x, questionario: null }))}>
+                  Remover todas
+                </Button>
+              </div>
+              <ol className="list-decimal space-y-2 pl-5 text-sm">
+                {f.questionario!.map((q, i) => (
+                  <li key={i}>
+                    <Input
+                      value={q.pergunta}
+                      aria-label={`Pergunta ${i + 1}`}
+                      onChange={(e) =>
+                        setF((x) => ({
+                          ...x,
+                          questionario: x.questionario!.map((y, j) => (j === i ? { ...y, pergunta: e.target.value } : y)),
+                        }))
+                      }
+                    />
+                    <span className="mt-1 block text-xs text-muted-foreground">
+                      Resposta: {q.alternativas[q.correta]}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
 
           <label className="flex min-h-[56px] items-center justify-between gap-4 rounded-2xl border border-border px-4 py-3">
             <span className="text-sm">

@@ -47,6 +47,8 @@ export interface Curso {
   encerrado_em?: string | null;
   /** Curso de onde esta turma foi copiada. */
   turma_de?: string | null;
+  /** Curso que precisa estar concluído antes (trilha de formação). */
+  pre_requisito?: string | null;
   criado_por: string;
   publicado_em: string | null;
   created_at: string;
@@ -83,6 +85,15 @@ export interface Aula {
   presencial?: boolean;
   /** false = aluno vê o título, mas o material fica "em breve" até o professor liberar. */
   conteudo_liberado?: boolean;
+  /** Perguntas de revisão (geradas com IA e revisadas pelo professor). */
+  questionario?: Pergunta[] | null;
+}
+
+export interface Pergunta {
+  pergunta: string;
+  alternativas: string[];
+  correta: number;
+  explicacao: string;
 }
 
 /** A aula conta para progresso/certificado? (live só depois de virar gravação) — espelha cursos.conta_progresso */

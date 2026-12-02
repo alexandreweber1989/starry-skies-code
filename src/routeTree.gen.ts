@@ -43,6 +43,7 @@ import { Route as AuthenticatedRedesRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedVisitantesRouteImport } from './routes/_authenticated/visitantes'
 import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
 import { Route as CertificadoCodigoRouteImport } from './routes/certificado.$codigo'
+import { Route as InscricaoCodigoRouteImport } from './routes/inscricao.$codigo'
 import { Route as KidsVisitanteRouteImport } from './routes/kids.visitante'
 import { Route as TelaoCodigoRouteImport } from './routes/telao.$codigo'
 import { Route as AuthenticatedCursosIndexRouteImport } from './routes/_authenticated/cursos/index'
@@ -243,6 +244,11 @@ const CertificadoCodigoRoute = CertificadoCodigoRouteImport.update({
   path: '/certificado/$codigo',
   getParentRoute: () => rootRouteImport,
 } as any)
+const InscricaoCodigoRoute = InscricaoCodigoRouteImport.update({
+  id: '/inscricao/$codigo',
+  path: '/inscricao/$codigo',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const KidsVisitanteRoute = KidsVisitanteRouteImport.update({
   id: '/kids/visitante',
   path: '/kids/visitante',
@@ -429,6 +435,7 @@ export interface FileRoutesByFullPath {
   '/visitantes': typeof AuthenticatedVisitantesRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/certificado/$codigo': typeof CertificadoCodigoRoute
+  '/inscricao/$codigo': typeof InscricaoCodigoRoute
   '/kids/visitante': typeof KidsVisitanteRoute
   '/telao/$codigo': typeof TelaoCodigoRoute
   '/cursos/configuracoes': typeof AuthenticatedCursosConfiguracoesRoute
@@ -490,6 +497,7 @@ export interface FileRoutesByTo {
   '/visitantes': typeof AuthenticatedVisitantesRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/certificado/$codigo': typeof CertificadoCodigoRoute
+  '/inscricao/$codigo': typeof InscricaoCodigoRoute
   '/kids/visitante': typeof KidsVisitanteRoute
   '/telao/$codigo': typeof TelaoCodigoRoute
   '/cursos/configuracoes': typeof AuthenticatedCursosConfiguracoesRoute
@@ -554,6 +562,7 @@ export interface FileRoutesById {
   '/_authenticated/visitantes': typeof AuthenticatedVisitantesRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/certificado/$codigo': typeof CertificadoCodigoRoute
+  '/inscricao/$codigo': typeof InscricaoCodigoRoute
   '/kids/visitante': typeof KidsVisitanteRoute
   '/telao/$codigo': typeof TelaoCodigoRoute
   '/_authenticated/cursos/configuracoes': typeof AuthenticatedCursosConfiguracoesRoute
@@ -618,6 +627,7 @@ export interface FileRouteTypes {
     | '/visitantes'
     | '/auth/callback'
     | '/certificado/$codigo'
+    | '/inscricao/$codigo'
     | '/kids/visitante'
     | '/telao/$codigo'
     | '/cursos/configuracoes'
@@ -679,6 +689,7 @@ export interface FileRouteTypes {
     | '/visitantes'
     | '/auth/callback'
     | '/certificado/$codigo'
+    | '/inscricao/$codigo'
     | '/kids/visitante'
     | '/telao/$codigo'
     | '/cursos/configuracoes'
@@ -742,6 +753,7 @@ export interface FileRouteTypes {
     | '/_authenticated/visitantes'
     | '/auth/callback'
     | '/certificado/$codigo'
+    | '/inscricao/$codigo'
     | '/kids/visitante'
     | '/telao/$codigo'
     | '/_authenticated/cursos/configuracoes'
@@ -780,6 +792,7 @@ export interface RootRouteChildren {
   InstalarRoute: typeof InstalarRoute
   PresencaRoute: typeof PresencaRoute
   CertificadoCodigoRoute: typeof CertificadoCodigoRoute
+  InscricaoCodigoRoute: typeof InscricaoCodigoRoute
   KidsVisitanteRoute: typeof KidsVisitanteRoute
   TelaoCodigoRoute: typeof TelaoCodigoRoute
   ApiCronCursosRoute: typeof ApiCronCursosRoute
@@ -1031,6 +1044,13 @@ declare module '@tanstack/react-router' {
       path: '/certificado/$codigo'
       fullPath: '/certificado/$codigo'
       preLoaderRoute: typeof CertificadoCodigoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/inscricao/$codigo': {
+      id: '/inscricao/$codigo'
+      path: '/inscricao/$codigo'
+      fullPath: '/inscricao/$codigo'
+      preLoaderRoute: typeof InscricaoCodigoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/kids/visitante': {
@@ -1360,6 +1380,7 @@ const rootRouteChildren: RootRouteChildren = {
   InstalarRoute: InstalarRoute,
   PresencaRoute: PresencaRoute,
   CertificadoCodigoRoute: CertificadoCodigoRoute,
+  InscricaoCodigoRoute: InscricaoCodigoRoute,
   KidsVisitanteRoute: KidsVisitanteRoute,
   TelaoCodigoRoute: TelaoCodigoRoute,
   ApiCronCursosRoute: ApiCronCursosRoute,
