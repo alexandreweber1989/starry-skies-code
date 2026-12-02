@@ -28,7 +28,20 @@ export function EditorAlunos({ curso }: { curso: Curso }) {
     },
   });
   const [aberto, setAberto] = useState(false);
-  const lista = (alunos.data ?? []).filter((a) => a.status !== "cancelada");
+  const qc = useQueryClient();
+  const lista = (alunos.data ?? []).filter((a) => !["cancelada", "pendente", "recusada"].includes(a.status));
+  const pedidos = (alunos.data ?? []).filter((a) => a.status === "pendente");
+
+  async function responder(alunoId: string, aprovar: boolean) {
+    const { error } = await cursosDb().rpc("responder_matricula", {
+      _curso: curso.id,
+      _aluno: alunoId,
+      _aprovar: aprovar,
+    });
+    if (error) return toast.error(mensagemErro(error));
+    toast.success(aprovar ? "Pedido aceito. A pessoa já pode começar." : "Pedido recusado.");
+    qc.invalidateQueries({ queryKey: ["cursos", "alunos", curso.id] });
+  }
   const concluiram = lista.filter((a) => a.status === "concluida").length;
 
   return (
@@ -43,6 +56,30 @@ export function EditorAlunos({ curso }: { curso: Curso }) {
       </div>
       {curso.status !== "publicado" && (
         <p className="rounded-xl bg-muted px-4 py-3 text-sm">Publique o curso para poder matricular pessoas.</p>
+      )}
+      {pedidos.length > 0 && (
+        <section className="space-y-2 rounded-2xl border border-amber-300 bg-amber-50/60 p-4">
+          <h3 className="text-sm font-semibold">
+            {pedidos.length} {pedidos.length === 1 ? "pedido" : "pedidos"} para participar
+          </h3>
+          <ul className="divide-y divide-amber-200">
+            {pedidos.map((p) => (
+              <li key={p.aluno_id} className="flex flex-wrap items-center gap-3 py-2">
+                <Avatar className="h-9 w-9">
+                  {p.avatar_url && <AvatarImage src={p.avatar_url} alt="" />}
+                  <AvatarFallback>{p.nome.slice(0, 1).toUpperCase()}</AvatarFallback>
+                </Avatar>
+                <span className="min-w-0 flex-1 truncate text-sm font-medium">{p.nome}</span>
+                <Button size="sm" className="h-10 rounded-full" onClick={() => responder(p.aluno_id, true)}>
+                  <Check className="h-4 w-4" aria-hidden /> Aceitar
+                </Button>
+                <Button size="sm" variant="ghost" className="h-10 rounded-full" onClick={() => responder(p.aluno_id, false)}>
+                  Recusar
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
       {alunos.isLoading ? (
         <div className="h-24 rounded-2xl bg-muted animate-pulse" />

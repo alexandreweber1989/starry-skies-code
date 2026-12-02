@@ -55,6 +55,7 @@ import { Route as AuthenticatedKidsRetiradaCheckinIdRouteImport } from './routes
 import { Route as AuthenticatedKidsRelatoriosRouteImport } from './routes/_authenticated/kids.relatorios'
 import { Route as AuthenticatedMinisteriosIndexRouteImport } from './routes/_authenticated/ministerios.index'
 import { Route as AuthenticatedMinisteriosSlugRouteImport } from './routes/_authenticated/ministerios.$slug'
+import { Route as ApiCronCursosRouteImport } from './routes/api/cron/cursos'
 import { Route as ApiPublicImportCifraRouteImport } from './routes/api/public/import-cifra'
 import { Route as ApiPublicKidsVisitorRouteImport } from './routes/api/public/kids-visitor'
 import { Route as ApiPublicLiveStatusRouteImport } from './routes/api/public/live-status'
@@ -310,6 +311,11 @@ const AuthenticatedMinisteriosSlugRoute =
     path: '/ministerios/$slug',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const ApiCronCursosRoute = ApiCronCursosRouteImport.update({
+  id: '/api/cron/cursos',
+  path: '/api/cron/cursos',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicImportCifraRoute = ApiPublicImportCifraRouteImport.update({
   id: '/api/public/import-cifra',
   path: '/api/public/import-cifra',
@@ -426,6 +432,7 @@ export interface FileRoutesByFullPath {
   '/kids-retirada/$checkinId': typeof AuthenticatedKidsRetiradaCheckinIdRoute
   '/kids/relatorios': typeof AuthenticatedKidsRelatoriosRoute
   '/ministerios/$slug': typeof AuthenticatedMinisteriosSlugRoute
+  '/api/cron/cursos': typeof ApiCronCursosRoute
   '/api/public/import-cifra': typeof ApiPublicImportCifraRoute
   '/api/public/kids-visitor': typeof ApiPublicKidsVisitorRoute
   '/api/public/live-status': typeof ApiPublicLiveStatusRoute
@@ -485,6 +492,7 @@ export interface FileRoutesByTo {
   '/kids-retirada/$checkinId': typeof AuthenticatedKidsRetiradaCheckinIdRoute
   '/kids/relatorios': typeof AuthenticatedKidsRelatoriosRoute
   '/ministerios/$slug': typeof AuthenticatedMinisteriosSlugRoute
+  '/api/cron/cursos': typeof ApiCronCursosRoute
   '/api/public/import-cifra': typeof ApiPublicImportCifraRoute
   '/api/public/kids-visitor': typeof ApiPublicKidsVisitorRoute
   '/api/public/live-status': typeof ApiPublicLiveStatusRoute
@@ -547,6 +555,7 @@ export interface FileRoutesById {
   '/_authenticated/kids-retirada/$checkinId': typeof AuthenticatedKidsRetiradaCheckinIdRoute
   '/_authenticated/kids/relatorios': typeof AuthenticatedKidsRelatoriosRoute
   '/_authenticated/ministerios/$slug': typeof AuthenticatedMinisteriosSlugRoute
+  '/api/cron/cursos': typeof ApiCronCursosRoute
   '/api/public/import-cifra': typeof ApiPublicImportCifraRoute
   '/api/public/kids-visitor': typeof ApiPublicKidsVisitorRoute
   '/api/public/live-status': typeof ApiPublicLiveStatusRoute
@@ -609,6 +618,7 @@ export interface FileRouteTypes {
     | '/kids-retirada/$checkinId'
     | '/kids/relatorios'
     | '/ministerios/$slug'
+    | '/api/cron/cursos'
     | '/api/public/import-cifra'
     | '/api/public/kids-visitor'
     | '/api/public/live-status'
@@ -668,6 +678,7 @@ export interface FileRouteTypes {
     | '/kids-retirada/$checkinId'
     | '/kids/relatorios'
     | '/ministerios/$slug'
+    | '/api/cron/cursos'
     | '/api/public/import-cifra'
     | '/api/public/kids-visitor'
     | '/api/public/live-status'
@@ -729,6 +740,7 @@ export interface FileRouteTypes {
     | '/_authenticated/kids-retirada/$checkinId'
     | '/_authenticated/kids/relatorios'
     | '/_authenticated/ministerios/$slug'
+    | '/api/cron/cursos'
     | '/api/public/import-cifra'
     | '/api/public/kids-visitor'
     | '/api/public/live-status'
@@ -757,6 +769,7 @@ export interface RootRouteChildren {
   CertificadoCodigoRoute: typeof CertificadoCodigoRoute
   KidsVisitanteRoute: typeof KidsVisitanteRoute
   TelaoCodigoRoute: typeof TelaoCodigoRoute
+  ApiCronCursosRoute: typeof ApiCronCursosRoute
   ApiPublicImportCifraRoute: typeof ApiPublicImportCifraRoute
   ApiPublicKidsVisitorRoute: typeof ApiPublicKidsVisitorRoute
   ApiPublicLiveStatusRoute: typeof ApiPublicLiveStatusRoute
@@ -1091,6 +1104,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedMinisteriosSlugRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/cron/cursos': {
+      id: '/api/cron/cursos'
+      path: '/api/cron/cursos'
+      fullPath: '/api/cron/cursos'
+      preLoaderRoute: typeof ApiCronCursosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/import-cifra': {
       id: '/api/public/import-cifra'
       path: '/api/public/import-cifra'
@@ -1320,6 +1340,7 @@ const rootRouteChildren: RootRouteChildren = {
   CertificadoCodigoRoute: CertificadoCodigoRoute,
   KidsVisitanteRoute: KidsVisitanteRoute,
   TelaoCodigoRoute: TelaoCodigoRoute,
+  ApiCronCursosRoute: ApiCronCursosRoute,
   ApiPublicImportCifraRoute: ApiPublicImportCifraRoute,
   ApiPublicKidsVisitorRoute: ApiPublicKidsVisitorRoute,
   ApiPublicLiveStatusRoute: ApiPublicLiveStatusRoute,

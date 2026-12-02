@@ -87,11 +87,17 @@ function PaginaCurso() {
 
   const { curso, modulos, equipe } = data;
   const aceitaLivre = curso.modos_inscricao.includes("livre");
+  const aceitaPedido = curso.modos_inscricao.includes("aprovacao");
+  const porTurma = curso.modos_inscricao.includes("turma");
   const totalMin = curso.carga_horaria_min || publicadas.reduce((s, a) => s + a.duracao_min, 0);
 
   async function onInscrever() {
     try {
-      await inscrever.mutateAsync(cursoId);
+      const m = await inscrever.mutateAsync(cursoId);
+      if ((m as { status?: string } | null)?.status === "pendente") {
+        toast.success("Pedido enviado! O professor vai responder em breve.");
+        return;
+      }
       toast.success("Inscrição feita! Bons estudos.");
       const primeira = publicadas.find((a) => a.tipo !== "ao_vivo");
       if (primeira) navigate({ to: "/cursos/aula/$aulaId", params: { aulaId: primeira.id } });
@@ -130,9 +136,19 @@ function PaginaCurso() {
         </Button>
       );
     }
+    if (aceitaPedido) {
+      return (
+        <Button size="lg" className="h-12 rounded-full px-6" onClick={onInscrever} disabled={inscrever.isPending}>
+          {inscrever.isPending ? "Enviando…" : "Pedir para participar"}
+        </Button>
+      );
+    }
     return (
       <p className="flex items-center gap-2 rounded-2xl bg-muted px-4 py-3 text-sm">
-        <UsersRound className="h-4 w-4 shrink-0" aria-hidden /> A matrícula neste curso é feita pela liderança. Fale com o seu líder de mesa.
+        <UsersRound className="h-4 w-4 shrink-0" aria-hidden />
+        {porTurma
+          ? "A matrícula é feita na turma: vá à aula presencial e confirme sua presença pelo QR code."
+          : "A matrícula neste curso é feita pela liderança. Fale com o seu líder de mesa."}
       </p>
     );
   })();
@@ -293,7 +309,7 @@ function PaginaCurso() {
 
         {/* Lateral */}
         <aside className="space-y-6">
-          {matriculado && <MinhaFrequencia cursoId={cursoId} />}
+          {matriculado && <MinhaFrequencia cursoId={cursoId} tituloCurso={curso.titulo} />}
           {equipe.length > 0 && (
             <section className="rounded-2xl border border-border p-5">
               <h2 className="mb-4 text-[11px] font-bold uppercase tracking-widest text-muted-foreground">

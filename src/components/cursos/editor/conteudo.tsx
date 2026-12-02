@@ -19,6 +19,7 @@ import { Label } from "@/components/ui/label";
 import { ICONE_TIPO } from "@/components/cursos/ui";
 import { cursosDb, mensagemErro, type Aula, type Modulo } from "@/lib/cursos/db";
 import type { CursoCompleto } from "@/lib/cursos/queries";
+import { avisarTurma } from "@/lib/cursos/avisos";
 import { AulaDialog } from "./aula-dialog";
 import { ImportarPlaylist } from "./importar-playlist";
 
@@ -59,6 +60,7 @@ export function EditorConteudo({ dados }: { dados: CursoCompleto }) {
   async function alternarPublicada(a: Aula) {
     const { error } = await cursosDb().from("aulas").update({ publicada: !a.publicada }).eq("id", a.id);
     if (error) return toast.error(mensagemErro(error));
+    if (!a.publicada && a.conteudo_liberado !== false) avisarTurma("material_liberado", a.id);
     atualizar();
   }
 
@@ -66,7 +68,8 @@ export function EditorConteudo({ dados }: { dados: CursoCompleto }) {
     const liberar = a.conteudo_liberado === false;
     const { error } = await cursosDb().from("aulas").update({ conteudo_liberado: liberar }).eq("id", a.id);
     if (error) return toast.error(mensagemErro(error));
-    toast.success(liberar ? "Material liberado para os alunos." : "Material trancado de novo.");
+    toast.success(liberar ? "Material liberado. Os alunos vão receber um aviso." : "Material trancado de novo.");
+    if (liberar) avisarTurma("material_liberado", a.id);
     atualizar();
   }
 

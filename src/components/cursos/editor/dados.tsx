@@ -14,9 +14,16 @@ import { Capa } from "@/components/cursos/ui";
 import { useAuth } from "@/lib/auth-context";
 import { cursosDb, mensagemErro, MODO_ROTULO, NIVEL_ROTULO, type Curso, type ModoInscricao, type NivelCurso } from "@/lib/cursos/db";
 import { useCategorias } from "@/lib/cursos/queries";
+import { EquipeCurso } from "./equipe";
 
-const MODOS_DISPONIVEIS: ModoInscricao[] = ["livre", "lider"];
-const MODOS_EM_BREVE: ModoInscricao[] = ["aprovacao", "turma"];
+const MODOS_DISPONIVEIS: ModoInscricao[] = ["livre", "aprovacao", "lider", "turma"];
+const MODOS_EM_BREVE: ModoInscricao[] = [];
+const DESCRICAO_MODO: Record<ModoInscricao, string> = {
+  livre: "Qualquer membro que vê o curso se inscreve com um toque.",
+  aprovacao: "A pessoa pede para participar e você aceita ou recusa na aba Alunos.",
+  lider: "O líder ou professor inscreve as pessoas.",
+  turma: "Entra na turma quem confirma presença na aula presencial (QR code).",
+};
 
 export function EditorDados({ curso }: { curso: Curso }) {
   const qc = useQueryClient();
@@ -191,7 +198,7 @@ export function EditorDados({ curso }: { curso: Curso }) {
             <span className="text-sm">
               {MODO_ROTULO[m]}
               <span className="block text-xs text-muted-foreground">
-                {m === "livre" ? "Qualquer membro que vê o curso se inscreve com um toque." : "O líder ou professor inscreve as pessoas."}
+                {DESCRICAO_MODO[m]}
               </span>
             </span>
           </label>
@@ -261,6 +268,8 @@ export function EditorDados({ curso }: { curso: Curso }) {
           </label>
         )}
       </div>
+
+      <EquipeCurso curso={curso} />
 
       <EncerrarCurso curso={curso} />
 

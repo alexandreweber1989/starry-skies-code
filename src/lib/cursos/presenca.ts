@@ -4,6 +4,7 @@
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { cursosDb } from "./db";
+import { avisarTurma } from "./avisos";
 
 export interface Encontro {
   id: string;
@@ -175,7 +176,11 @@ export function useAbrirFecharChamada() {
   return useMutation({
     mutationFn: ({ encontroId, abrir }: { encontroId: string; abrir: boolean }) =>
       rpc<Encontro>(abrir ? "abrir_chamada" : "fechar_chamada", { _encontro: encontroId }),
-    onSuccess: invalidar,
+    onSuccess: (_e, v) => {
+      invalidar();
+      // Abriu: avisa a turma que a aula começou. Fechou: avisa quem faltou.
+      avisarTurma(v.abrir ? "aula_comecou" : "faltou", v.encontroId);
+    },
   });
 }
 
@@ -282,9 +287,10 @@ export function useIniciarAula() {
         _titulo: v.titulo?.trim() || null,
         _aula: v.aulaId ?? null,
       }),
-    onSuccess: () => {
+    onSuccess: (e) => {
       qc.invalidateQueries({ queryKey: ["cursos", "encontros"] });
       qc.invalidateQueries({ queryKey: ["cursos", "em-andamento"] });
+      avisarTurma("aula_comecou", e.id);
     },
   });
 }
