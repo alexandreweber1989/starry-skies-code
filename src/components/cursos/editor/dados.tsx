@@ -49,6 +49,7 @@ export function EditorDados({ curso }: { curso: Curso }) {
           sequencial: f.sequencial,
           emite_certificado: f.emite_certificado,
           permite_pular: f.permite_pular,
+          frequencia_minima: Math.min(100, Math.max(1, Math.round(f.frequencia_minima ?? 75))),
           ...(isAdmin ? { destaque: f.destaque } : {}),
         })
         .eq("id", curso.id);
@@ -225,9 +226,30 @@ export function EditorDados({ curso }: { curso: Curso }) {
         <label className="flex min-h-[56px] items-center justify-between gap-4 border-t border-border px-4 py-3">
           <span className="text-sm">
             Emitir certificado
-            <span className="block text-xs text-muted-foreground">PDF com QR code, liberado ao concluir todas as aulas.</span>
+            <span className="block text-xs text-muted-foreground">
+              PDF com QR code, liberado ao concluir {f.frequencia_minima ?? 75}% das aulas (presenciais contam pela presença).
+            </span>
           </span>
           <Switch checked={f.emite_certificado} onCheckedChange={(v) => set("emite_certificado", v)} />
+        </label>
+        <label className="flex min-h-[56px] items-center justify-between gap-4 border-t border-border px-4 py-3">
+          <span className="text-sm">
+            Frequência mínima para o certificado
+            <span className="block text-xs text-muted-foreground">% das aulas que o aluno precisa concluir.</span>
+          </span>
+          <span className="flex items-center gap-1">
+            <Input
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={100}
+              className="h-11 w-20 text-right"
+              value={f.frequencia_minima ?? 75}
+              onChange={(e) => set("frequencia_minima", Number(e.target.value) || 0)}
+              aria-label="Frequência mínima em porcentagem"
+            />
+            <span className="text-sm text-muted-foreground">%</span>
+          </span>
         </label>
         {isAdmin && (
           <label className="flex min-h-[56px] items-center justify-between gap-4 border-t border-border px-4 py-3">
@@ -240,11 +262,60 @@ export function EditorDados({ curso }: { curso: Curso }) {
         )}
       </div>
 
+      <EncerrarCurso curso={curso} />
+
       <div className="sticky bottom-20 z-10 lg:bottom-4">
         <Button className="h-12 w-full rounded-full shadow-lg sm:w-auto sm:px-8" onClick={salvar} disabled={!alterado || salvando}>
           {salvando ? "Salvando…" : alterado ? "Salvar alterações" : "Tudo salvo"}
         </Button>
       </div>
+    </div>
+  );
+}
+
+/**
+ * Encerrar o curso: com aulas presenciais, o total de aulas cresce enquanto a turma acontece,
+ * então o certificado só sai quando o professor encerra (aí vale a % mínima).
+ */
+function EncerrarCurso({ curso }: { curso: Curso }) {
+  const qc = useQueryClient();
+  const [enviando, setEnviando] = useState(false);
+  const encerrado = !!curso.encerrado_em;
+
+  async function alternar() {
+    if (!encerrado && !window.confirm("Encerrar o curso e emitir os certificados de quem atingiu a frequência mínima?"))
+      return;
+    setEnviando(true);
+    try {
+      const { data, error } = await cursosDb().rpc("encerrar_curso", { _curso: curso.id, _encerrar: !encerrado });
+      if (error) throw error;
+      const r = data as { encerrado: boolean; concluintes: number };
+      toast.success(
+        r.encerrado
+          ? `Curso encerrado. ${r.concluintes} ${r.concluintes === 1 ? "aluno concluiu" : "alunos concluíram"}.`
+          : "Curso reaberto.",
+      );
+      qc.invalidateQueries({ queryKey: ["cursos"] });
+    } catch (e) {
+      toast.error(mensagemErro(e));
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-3 rounded-2xl border border-border p-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="text-sm">
+        <div className="font-medium">{encerrado ? "Curso encerrado" : "Encerrar o curso"}</div>
+        <p className="text-xs text-muted-foreground">
+          {encerrado
+            ? `Encerrado em ${new Date(curso.encerrado_em!).toLocaleDateString("pt-BR")}. Quem atingiu a frequência mínima já recebeu o certificado.`
+            : "Em cursos com aulas presenciais, o certificado sai quando você encerra a turma."}
+        </p>
+      </div>
+      <Button variant="outline" className="h-11 rounded-full" onClick={alternar} disabled={enviando}>
+        {enviando ? "Salvando…" : encerrado ? "Reabrir curso" : "Encerrar e emitir certificados"}
+      </Button>
     </div>
   );
 }

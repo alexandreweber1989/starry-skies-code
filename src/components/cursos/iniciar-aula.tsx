@@ -91,7 +91,7 @@ function JanelaIniciar({ cursoId, onFechar }: { cursoId: string; onFechar: () =>
   // Sugere a primeira aula do conteúdo que ainda não teve chamada.
   useEffect(() => {
     if (escolha !== null || curso.isLoading || encontros.isLoading) return;
-    const sugestao = aulas.find((a) => !usadas.has(a.id));
+    const sugestao = aulas.find((a) => !usadas.has(a.id) && !a.presencial);
     setEscolha(sugestao ? sugestao.id : OUTRA);
     setTitulo(sugestao ? sugestao.titulo : `Aula ${proximoNumero}`);
   }, [escolha, curso.isLoading, encontros.isLoading, aulas, usadas, proximoNumero]);
@@ -109,6 +109,8 @@ function JanelaIniciar({ cursoId, onFechar }: { cursoId: string; onFechar: () =>
       {
         onSuccess: (e) => {
           onFechar();
+          if (escolha === OUTRA)
+            toast.success("Aula criada no conteúdo do curso. Libere o material quando quiser.");
           navigate({ to: "/cursos/chamada/$encontroId", params: { encontroId: e.id } });
         },
         onError: (err) => toast.error(mensagemErro(err)),
@@ -125,7 +127,7 @@ function JanelaIniciar({ cursoId, onFechar }: { cursoId: string; onFechar: () =>
           <DialogHeader>
             <DialogTitle>Qual aula você vai dar agora?</DialogTitle>
             <DialogDescription>
-              A chamada abre na hora e fica ligada a esta aula. Os alunos confirmam pelo QR code.
+              A chamada abre na hora e fica ligada a esta aula. Quem confirmar presença já tem a aula concluída.
             </DialogDescription>
           </DialogHeader>
 
@@ -145,8 +147,8 @@ function JanelaIniciar({ cursoId, onFechar }: { cursoId: string; onFechar: () =>
               <Opcao
                 ativa={escolha === OUTRA}
                 onClick={() => escolher(OUTRA)}
-                titulo="Outra aula (só presença)"
-                detalhe="Sem conteúdo ligado — você dá o nome"
+                titulo="Nova aula"
+                detalhe="Cria a aula no conteúdo (módulo Aulas presenciais). O material você coloca e libera depois."
               />
             </div>
           )}

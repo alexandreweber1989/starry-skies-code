@@ -9,8 +9,10 @@ import {
   Download,
   ExternalLink,
   ListVideo,
+  Hourglass,
   Lock,
   Paperclip,
+  Users,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -23,7 +25,7 @@ import { Markdown } from "@/components/cursos/markdown";
 import { YoutubePlayer } from "@/components/cursos/youtube-player";
 import { AulaAoVivo } from "@/components/cursos/aula-ao-vivo";
 import { cursosDb, mensagemErro, type Aula, type Material } from "@/lib/cursos/db";
-import { situacaoDasAulas } from "@/lib/cursos/liberacao";
+import { materialTrancado, situacaoDasAulas } from "@/lib/cursos/liberacao";
 import {
   salvarPosicao,
   useConcluirAula,
@@ -119,8 +121,11 @@ function PaginaAula() {
     [curso.data, publicadas, meuProgresso, matriculado, professor],
   );
   const estado = sit?.situacao.get(aulaId);
+  const itemEmenta0 = (curso.data?.aulas ?? []).find((x) => x.id === aulaId);
+  const trancada = !!itemEmenta0 && materialTrancado(itemEmenta0, !!professor);
+  const presencial = !!(aula.data?.presencial ?? itemEmenta0?.presencial);
   const liberada = estado === "liberada" || estado === "concluida" || (!!professor && !!aula.data);
-  const materiais = useMateriais(aulaId, liberada);
+  const materiais = useMateriais(aulaId, liberada && !trancada);
 
   const indice = publicadas.findIndex((a) => a.id === aulaId);
   const anterior = indice > 0 ? publicadas[indice - 1] : null;
@@ -135,6 +140,7 @@ function PaginaAula() {
   // Pode concluir? Vídeo: assistido até faltar 25 s ou 90% (o banco confere de novo).
   const podeConcluir = (() => {
     const x = aula.data;
+    if (x?.presencial && !professor) return false;
     if (!x || jaConcluida || permitePular) return true;
     if (x.tipo === "ao_vivo" && x.live_status !== "gravada") return false;
     if (!x.youtube_id) return true;
@@ -195,7 +201,16 @@ function PaginaAula() {
             <ul>
               {doModulo.map((x) => {
                 const s = sit?.situacao.get(x.id) ?? "bloqueada";
-                const Icone = s === "concluida" ? CheckCircle2 : s === "bloqueada" ? Lock : ICONE_TIPO[x.tipo];
+                const Icone =
+                  s === "concluida"
+                    ? CheckCircle2
+                    : s === "bloqueada"
+                      ? Lock
+                      : materialTrancado(x, !!professor)
+                        ? Hourglass
+                        : x.presencial
+                          ? Users
+                          : ICONE_TIPO[x.tipo];
                 const atual = x.id === aulaId;
                 const corpo = (
                   <>
@@ -327,13 +342,37 @@ function PaginaAula() {
                 <h1 className="font-serif text-2xl sm:text-3xl leading-tight">{a.titulo}</h1>
               </header>
 
-              {a.conteudo ? (
+              {presencial && (
+                <div
+                  className={cn(
+                    "flex items-start gap-3 rounded-xl border px-4 py-3 text-sm",
+                    jaConcluida ? "border-emerald-300 bg-emerald-50 text-emerald-900" : "border-border bg-muted/40",
+                  )}
+                >
+                  <Users className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+                  <span>
+                    {professor
+                      ? "Aula presencial: conta como concluída para quem está presente na chamada."
+                      : jaConcluida
+                        ? "Você esteve presente nesta aula. Ela já conta como concluída."
+                        : "Aula presencial: ela conta pela sua presença na chamada. Se faltou, você pode estudar o material, mas a falta continua."}
+                  </span>
+                </div>
+              )}
+
+              {trancada ? (
+                <EstadoVazio
+                  icone={Hourglass}
+                  titulo="Material em breve"
+                  texto="O professor ainda vai liberar o conteúdo desta aula (vídeo, slides, resumo ou exercício)."
+                />
+              ) : a.conteudo ? (
                 <Markdown texto={a.conteudo} />
               ) : (
                 a.tipo === "texto" && <p className="text-muted-foreground">Esta aula ainda não tem texto.</p>
               )}
 
-              {(materiais.data?.length ?? 0) > 0 && (
+              {!trancada && (materiais.data?.length ?? 0) > 0 && (
                 <section aria-labelledby="materiais" className="space-y-2">
                   <h2 id="materiais" className="flex items-center gap-2 font-semibold">
                     <Paperclip className="h-4 w-4" aria-hidden /> Materiais da aula
@@ -381,7 +420,11 @@ function PaginaAula() {
                     {concluir.isPending ? (
                       "Salvando…"
                     ) : !podeConcluir && !jaConcluida ? (
-                      a.tipo === "ao_vivo" ? "Conta depois da transmissão" : "Assista ao vídeo para concluir"
+                      presencial
+                        ? "Conta pela presença na aula"
+                        : a.tipo === "ao_vivo"
+                          ? "Conta depois da transmissão"
+                          : "Assista ao vídeo para concluir"
                     ) : jaConcluida ? (
                       <>
                         <CheckCircle2 className="h-5 w-5" aria-hidden /> {proxima ? "Concluída · próxima" : "Concluída"}
