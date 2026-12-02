@@ -43,18 +43,21 @@ import { Route as AuthenticatedRedesRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedVisitantesRouteImport } from './routes/_authenticated/visitantes'
 import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
 import { Route as CertificadoCodigoRouteImport } from './routes/certificado.$codigo'
+import { Route as InscricaoCodigoRouteImport } from './routes/inscricao.$codigo'
 import { Route as KidsVisitanteRouteImport } from './routes/kids.visitante'
 import { Route as TelaoCodigoRouteImport } from './routes/telao.$codigo'
 import { Route as AuthenticatedCursosIndexRouteImport } from './routes/_authenticated/cursos/index'
 import { Route as AuthenticatedCursosConfiguracoesRouteImport } from './routes/_authenticated/cursos/configuracoes'
 import { Route as AuthenticatedCursosExplorarRouteImport } from './routes/_authenticated/cursos/explorar'
 import { Route as AuthenticatedCursosMeusRouteImport } from './routes/_authenticated/cursos/meus'
+import { Route as AuthenticatedCursosPainelRouteImport } from './routes/_authenticated/cursos/painel'
 import { Route as AuthenticatedCursosPerfilRouteImport } from './routes/_authenticated/cursos/perfil'
 import { Route as AuthenticatedCursosPresencaRouteImport } from './routes/_authenticated/cursos/presenca'
 import { Route as AuthenticatedKidsRetiradaCheckinIdRouteImport } from './routes/_authenticated/kids-retirada.$checkinId'
 import { Route as AuthenticatedKidsRelatoriosRouteImport } from './routes/_authenticated/kids.relatorios'
 import { Route as AuthenticatedMinisteriosIndexRouteImport } from './routes/_authenticated/ministerios.index'
 import { Route as AuthenticatedMinisteriosSlugRouteImport } from './routes/_authenticated/ministerios.$slug'
+import { Route as ApiCronCursosRouteImport } from './routes/api/cron/cursos'
 import { Route as ApiPublicImportCifraRouteImport } from './routes/api/public/import-cifra'
 import { Route as ApiPublicKidsVisitorRouteImport } from './routes/api/public/kids-visitor'
 import { Route as ApiPublicLiveStatusRouteImport } from './routes/api/public/live-status'
@@ -241,6 +244,11 @@ const CertificadoCodigoRoute = CertificadoCodigoRouteImport.update({
   path: '/certificado/$codigo',
   getParentRoute: () => rootRouteImport,
 } as any)
+const InscricaoCodigoRoute = InscricaoCodigoRouteImport.update({
+  id: '/inscricao/$codigo',
+  path: '/inscricao/$codigo',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const KidsVisitanteRoute = KidsVisitanteRouteImport.update({
   id: '/kids/visitante',
   path: '/kids/visitante',
@@ -274,6 +282,12 @@ const AuthenticatedCursosMeusRoute = AuthenticatedCursosMeusRouteImport.update({
   path: '/meus',
   getParentRoute: () => AuthenticatedCursosRouteRoute,
 } as any)
+const AuthenticatedCursosPainelRoute =
+  AuthenticatedCursosPainelRouteImport.update({
+    id: '/painel',
+    path: '/painel',
+    getParentRoute: () => AuthenticatedCursosRouteRoute,
+  } as any)
 const AuthenticatedCursosPerfilRoute =
   AuthenticatedCursosPerfilRouteImport.update({
     id: '/perfil',
@@ -310,6 +324,11 @@ const AuthenticatedMinisteriosSlugRoute =
     path: '/ministerios/$slug',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const ApiCronCursosRoute = ApiCronCursosRouteImport.update({
+  id: '/api/cron/cursos',
+  path: '/api/cron/cursos',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicImportCifraRoute = ApiPublicImportCifraRouteImport.update({
   id: '/api/public/import-cifra',
   path: '/api/public/import-cifra',
@@ -416,16 +435,19 @@ export interface FileRoutesByFullPath {
   '/visitantes': typeof AuthenticatedVisitantesRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/certificado/$codigo': typeof CertificadoCodigoRoute
+  '/inscricao/$codigo': typeof InscricaoCodigoRoute
   '/kids/visitante': typeof KidsVisitanteRoute
   '/telao/$codigo': typeof TelaoCodigoRoute
   '/cursos/configuracoes': typeof AuthenticatedCursosConfiguracoesRoute
   '/cursos/explorar': typeof AuthenticatedCursosExplorarRoute
   '/cursos/meus': typeof AuthenticatedCursosMeusRoute
+  '/cursos/painel': typeof AuthenticatedCursosPainelRoute
   '/cursos/perfil': typeof AuthenticatedCursosPerfilRoute
   '/cursos/presenca': typeof AuthenticatedCursosPresencaRoute
   '/kids-retirada/$checkinId': typeof AuthenticatedKidsRetiradaCheckinIdRoute
   '/kids/relatorios': typeof AuthenticatedKidsRelatoriosRoute
   '/ministerios/$slug': typeof AuthenticatedMinisteriosSlugRoute
+  '/api/cron/cursos': typeof ApiCronCursosRoute
   '/api/public/import-cifra': typeof ApiPublicImportCifraRoute
   '/api/public/kids-visitor': typeof ApiPublicKidsVisitorRoute
   '/api/public/live-status': typeof ApiPublicLiveStatusRoute
@@ -475,16 +497,19 @@ export interface FileRoutesByTo {
   '/visitantes': typeof AuthenticatedVisitantesRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/certificado/$codigo': typeof CertificadoCodigoRoute
+  '/inscricao/$codigo': typeof InscricaoCodigoRoute
   '/kids/visitante': typeof KidsVisitanteRoute
   '/telao/$codigo': typeof TelaoCodigoRoute
   '/cursos/configuracoes': typeof AuthenticatedCursosConfiguracoesRoute
   '/cursos/explorar': typeof AuthenticatedCursosExplorarRoute
   '/cursos/meus': typeof AuthenticatedCursosMeusRoute
+  '/cursos/painel': typeof AuthenticatedCursosPainelRoute
   '/cursos/perfil': typeof AuthenticatedCursosPerfilRoute
   '/cursos/presenca': typeof AuthenticatedCursosPresencaRoute
   '/kids-retirada/$checkinId': typeof AuthenticatedKidsRetiradaCheckinIdRoute
   '/kids/relatorios': typeof AuthenticatedKidsRelatoriosRoute
   '/ministerios/$slug': typeof AuthenticatedMinisteriosSlugRoute
+  '/api/cron/cursos': typeof ApiCronCursosRoute
   '/api/public/import-cifra': typeof ApiPublicImportCifraRoute
   '/api/public/kids-visitor': typeof ApiPublicKidsVisitorRoute
   '/api/public/live-status': typeof ApiPublicLiveStatusRoute
@@ -537,16 +562,19 @@ export interface FileRoutesById {
   '/_authenticated/visitantes': typeof AuthenticatedVisitantesRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/certificado/$codigo': typeof CertificadoCodigoRoute
+  '/inscricao/$codigo': typeof InscricaoCodigoRoute
   '/kids/visitante': typeof KidsVisitanteRoute
   '/telao/$codigo': typeof TelaoCodigoRoute
   '/_authenticated/cursos/configuracoes': typeof AuthenticatedCursosConfiguracoesRoute
   '/_authenticated/cursos/explorar': typeof AuthenticatedCursosExplorarRoute
   '/_authenticated/cursos/meus': typeof AuthenticatedCursosMeusRoute
+  '/_authenticated/cursos/painel': typeof AuthenticatedCursosPainelRoute
   '/_authenticated/cursos/perfil': typeof AuthenticatedCursosPerfilRoute
   '/_authenticated/cursos/presenca': typeof AuthenticatedCursosPresencaRoute
   '/_authenticated/kids-retirada/$checkinId': typeof AuthenticatedKidsRetiradaCheckinIdRoute
   '/_authenticated/kids/relatorios': typeof AuthenticatedKidsRelatoriosRoute
   '/_authenticated/ministerios/$slug': typeof AuthenticatedMinisteriosSlugRoute
+  '/api/cron/cursos': typeof ApiCronCursosRoute
   '/api/public/import-cifra': typeof ApiPublicImportCifraRoute
   '/api/public/kids-visitor': typeof ApiPublicKidsVisitorRoute
   '/api/public/live-status': typeof ApiPublicLiveStatusRoute
@@ -599,16 +627,19 @@ export interface FileRouteTypes {
     | '/visitantes'
     | '/auth/callback'
     | '/certificado/$codigo'
+    | '/inscricao/$codigo'
     | '/kids/visitante'
     | '/telao/$codigo'
     | '/cursos/configuracoes'
     | '/cursos/explorar'
     | '/cursos/meus'
+    | '/cursos/painel'
     | '/cursos/perfil'
     | '/cursos/presenca'
     | '/kids-retirada/$checkinId'
     | '/kids/relatorios'
     | '/ministerios/$slug'
+    | '/api/cron/cursos'
     | '/api/public/import-cifra'
     | '/api/public/kids-visitor'
     | '/api/public/live-status'
@@ -658,16 +689,19 @@ export interface FileRouteTypes {
     | '/visitantes'
     | '/auth/callback'
     | '/certificado/$codigo'
+    | '/inscricao/$codigo'
     | '/kids/visitante'
     | '/telao/$codigo'
     | '/cursos/configuracoes'
     | '/cursos/explorar'
     | '/cursos/meus'
+    | '/cursos/painel'
     | '/cursos/perfil'
     | '/cursos/presenca'
     | '/kids-retirada/$checkinId'
     | '/kids/relatorios'
     | '/ministerios/$slug'
+    | '/api/cron/cursos'
     | '/api/public/import-cifra'
     | '/api/public/kids-visitor'
     | '/api/public/live-status'
@@ -719,16 +753,19 @@ export interface FileRouteTypes {
     | '/_authenticated/visitantes'
     | '/auth/callback'
     | '/certificado/$codigo'
+    | '/inscricao/$codigo'
     | '/kids/visitante'
     | '/telao/$codigo'
     | '/_authenticated/cursos/configuracoes'
     | '/_authenticated/cursos/explorar'
     | '/_authenticated/cursos/meus'
+    | '/_authenticated/cursos/painel'
     | '/_authenticated/cursos/perfil'
     | '/_authenticated/cursos/presenca'
     | '/_authenticated/kids-retirada/$checkinId'
     | '/_authenticated/kids/relatorios'
     | '/_authenticated/ministerios/$slug'
+    | '/api/cron/cursos'
     | '/api/public/import-cifra'
     | '/api/public/kids-visitor'
     | '/api/public/live-status'
@@ -755,8 +792,10 @@ export interface RootRouteChildren {
   InstalarRoute: typeof InstalarRoute
   PresencaRoute: typeof PresencaRoute
   CertificadoCodigoRoute: typeof CertificadoCodigoRoute
+  InscricaoCodigoRoute: typeof InscricaoCodigoRoute
   KidsVisitanteRoute: typeof KidsVisitanteRoute
   TelaoCodigoRoute: typeof TelaoCodigoRoute
+  ApiCronCursosRoute: typeof ApiCronCursosRoute
   ApiPublicImportCifraRoute: typeof ApiPublicImportCifraRoute
   ApiPublicKidsVisitorRoute: typeof ApiPublicKidsVisitorRoute
   ApiPublicLiveStatusRoute: typeof ApiPublicLiveStatusRoute
@@ -1007,6 +1046,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CertificadoCodigoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/inscricao/$codigo': {
+      id: '/inscricao/$codigo'
+      path: '/inscricao/$codigo'
+      fullPath: '/inscricao/$codigo'
+      preLoaderRoute: typeof InscricaoCodigoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/kids/visitante': {
       id: '/kids/visitante'
       path: '/kids/visitante'
@@ -1047,6 +1093,13 @@ declare module '@tanstack/react-router' {
       path: '/meus'
       fullPath: '/cursos/meus'
       preLoaderRoute: typeof AuthenticatedCursosMeusRouteImport
+      parentRoute: typeof AuthenticatedCursosRouteRoute
+    }
+    '/_authenticated/cursos/painel': {
+      id: '/_authenticated/cursos/painel'
+      path: '/painel'
+      fullPath: '/cursos/painel'
+      preLoaderRoute: typeof AuthenticatedCursosPainelRouteImport
       parentRoute: typeof AuthenticatedCursosRouteRoute
     }
     '/_authenticated/cursos/perfil': {
@@ -1090,6 +1143,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/ministerios/$slug'
       preLoaderRoute: typeof AuthenticatedMinisteriosSlugRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/api/cron/cursos': {
+      id: '/api/cron/cursos'
+      path: '/api/cron/cursos'
+      fullPath: '/api/cron/cursos'
+      preLoaderRoute: typeof ApiCronCursosRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/public/import-cifra': {
       id: '/api/public/import-cifra'
@@ -1189,6 +1249,7 @@ interface AuthenticatedCursosRouteRouteChildren {
   AuthenticatedCursosConfiguracoesRoute: typeof AuthenticatedCursosConfiguracoesRoute
   AuthenticatedCursosExplorarRoute: typeof AuthenticatedCursosExplorarRoute
   AuthenticatedCursosMeusRoute: typeof AuthenticatedCursosMeusRoute
+  AuthenticatedCursosPainelRoute: typeof AuthenticatedCursosPainelRoute
   AuthenticatedCursosPerfilRoute: typeof AuthenticatedCursosPerfilRoute
   AuthenticatedCursosPresencaRoute: typeof AuthenticatedCursosPresencaRoute
   AuthenticatedCursosIndexRoute: typeof AuthenticatedCursosIndexRoute
@@ -1205,6 +1266,7 @@ const AuthenticatedCursosRouteRouteChildren: AuthenticatedCursosRouteRouteChildr
       AuthenticatedCursosConfiguracoesRoute,
     AuthenticatedCursosExplorarRoute: AuthenticatedCursosExplorarRoute,
     AuthenticatedCursosMeusRoute: AuthenticatedCursosMeusRoute,
+    AuthenticatedCursosPainelRoute: AuthenticatedCursosPainelRoute,
     AuthenticatedCursosPerfilRoute: AuthenticatedCursosPerfilRoute,
     AuthenticatedCursosPresencaRoute: AuthenticatedCursosPresencaRoute,
     AuthenticatedCursosIndexRoute: AuthenticatedCursosIndexRoute,
@@ -1318,8 +1380,10 @@ const rootRouteChildren: RootRouteChildren = {
   InstalarRoute: InstalarRoute,
   PresencaRoute: PresencaRoute,
   CertificadoCodigoRoute: CertificadoCodigoRoute,
+  InscricaoCodigoRoute: InscricaoCodigoRoute,
   KidsVisitanteRoute: KidsVisitanteRoute,
   TelaoCodigoRoute: TelaoCodigoRoute,
+  ApiCronCursosRoute: ApiCronCursosRoute,
   ApiPublicImportCifraRoute: ApiPublicImportCifraRoute,
   ApiPublicKidsVisitorRoute: ApiPublicKidsVisitorRoute,
   ApiPublicLiveStatusRoute: ApiPublicLiveStatusRoute,

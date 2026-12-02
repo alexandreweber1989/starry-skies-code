@@ -2,9 +2,11 @@ import { Link } from "@tanstack/react-router";
 import { QrCode } from "lucide-react";
 import { formatarDataHora, ROTULO_PRESENCA, useMinhaFrequencia } from "@/lib/cursos/presenca";
 import { cn } from "@/lib/utils";
+import { BotaoAgenda } from "./botao-agenda";
+import type { EventoAgenda } from "@/lib/cursos/agenda";
 
 /** Cartão lateral da página do curso: as aulas presenciais e a minha situação em cada uma. */
-export function MinhaFrequencia({ cursoId }: { cursoId: string }) {
+export function MinhaFrequencia({ cursoId, tituloCurso }: { cursoId: string; tituloCurso?: string }) {
   const { data } = useMinhaFrequencia(cursoId);
   const lista = data ?? [];
   if (lista.length === 0) return null;
@@ -14,6 +16,14 @@ export function MinhaFrequencia({ cursoId }: { cursoId: string }) {
   );
   const presentes = lista.filter((l) => l.status === "presente").length;
   const aberta = lista.some((l) => l.status === "aberta");
+  const evento = (l: (typeof lista)[number]): EventoAgenda => ({
+    id: l.encontro_id,
+    titulo: tituloCurso ? `${l.titulo} — ${tituloCurso}` : l.titulo,
+    inicio: l.inicio,
+    local: l.local,
+    descricao: `Aula presencial${tituloCurso ? ` do curso ${tituloCurso}` : ""}. Confirme a presença pelo QR code no app da igreja.`,
+  });
+  const futuras = lista.filter((l) => l.status === "agendada" && new Date(l.inicio).getTime() > Date.now());
 
   return (
     <section className="rounded-2xl border border-border p-5" aria-labelledby="minha-frequencia">
@@ -37,6 +47,9 @@ export function MinhaFrequencia({ cursoId }: { cursoId: string }) {
           <QrCode className="h-4 w-4" aria-hidden /> Confirmar presença agora
         </Link>
       )}
+      {futuras.length > 1 && (
+        <BotaoAgenda eventos={futuras.map(evento)} rotulo="Salvar todas na agenda" className="mb-4 w-full" />
+      )}
       <ul className="space-y-2.5">
         {lista.map((l) => (
           <li key={l.encontro_id} className="flex items-center justify-between gap-3 text-sm">
@@ -56,6 +69,7 @@ export function MinhaFrequencia({ cursoId }: { cursoId: string }) {
             >
               {ROTULO_PRESENCA[l.status]}
             </span>
+            {futuras.includes(l) && <BotaoAgenda eventos={[evento(l)]} compacto rotulo="Salvar esta aula na agenda" />}
           </li>
         ))}
       </ul>

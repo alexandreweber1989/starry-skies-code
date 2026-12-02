@@ -92,7 +92,7 @@ export function useTotaisDeAulas(cursoIds: string[]) {
 
 type EmentaLinha = Pick<
   Aula,
-  "id" | "curso_id" | "modulo_id" | "titulo" | "tipo" | "duracao_min" | "duracao_seg" | "ordem" | "publicada" | "live_inicio" | "live_status"
+  "id" | "curso_id" | "modulo_id" | "titulo" | "tipo" | "duracao_min" | "duracao_seg" | "ordem" | "publicada" | "live_inicio" | "live_status" | "presencial" | "conteudo_liberado"
 >;
 
 export function useMeuProgresso() {

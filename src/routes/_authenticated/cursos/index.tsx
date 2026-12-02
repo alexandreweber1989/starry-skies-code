@@ -3,6 +3,7 @@ import { ArrowRight, Play, PenSquare, QrCode, Sparkles } from "lucide-react";
 import { useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { BarraProgresso, Capa, CursoCard, EsqueletoCards, EstadoVazio, Fileira } from "@/components/cursos/ui";
+import { MinhasTrilhas } from "@/components/cursos/trilhas";
 import { AulaEmAndamento } from "@/components/cursos/aula-em-andamento";
 import { useAuth } from "@/lib/auth-context";
 import { useCatalogo, usePodeCriar } from "@/lib/cursos/queries";
@@ -85,6 +86,8 @@ function Inicio() {
           </Link>
         </section>
       )}
+
+      <MinhasTrilhas />
 
       {carregando ? (
         <EsqueletoCards />

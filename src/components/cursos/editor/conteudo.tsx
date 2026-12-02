@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, Eye, EyeOff, ListVideo, Pencil, Plus, Radio, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Eye, EyeOff, Hourglass, ListVideo, Pencil, Plus, Radio, Trash2, Unlock, Users } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import {
@@ -19,6 +19,7 @@ import { Label } from "@/components/ui/label";
 import { ICONE_TIPO } from "@/components/cursos/ui";
 import { cursosDb, mensagemErro, type Aula, type Modulo } from "@/lib/cursos/db";
 import type { CursoCompleto } from "@/lib/cursos/queries";
+import { avisarTurma } from "@/lib/cursos/avisos";
 import { AulaDialog } from "./aula-dialog";
 import { ImportarPlaylist } from "./importar-playlist";
 
@@ -59,6 +60,16 @@ export function EditorConteudo({ dados }: { dados: CursoCompleto }) {
   async function alternarPublicada(a: Aula) {
     const { error } = await cursosDb().from("aulas").update({ publicada: !a.publicada }).eq("id", a.id);
     if (error) return toast.error(mensagemErro(error));
+    if (!a.publicada && a.conteudo_liberado !== false) avisarTurma("material_liberado", a.id);
+    atualizar();
+  }
+
+  async function alternarMaterial(a: Aula) {
+    const liberar = a.conteudo_liberado === false;
+    const { error } = await cursosDb().from("aulas").update({ conteudo_liberado: liberar }).eq("id", a.id);
+    if (error) return toast.error(mensagemErro(error));
+    toast.success(liberar ? "Material liberado. Os alunos vão receber um aviso." : "Material trancado de novo.");
+    if (liberar) avisarTurma("material_liberado", a.id);
     atualizar();
   }
 
@@ -120,6 +131,20 @@ export function EditorConteudo({ dados }: { dados: CursoCompleto }) {
                       <Icone className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
                       <button type="button" className="min-h-[44px] min-w-0 flex-1 px-2 text-left text-sm hover:underline" onClick={() => setAulaEdit({ moduloId: m.id, aula: a })}>
                         <span className="line-clamp-2">{a.titulo}</span>
+                        {(a.presencial || a.conteudo_liberado === false) && (
+                          <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[11px] text-muted-foreground">
+                            {a.presencial && (
+                              <span className="inline-flex items-center gap-1">
+                                <Users className="h-3 w-3" aria-hidden /> Presencial · conta pela presença
+                              </span>
+                            )}
+                            {a.conteudo_liberado === false && (
+                              <span className="inline-flex items-center gap-1 text-amber-700">
+                                <Hourglass className="h-3 w-3" aria-hidden /> Material ainda não liberado
+                              </span>
+                            )}
+                          </span>
+                        )}
                         {a.tipo === "ao_vivo" && (
                           <span className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-muted-foreground">
                             <Radio className="h-3 w-3" aria-hidden />
@@ -133,6 +158,22 @@ export function EditorConteudo({ dados }: { dados: CursoCompleto }) {
                           </span>
                         )}
                       </button>
+                      {(a.presencial || a.conteudo_liberado === false) && (
+                        <Button
+                          variant={a.conteudo_liberado === false ? "default" : "ghost"}
+                          size="sm"
+                          className="h-9 rounded-full"
+                          onClick={() => alternarMaterial(a)}
+                          aria-label={a.conteudo_liberado === false ? "Liberar material da aula" : "Trancar material da aula"}
+                        >
+                          {a.conteudo_liberado === false ? (
+                            <Unlock className="h-4 w-4" aria-hidden />
+                          ) : (
+                            <Hourglass className="h-4 w-4" aria-hidden />
+                          )}
+                          <span className="hidden sm:inline">{a.conteudo_liberado === false ? "Liberar material" : "Trancar"}</span>
+                        </Button>
+                      )}
                       <Button
                         variant="ghost"
                         size="sm"

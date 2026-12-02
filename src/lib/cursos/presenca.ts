@@ -4,6 +4,8 @@
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { cursosDb } from "./db";
+import { avisarTurma } from "./avisos";
+import { eErroDeRede, guardarMarcacao } from "./fila-offline";
 
 export interface Encontro {
   id: string;
@@ -175,14 +177,19 @@ export function useAbrirFecharChamada() {
   return useMutation({
     mutationFn: ({ encontroId, abrir }: { encontroId: string; abrir: boolean }) =>
       rpc<Encontro>(abrir ? "abrir_chamada" : "fechar_chamada", { _encontro: encontroId }),
-    onSuccess: invalidar,
+    onSuccess: (_e, v) => {
+      invalidar();
+      // Abriu: avisa a turma que a aula começou. Fechou: avisa quem faltou.
+      avisarTurma(v.abrir ? "aula_comecou" : "faltou", v.encontroId);
+    },
   });
 }
 
 export function useMarcarPresenca() {
   const invalidar = useInvalidarPresenca();
+  const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({
+    mutationFn: async ({
       encontroId,
       alunoId,
       status,
@@ -190,8 +197,34 @@ export function useMarcarPresenca() {
       encontroId: string;
       alunoId: string;
       status: Exclude<StatusPresenca, "pendente"> | null;
-    }) => rpc<null>("marcar_presenca", { _encontro: encontroId, _aluno: alunoId, _status: status }),
-    onSuccess: invalidar,
+    }) => {
+      // Sem internet: guarda no aparelho e envia quando a conexão voltar.
+      if (typeof navigator !== "undefined" && !navigator.onLine) {
+        guardarMarcacao({ encontroId, alunoId, status });
+        return { offline: true };
+      }
+      try {
+        await rpc<null>("marcar_presenca", { _encontro: encontroId, _aluno: alunoId, _status: status });
+        return { offline: false };
+      } catch (e) {
+        if (!eErroDeRede(e)) throw e;
+        guardarMarcacao({ encontroId, alunoId, status });
+        return { offline: true };
+      }
+    },
+    onMutate: ({ encontroId, alunoId, status }) => {
+      // Mostra na lista na hora (vale também sem internet).
+      qc.setQueryData<LinhaChamada[]>(chavesPresenca.chamada(encontroId), (lista) =>
+        lista?.map((l) =>
+          l.aluno_id === alunoId
+            ? { ...l, status: status ?? "pendente", metodo: status ? "manual" : null, marcado_em: new Date().toISOString() }
+            : l,
+        ),
+      );
+    },
+    onSuccess: (r) => {
+      if (!r.offline) invalidar();
+    },
   });
 }
 
@@ -282,9 +315,10 @@ export function useIniciarAula() {
         _titulo: v.titulo?.trim() || null,
         _aula: v.aulaId ?? null,
       }),
-    onSuccess: () => {
+    onSuccess: (e) => {
       qc.invalidateQueries({ queryKey: ["cursos", "encontros"] });
       qc.invalidateQueries({ queryKey: ["cursos", "em-andamento"] });
+      avisarTurma("aula_comecou", e.id);
     },
   });
 }
@@ -383,3 +417,53 @@ export const presencaPublica = {
       _telefone: telefone,
     }),
 };
+
+// ───────── turmas e calendário ─────────
+// Migration: supabase/migrations/20261202190000_cursos_turmas_calendario.sql
+
+export interface AulaDeHoje {
+  id: string;
+  curso_id: string;
+  titulo: string;
+  inicio: string;
+  local: string | null;
+  titulo_curso: string;
+}
+
+/** Aulas agendadas para hoje, ainda sem chamada, nos cursos que eu ensino. */
+export function useAulasDeHoje(ativo = true) {
+  return useQuery({
+    queryKey: ["cursos", "aulas-de-hoje"],
+    enabled: ativo,
+    refetchInterval: 5 * 60_000,
+    queryFn: () => rpc<AulaDeHoje[]>("aulas_de_hoje", {}),
+  });
+}
+
+export function useAgendarEncontros(cursoId: string) {
+  const invalidar = useInvalidarPresenca();
+  return useMutation({
+    mutationFn: (v: { primeira: string; quantidade: number; intervaloDias: number; local?: string; tituloBase?: string }) =>
+      rpc<number>("agendar_encontros", {
+        _curso: cursoId,
+        _primeira: v.primeira,
+        _quantidade: v.quantidade,
+        _intervalo_dias: v.intervaloDias,
+        _local: v.local?.trim() || null,
+        _titulo_base: v.tituloBase?.trim() || "Aula",
+      }),
+    onSuccess: invalidar,
+  });
+}
+
+/** Abre a chamada de uma aula agendada (cria a aula no conteúdo, se faltar) e avisa a turma. */
+export function useAbrirAulaAgendada() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (encontroId: string) => rpc<Encontro>("abrir_chamada", { _encontro: encontroId }),
+    onSuccess: (e) => {
+      qc.invalidateQueries({ queryKey: ["cursos"] });
+      avisarTurma("aula_comecou", e.id);
+    },
+  });
+}

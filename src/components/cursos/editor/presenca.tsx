@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { CalendarPlus, ClipboardCheck, MapPin, QrCode, Trash2, UsersRound } from "lucide-react";
+import { CalendarDays, CalendarPlus, Download, ClipboardCheck, MapPin, QrCode, Trash2, UsersRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -21,10 +21,12 @@ import {
   chavesPresenca,
   formatarDataHora,
   situacaoChamada,
+  useAgendarEncontros,
   useEncontros,
   useFrequencia,
   type Encontro,
 } from "@/lib/cursos/presenca";
+import { exportarFrequencia } from "@/lib/cursos/painel";
 import { cn } from "@/lib/utils";
 
 /** Aba "Presença" do editor do curso: encontros presenciais, chamada e frequência. */
@@ -32,6 +34,7 @@ export function EditorPresenca({ curso }: { curso: Curso }) {
   const encontros = useEncontros(curso.id);
   const frequencia = useFrequencia(curso.id);
   const [novo, setNovo] = useState(false);
+  const [agendar, setAgendar] = useState(false);
   const qc = useQueryClient();
 
   async function excluir(e: Encontro) {
@@ -62,9 +65,14 @@ export function EditorPresenca({ curso }: { curso: Curso }) {
               quando a chamada fechar.
             </p>
           </div>
-          <Button className="h-11 shrink-0 rounded-full px-5" onClick={() => setNovo(true)}>
-            <CalendarPlus className="h-4 w-4" aria-hidden /> Nova aula presencial
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button className="h-11 shrink-0 rounded-full px-5" onClick={() => setAgendar(true)}>
+              <CalendarDays className="h-4 w-4" aria-hidden /> Agendar a turma
+            </Button>
+            <Button variant="outline" className="h-11 shrink-0 rounded-full px-5" onClick={() => setNovo(true)}>
+              <CalendarPlus className="h-4 w-4" aria-hidden /> Uma aula
+            </Button>
+          </div>
         </div>
 
         {encontros.isLoading ? (
@@ -145,6 +153,13 @@ export function EditorPresenca({ curso }: { curso: Curso }) {
           <p className="text-sm text-muted-foreground">
             Contam só as aulas com a chamada encerrada.
           </p>
+          <Button
+            variant="outline"
+            className="mt-2 h-10 rounded-full"
+            onClick={() => exportarFrequencia(curso.id, curso.titulo).catch((e) => toast.error(mensagemErro(e)))}
+          >
+            <Download className="h-4 w-4" aria-hidden /> Baixar planilha de frequência
+          </Button>
         </div>
         {frequencia.isLoading ? (
           <div className="h-24 rounded-2xl bg-muted animate-pulse" />
@@ -201,6 +216,7 @@ export function EditorPresenca({ curso }: { curso: Curso }) {
         )}
       </section>
 
+      <AgendarTurma curso={curso} aberto={agendar} onFechar={() => setAgendar(false)} />
       <NovoEncontro
         curso={curso}
         aberto={novo}
@@ -303,6 +319,121 @@ function NovoEncontro({
             </Button>
             <Button type="submit" className="h-11 rounded-full px-5" disabled={salvando}>
               {salvando ? "Salvando…" : "Cadastrar aula"}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+const DIAS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
+
+/** "Toda terça, 20h, 8 encontros": cria de uma vez as aulas presenciais da turma. */
+function AgendarTurma({ curso, aberto, onFechar }: { curso: Curso; aberto: boolean; onFechar: () => void }) {
+  const agendar = useAgendarEncontros(curso.id);
+  const [primeira, setPrimeira] = useState(() => {
+    const d = new Date();
+    d.setDate(d.getDate() + 1);
+    d.setHours(20, 0, 0, 0);
+    return paraInputLocal(d);
+  });
+  const [quantidade, setQuantidade] = useState(8);
+  const [intervalo, setIntervalo] = useState(7);
+  const [local, setLocal] = useState("");
+
+  const datas = (() => {
+    if (!primeira) return [];
+    const base = new Date(primeira);
+    return Array.from({ length: Math.min(Math.max(quantidade, 0), 60) }, (_, k) => {
+      const d = new Date(base);
+      d.setDate(d.getDate() + k * intervalo);
+      return d;
+    });
+  })();
+
+  async function salvar(ev: React.FormEvent) {
+    ev.preventDefault();
+    try {
+      const n = await agendar.mutateAsync({
+        primeira: new Date(primeira).toISOString(),
+        quantidade,
+        intervaloDias: intervalo,
+        local,
+      });
+      toast.success(`${n} aulas agendadas. Os alunos recebem um lembrete na véspera de cada uma.`);
+      onFechar();
+    } catch (e) {
+      toast.error(mensagemErro(e));
+    }
+  }
+
+  return (
+    <Dialog open={aberto} onOpenChange={(o) => !o && onFechar()}>
+      <DialogContent className="rounded-3xl">
+        <form onSubmit={salvar} className="space-y-4">
+          <DialogHeader>
+            <DialogTitle>Agendar as aulas da turma</DialogTitle>
+            <DialogDescription>
+              Informe a primeira aula e a frequência. No dia, você abre a chamada com um toque e os
+              alunos são lembrados na véspera.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2">
+            <Label htmlFor="ag-primeira">Primeira aula</Label>
+            <Input
+              id="ag-primeira"
+              type="datetime-local"
+              value={primeira}
+              onChange={(e) => setPrimeira(e.target.value)}
+              required
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-2">
+              <Label htmlFor="ag-qtd">Quantas aulas</Label>
+              <Input
+                id="ag-qtd"
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={60}
+                value={quantidade}
+                onChange={(e) => setQuantidade(Number(e.target.value) || 1)}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="ag-int">Repetir a cada</Label>
+              <select
+                id="ag-int"
+                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                value={intervalo}
+                onChange={(e) => setIntervalo(Number(e.target.value))}
+              >
+                <option value={7}>Semana</option>
+                <option value={14}>2 semanas</option>
+                <option value={1}>Dia</option>
+                <option value={30}>Mês (30 dias)</option>
+              </select>
+            </div>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="ag-local">Local (opcional)</Label>
+            <Input id="ag-local" value={local} onChange={(e) => setLocal(e.target.value)} placeholder="Ex.: Templo, sala 2" />
+          </div>
+          {datas.length > 0 && (
+            <p className="rounded-xl bg-muted px-3 py-2 text-xs text-muted-foreground">
+              {datas.length} aulas, toda{intervalo === 7 ? ` ${DIAS[datas[0].getDay()]}` : "s as datas"} às{" "}
+              {datas[0].toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}: de{" "}
+              {datas[0].toLocaleDateString("pt-BR")} a {datas[datas.length - 1].toLocaleDateString("pt-BR")}.
+            </p>
+          )}
+          <DialogFooter>
+            <Button type="button" variant="ghost" className="h-11 rounded-full" onClick={onFechar}>
+              Cancelar
+            </Button>
+            <Button type="submit" className="h-11 rounded-full px-5" disabled={agendar.isPending}>
+              {agendar.isPending ? "Agendando…" : "Agendar aulas"}
             </Button>
           </DialogFooter>
         </form>

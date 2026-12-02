@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   ArrowLeft,
@@ -48,6 +49,7 @@ import {
 } from "@/lib/cursos/presenca";
 import { useEProfessor } from "@/lib/cursos/queries";
 import { cn } from "@/lib/utils";
+import { useFilaPresenca } from "@/lib/cursos/fila-offline";
 
 export const Route = createFileRoute("/_authenticated/cursos/chamada/$encontroId")({
   head: () => ({ meta: [{ title: "Chamada — IBA Cursos" }] }),
@@ -87,6 +89,11 @@ function Chamada() {
   const [listaAberta, setListaAberta] = useState(false);
   const [qrNoCelular, setQrNoCelular] = useState(false);
   const [projetar, setProjetar] = useState(false);
+  const qc = useQueryClient();
+  const fila = useFilaPresenca((n) => {
+    toast.success(`${n} marcação(ões) feitas sem internet foram enviadas.`);
+    qc.invalidateQueries({ queryKey: ["cursos"] });
+  });
 
   if (encontro.isLoading || (cursoId && professor.isLoading)) {
     return (
@@ -136,6 +143,13 @@ function Chamada() {
 
   return (
     <div className="flex min-h-dvh flex-col bg-background">
+      {(!fila.online || fila.pendentes > 0) && (
+        <div role="status" className="bg-amber-100 px-4 py-2 text-center text-sm text-amber-950">
+          {!fila.online
+            ? `Sem internet. As marcações na mão ficam guardadas neste aparelho${fila.pendentes ? ` (${fila.pendentes})` : ""} e são enviadas quando a conexão voltar.`
+            : `Enviando ${fila.pendentes} marcação(ões) feitas sem internet…`}
+        </div>
+      )}
       {/* Cabeçalho */}
       <header className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3 sm:px-6">
         <Button asChild variant="ghost" className="h-11 rounded-full px-3">

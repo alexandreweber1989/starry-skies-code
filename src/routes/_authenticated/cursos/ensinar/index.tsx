@@ -14,6 +14,7 @@ import { cursosDb, mensagemErro, type Curso } from "@/lib/cursos/db";
 import { chaves, useCategorias, usePodeCriar } from "@/lib/cursos/queries";
 import { IniciarAula } from "@/components/cursos/iniciar-aula";
 import { cn } from "@/lib/utils";
+import { useBuscaPessoas } from "@/components/cursos/editor/equipe";
 
 export const Route = createFileRoute("/_authenticated/cursos/ensinar/")({
   head: () => ({ meta: [{ title: "Ensinar — IBA Cursos" }] }),
@@ -50,8 +51,11 @@ function Ensinar() {
   const categorias = useCategorias();
   const qc = useQueryClient();
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
   const [aberto, setAberto] = useState(false);
+  const [professor, setProfessor] = useState<{ id: string; nome: string } | null>(null);
+  const [buscaProf, setBuscaProf] = useState("");
+  const pessoas = useBuscaPessoas(buscaProf, isAdmin && !professor);
   const [titulo, setTitulo] = useState("");
   const [categoria, setCategoria] = useState<string>("");
   const [salvando, setSalvando] = useState(false);
@@ -69,6 +73,11 @@ function Ensinar() {
       if (error) throw error;
       // primeiro módulo já criado, para o professor começar a pôr aulas
       await cursosDb().from("modulos").insert({ curso_id: data.id, titulo: "Módulo 1", ordem: 1 });
+      // Admin criando para outra pessoa: ela vira a professora do curso.
+      if (isAdmin && professor && professor.id !== user!.id) {
+        const r = await cursosDb().rpc("definir_professor", { _curso: data.id, _user: professor.id, _incluir: true });
+        if (r.error) toast.error(mensagemErro(r.error));
+      }
       qc.invalidateQueries({ queryKey: ["cursos"] });
       setAberto(false);
       navigate({ to: "/cursos/ensinar/$cursoId", params: { cursoId: data.id } });
@@ -182,6 +191,48 @@ function Ensinar() {
                 </SelectContent>
               </Select>
             </div>
+            {isAdmin && (
+              <div className="space-y-2">
+                <Label htmlFor="prof-novo">Professor do curso</Label>
+                {professor ? (
+                  <div className="flex h-12 items-center justify-between rounded-md border border-border px-3 text-sm">
+                    {professor.nome}
+                    <Button type="button" variant="ghost" size="sm" onClick={() => setProfessor(null)}>
+                      Trocar
+                    </Button>
+                  </div>
+                ) : (
+                  <>
+                    <Input
+                      id="prof-novo"
+                      value={buscaProf}
+                      onChange={(e) => setBuscaProf(e.target.value)}
+                      placeholder="Você, ou busque quem vai ensinar"
+                      className="h-12"
+                    />
+                    {buscaProf.trim().length >= 2 && (
+                      <ul className="max-h-44 overflow-y-auto rounded-xl border border-border">
+                        {(pessoas.data ?? []).map((p) => (
+                          <li key={p.id}>
+                            <button
+                              type="button"
+                              className="flex min-h-11 w-full items-center px-3 text-left text-sm hover:bg-muted"
+                              onClick={() => {
+                                setProfessor({ id: p.id, nome: p.nome });
+                                setBuscaProf("");
+                              }}
+                            >
+                              {p.nome}
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </>
+                )}
+                <p className="text-xs text-muted-foreground">Vazio: você é o professor. Dá para incluir outros depois.</p>
+              </div>
+            )}
             <DialogFooter>
               <Button type="submit" className="h-12 w-full rounded-full" disabled={salvando || titulo.trim().length < 2}>
                 {salvando ? "Criando…" : "Criar e começar a editar"}

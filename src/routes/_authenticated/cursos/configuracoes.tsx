@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { EstadoVazio, TituloPagina } from "@/components/cursos/ui";
+import { GerenciarTrilhas } from "@/components/cursos/trilhas";
 import { useAuth } from "@/lib/auth-context";
 import { cursosDb, mensagemErro, type ConfigCertificado } from "@/lib/cursos/db";
 import { chaves, useConfigCertificado } from "@/lib/cursos/queries";
@@ -32,6 +33,7 @@ function Configuracoes() {
       <TituloPagina eyebrow="Administração" titulo="Configurações dos cursos" />
       <Certificado />
       <Professores />
+      <GerenciarTrilhas />
     </div>
   );
 }

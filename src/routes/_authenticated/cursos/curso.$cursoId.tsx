@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import { BarraProgresso, Capa, EstadoVazio, ICONE_TIPO } from "@/components/cursos/ui";
 import { Markdown } from "@/components/cursos/markdown";
 import { formatarDuracao, mensagemErro, NIVEL_ROTULO } from "@/lib/cursos/db";
-import { situacaoDasAulas } from "@/lib/cursos/liberacao";
+import { materialTrancado, situacaoDasAulas } from "@/lib/cursos/liberacao";
 import { useCurso, useEProfessor, useInscrever, useMeuProgresso, useMinhasMatriculas } from "@/lib/cursos/queries";
 import { MinhaFrequencia } from "@/components/cursos/minha-frequencia";
 import { cn } from "@/lib/utils";
@@ -87,11 +87,17 @@ function PaginaCurso() {
 
   const { curso, modulos, equipe } = data;
   const aceitaLivre = curso.modos_inscricao.includes("livre");
+  const aceitaPedido = curso.modos_inscricao.includes("aprovacao");
+  const porTurma = curso.modos_inscricao.includes("turma");
   const totalMin = curso.carga_horaria_min || publicadas.reduce((s, a) => s + a.duracao_min, 0);
 
   async function onInscrever() {
     try {
-      await inscrever.mutateAsync(cursoId);
+      const m = await inscrever.mutateAsync(cursoId);
+      if ((m as { status?: string } | null)?.status === "pendente") {
+        toast.success("Pedido enviado! O professor vai responder em breve.");
+        return;
+      }
       toast.success("Inscrição feita! Bons estudos.");
       const primeira = publicadas.find((a) => a.tipo !== "ao_vivo");
       if (primeira) navigate({ to: "/cursos/aula/$aulaId", params: { aulaId: primeira.id } });
@@ -130,9 +136,19 @@ function PaginaCurso() {
         </Button>
       );
     }
+    if (aceitaPedido) {
+      return (
+        <Button size="lg" className="h-12 rounded-full px-6" onClick={onInscrever} disabled={inscrever.isPending}>
+          {inscrever.isPending ? "Enviando…" : "Pedir para participar"}
+        </Button>
+      );
+    }
     return (
       <p className="flex items-center gap-2 rounded-2xl bg-muted px-4 py-3 text-sm">
-        <UsersRound className="h-4 w-4 shrink-0" aria-hidden /> A matrícula neste curso é feita pela liderança. Fale com o seu líder de mesa.
+        <UsersRound className="h-4 w-4 shrink-0" aria-hidden />
+        {porTurma
+          ? "A matrícula é feita na turma: vá à aula presencial e confirme sua presença pelo QR code."
+          : "A matrícula neste curso é feita pela liderança. Fale com o seu líder de mesa."}
       </p>
     );
   })();
@@ -211,7 +227,10 @@ function PaginaCurso() {
           <section aria-labelledby="conteudo" className="space-y-4">
             <h2 id="conteudo" className="font-serif text-2xl">Conteúdo</h2>
             {curso.sequencial && !professor && (
-              <p className="text-sm text-muted-foreground">As aulas são liberadas em ordem: conclua uma para abrir a próxima.</p>
+              <p className="text-sm text-muted-foreground">
+                As aulas são liberadas em ordem: conclua uma para abrir a próxima. As aulas presenciais contam pela
+                presença na chamada.
+              </p>
             )}
             {modulos.length === 0 || publicadas.length === 0 ? (
               <p className="text-sm text-muted-foreground">As aulas deste curso ainda estão sendo preparadas.</p>
@@ -240,6 +259,21 @@ function PaginaCurso() {
                                 aria-hidden
                               />
                               <span className={cn("flex-1 text-sm", s === "bloqueada" && "text-muted-foreground")}>{a.titulo}</span>
+                              {a.presencial && (
+                                <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                                  Presencial
+                                </span>
+                              )}
+                              {materialTrancado(a, !!professor) && (
+                                <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-900">
+                                  Material em breve
+                                </span>
+                              )}
+                              {professor && a.conteudo_liberado === false && (
+                                <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-900">
+                                  Material não liberado
+                                </span>
+                              )}
                               {a.duracao_min > 0 && (
                                 <span className="text-xs tabular-nums text-muted-foreground">{a.duracao_min} min</span>
                               )}
@@ -275,7 +309,7 @@ function PaginaCurso() {
 
         {/* Lateral */}
         <aside className="space-y-6">
-          {matriculado && <MinhaFrequencia cursoId={cursoId} />}
+          {matriculado && <MinhaFrequencia cursoId={cursoId} tituloCurso={curso.titulo} />}
           {equipe.length > 0 && (
             <section className="rounded-2xl border border-border p-5">
               <h2 className="mb-4 text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
@@ -302,7 +336,7 @@ function PaginaCurso() {
               <Award className="mb-2 h-6 w-6" aria-hidden />
               <h2 className="font-semibold">Certificado de conclusão</h2>
               <p className="mt-1 text-sm text-amber-900/80">
-                Ao concluir todas as aulas, você recebe um certificado em PDF assinado pela liderança, com QR code de validação.
+                Ao concluir {curso.frequencia_minima ?? 75}% das aulas, você recebe um certificado em PDF assinado pela liderança, com QR code de validação.
               </p>
             </section>
           )}

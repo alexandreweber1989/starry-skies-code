@@ -14,11 +14,18 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { mensagemErro } from "@/lib/cursos/db";
-import { useAulasEmAndamento, useEncontros, useIniciarAula } from "@/lib/cursos/presenca";
+import {
+  useAbrirAulaAgendada,
+  useAulasDeHoje,
+  useAulasEmAndamento,
+  useEncontros,
+  useIniciarAula,
+} from "@/lib/cursos/presenca";
 import { useCurso } from "@/lib/cursos/queries";
 import { cn } from "@/lib/utils";
 
 const OUTRA = "__outra__";
+const AGENDADA = "agendada:";
 
 /**
  * Botão "Iniciar nova aula" + janela "Qual aula você vai dar agora?".
@@ -78,6 +85,8 @@ function JanelaIniciar({ cursoId, onFechar }: { cursoId: string; onFechar: () =>
   const curso = useCurso(cursoId, { completo: true });
   const encontros = useEncontros(cursoId);
   const iniciar = useIniciarAula();
+  const abrirAgendada = useAbrirAulaAgendada();
+  const hoje = (useAulasDeHoje().data ?? []).filter((a) => a.curso_id === cursoId);
   const aulas = useMemo(() => curso.data?.aulas ?? [], [curso.data]);
   const usadas = useMemo(
     () => new Set((encontros.data ?? []).map((e) => e.aula_id).filter(Boolean)),
@@ -91,24 +100,43 @@ function JanelaIniciar({ cursoId, onFechar }: { cursoId: string; onFechar: () =>
   // Sugere a primeira aula do conteúdo que ainda não teve chamada.
   useEffect(() => {
     if (escolha !== null || curso.isLoading || encontros.isLoading) return;
-    const sugestao = aulas.find((a) => !usadas.has(a.id));
+    if (hoje[0]) {
+      setEscolha(AGENDADA + hoje[0].id);
+      setTitulo(hoje[0].titulo);
+      return;
+    }
+    const sugestao = aulas.find((a) => !usadas.has(a.id) && !a.presencial);
     setEscolha(sugestao ? sugestao.id : OUTRA);
     setTitulo(sugestao ? sugestao.titulo : `Aula ${proximoNumero}`);
-  }, [escolha, curso.isLoading, encontros.isLoading, aulas, usadas, proximoNumero]);
+  }, [escolha, curso.isLoading, encontros.isLoading, aulas, usadas, proximoNumero, hoje]);
 
   function escolher(id: string) {
     setEscolha(id);
+    const ag = hoje.find((x) => AGENDADA + x.id === id);
+    if (ag) return setTitulo(ag.titulo);
     const a = aulas.find((x) => x.id === id);
     setTitulo(a ? a.titulo : `Aula ${proximoNumero}`);
   }
 
   function comecar(ev: React.FormEvent) {
     ev.preventDefault();
+    if (escolha?.startsWith(AGENDADA)) {
+      abrirAgendada.mutate(escolha.slice(AGENDADA.length), {
+        onSuccess: (e) => {
+          onFechar();
+          navigate({ to: "/cursos/chamada/$encontroId", params: { encontroId: e.id } });
+        },
+        onError: (err) => toast.error(mensagemErro(err)),
+      });
+      return;
+    }
     iniciar.mutate(
       { cursoId, titulo, aulaId: escolha && escolha !== OUTRA ? escolha : null },
       {
         onSuccess: (e) => {
           onFechar();
+          if (escolha === OUTRA)
+            toast.success("Aula criada no conteúdo do curso. Libere o material quando quiser.");
           navigate({ to: "/cursos/chamada/$encontroId", params: { encontroId: e.id } });
         },
         onError: (err) => toast.error(mensagemErro(err)),
@@ -125,7 +153,7 @@ function JanelaIniciar({ cursoId, onFechar }: { cursoId: string; onFechar: () =>
           <DialogHeader>
             <DialogTitle>Qual aula você vai dar agora?</DialogTitle>
             <DialogDescription>
-              A chamada abre na hora e fica ligada a esta aula. Os alunos confirmam pelo QR code.
+              A chamada abre na hora e fica ligada a esta aula. Quem confirmar presença já tem a aula concluída.
             </DialogDescription>
           </DialogHeader>
 
@@ -133,6 +161,15 @@ function JanelaIniciar({ cursoId, onFechar }: { cursoId: string; onFechar: () =>
             <div className="h-40 rounded-2xl bg-muted animate-pulse" />
           ) : (
             <div role="radiogroup" aria-label="Aula" className="space-y-2">
+              {hoje.map((h) => (
+                <Opcao
+                  key={h.id}
+                  ativa={escolha === AGENDADA + h.id}
+                  onClick={() => escolher(AGENDADA + h.id)}
+                  titulo={h.titulo}
+                  detalhe={`Agendada para hoje às ${new Date(h.inicio).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`}
+                />
+              ))}
               {aulas.map((a) => (
                 <Opcao
                   key={a.id}
@@ -145,8 +182,8 @@ function JanelaIniciar({ cursoId, onFechar }: { cursoId: string; onFechar: () =>
               <Opcao
                 ativa={escolha === OUTRA}
                 onClick={() => escolher(OUTRA)}
-                titulo="Outra aula (só presença)"
-                detalhe="Sem conteúdo ligado — você dá o nome"
+                titulo="Nova aula"
+                detalhe="Cria a aula no conteúdo (módulo Aulas presenciais). O material você coloca e libera depois."
               />
             </div>
           )}
@@ -171,7 +208,7 @@ function JanelaIniciar({ cursoId, onFechar }: { cursoId: string; onFechar: () =>
             <Button
               type="submit"
               className="h-12 rounded-full px-6"
-              disabled={carregando || iniciar.isPending || titulo.trim().length < 2}
+              disabled={carregando || iniciar.isPending || abrirAgendada.isPending || titulo.trim().length < 2}
             >
               <PlayCircle className="h-4 w-4" aria-hidden />
               {iniciar.isPending ? "Iniciando…" : "Iniciar aula e abrir chamada"}
