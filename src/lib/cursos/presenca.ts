@@ -389,3 +389,53 @@ export const presencaPublica = {
       _telefone: telefone,
     }),
 };
+
+// ───────── turmas e calendário ─────────
+// Migration: supabase/migrations/20261202190000_cursos_turmas_calendario.sql
+
+export interface AulaDeHoje {
+  id: string;
+  curso_id: string;
+  titulo: string;
+  inicio: string;
+  local: string | null;
+  titulo_curso: string;
+}
+
+/** Aulas agendadas para hoje, ainda sem chamada, nos cursos que eu ensino. */
+export function useAulasDeHoje(ativo = true) {
+  return useQuery({
+    queryKey: ["cursos", "aulas-de-hoje"],
+    enabled: ativo,
+    refetchInterval: 5 * 60_000,
+    queryFn: () => rpc<AulaDeHoje[]>("aulas_de_hoje", {}),
+  });
+}
+
+export function useAgendarEncontros(cursoId: string) {
+  const invalidar = useInvalidarPresenca();
+  return useMutation({
+    mutationFn: (v: { primeira: string; quantidade: number; intervaloDias: number; local?: string; tituloBase?: string }) =>
+      rpc<number>("agendar_encontros", {
+        _curso: cursoId,
+        _primeira: v.primeira,
+        _quantidade: v.quantidade,
+        _intervalo_dias: v.intervaloDias,
+        _local: v.local?.trim() || null,
+        _titulo_base: v.tituloBase?.trim() || "Aula",
+      }),
+    onSuccess: invalidar,
+  });
+}
+
+/** Abre a chamada de uma aula agendada (cria a aula no conteúdo, se faltar) e avisa a turma. */
+export function useAbrirAulaAgendada() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (encontroId: string) => rpc<Encontro>("abrir_chamada", { _encontro: encontroId }),
+    onSuccess: (e) => {
+      qc.invalidateQueries({ queryKey: ["cursos"] });
+      avisarTurma("aula_comecou", e.id);
+    },
+  });
+}

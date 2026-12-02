@@ -18,6 +18,7 @@ import { EditorAlunos } from "@/components/cursos/editor/alunos";
 import { EditorConteudo } from "@/components/cursos/editor/conteudo";
 import { EditorDados } from "@/components/cursos/editor/dados";
 import { EditorPresenca } from "@/components/cursos/editor/presenca";
+import { NovaTurma } from "@/components/cursos/editor/nova-turma";
 import { EstadoVazio } from "@/components/cursos/ui";
 import { useAuth } from "@/lib/auth-context";
 import { cursosDb, mensagemErro } from "@/lib/cursos/db";
@@ -124,6 +125,7 @@ function EditarCurso() {
               Voltar para rascunho
             </Button>
           )}
+          <NovaTurma curso={curso} />
           <Button asChild variant="outline" className="h-11 rounded-full">
             <Link to="/cursos/curso/$cursoId" params={{ cursoId }}>
               <Eye className="h-4 w-4" aria-hidden /> Ver como aluno

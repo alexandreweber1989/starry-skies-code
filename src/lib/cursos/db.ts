@@ -45,6 +45,8 @@ export interface Curso {
   frequencia_minima?: number;
   /** Professor encerrou o curso (com aulas presenciais, o certificado sai aí). */
   encerrado_em?: string | null;
+  /** Curso de onde esta turma foi copiada. */
+  turma_de?: string | null;
   criado_por: string;
   publicado_em: string | null;
   created_at: string;

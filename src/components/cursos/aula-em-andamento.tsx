@@ -1,6 +1,14 @@
-import { Link } from "@tanstack/react-router";
-import { ListChecks, QrCode } from "lucide-react";
-import { useAulasEmAndamento, type EncontroComCurso } from "@/lib/cursos/presenca";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { CalendarClock, ListChecks, QrCode } from "lucide-react";
+import { toast } from "sonner";
+import { mensagemErro } from "@/lib/cursos/db";
+import {
+  useAbrirAulaAgendada,
+  useAulasDeHoje,
+  useAulasEmAndamento,
+  type AulaDeHoje,
+  type EncontroComCurso,
+} from "@/lib/cursos/presenca";
 import { useEProfessor } from "@/lib/cursos/queries";
 import { cn } from "@/lib/utils";
 
@@ -10,8 +18,12 @@ import { cn } from "@/lib/utils";
  */
 export function AulaEmAndamento({ className }: { className?: string }) {
   const { data } = useAulasEmAndamento();
+  const hoje = useAulasDeHoje();
   const aula = data?.[0];
-  if (!aula) return null;
+  if (!aula) {
+    const agendada = hoje.data?.[0];
+    return agendada ? <AvisoAgendada aula={agendada} className={className} /> : null;
+  }
   return <Aviso aula={aula} outras={(data?.length ?? 1) - 1} className={className} />;
 }
 
@@ -70,5 +82,49 @@ function Aviso({
     <Link to="/cursos/presenca" className={classe}>
       {conteudo}
     </Link>
+  );
+}
+
+/** Professor: "Sua aula de hoje às 20h" → abre a chamada com um toque. */
+function AvisoAgendada({ aula, className }: { aula: AulaDeHoje; className?: string }) {
+  const abrir = useAbrirAulaAgendada();
+  const navigate = useNavigate();
+  const hora = new Date(aula.inicio).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  async function onAbrir() {
+    try {
+      const e = await abrir.mutateAsync(aula.id);
+      navigate({ to: "/cursos/chamada/$encontroId", params: { encontroId: e.id } });
+    } catch (err) {
+      toast.error(mensagemErro(err));
+    }
+  }
+  return (
+    <div
+      className={cn(
+        "flex flex-col gap-3 rounded-2xl border border-primary/30 bg-primary/5 p-4 sm:flex-row sm:items-center sm:p-5",
+        className,
+      )}
+    >
+      <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
+        <CalendarClock className="h-6 w-6" aria-hidden />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[11px] font-bold uppercase tracking-[0.2em] text-primary">
+          Sua aula de hoje · {hora}
+        </span>
+        <span className="block truncate font-serif text-lg leading-tight sm:text-xl">
+          {aula.titulo} · {aula.titulo_curso}
+        </span>
+        {aula.local && <span className="block text-xs text-muted-foreground">{aula.local}</span>}
+      </span>
+      <button
+        type="button"
+        onClick={onAbrir}
+        disabled={abrir.isPending}
+        className="h-11 shrink-0 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground disabled:opacity-60"
+      >
+        {abrir.isPending ? "Abrindo…" : "Abrir chamada"}
+      </button>
+    </div>
   );
 }
