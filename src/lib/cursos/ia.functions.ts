@@ -127,12 +127,25 @@ export const gerarMaterialDaAula = createServerFn({ method: "POST" })
       }
       const saida = resposta.parsed_output;
       if (!saida) throw new Error("A IA devolveu uma resposta incompleta. Tente de novo.");
-      return {
+      const gerado: MaterialGerado = {
         resumo: saida.resumo,
         perguntas: saida.perguntas
           .filter((p) => p.alternativas.length >= 2 && p.correta >= 0 && p.correta < p.alternativas.length)
           .slice(0, 5),
       };
+      // Guarda o resultado na hora: se a página recarregar (ou o celular fechar a aba),
+      // o professor encontra o rascunho ao abrir a aula de novo, sem gerar de novo.
+      const { error: erroRascunho } = await cursos.from("ia_rascunhos").upsert({
+        aula_id: data.aulaId,
+        curso_id: aula.curso_id,
+        material: data.material,
+        resumo: gerado.resumo,
+        perguntas: gerado.perguntas,
+        criado_por: context.userId,
+        atualizado_em: new Date().toISOString(),
+      });
+      if (erroRascunho) console.error("[ia] não guardou o rascunho", erroRascunho.message);
+      return gerado;
     } catch (e) {
       if (e instanceof Anthropic.RateLimitError) throw new Error("A IA está ocupada agora. Tente em um minuto.");
       if (e instanceof Anthropic.AuthenticationError) throw new Error("A chave da IA é inválida. Avise o administrador.");
@@ -200,4 +213,27 @@ export const anotarTrechoDaAula = createServerFn({ method: "POST" })
     const { conferirLeitura, anotarTrecho } = await import("@/lib/video-anotacoes.server");
     conferirLeitura(`aula:${data.aulaId}:${context.userId}`, data.leitura, data.inicio, data.fim);
     return { texto: await anotarTrecho(data.leitura.videoId, data.inicio, data.fim, "aula") };
+  });
+
+/**
+ * Guarda as anotações do vídeo assim que a IA termina de assistir, antes de escrever o
+ * resumo: se a página cair nesse meio-tempo, não é preciso assistir ao vídeo de novo.
+ * Não apaga um resumo já guardado (só troca o material).
+ */
+export const guardarMaterialDaAula = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((input: unknown) =>
+    z.object({ aulaId: z.string().uuid(), material: z.string().min(1).max(MAX_TEXTO_IA) }).parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const { cursos, aula } = await aulaDoProfessor(context.supabase, data.aulaId, context.userId);
+    const { error } = await cursos.from("ia_rascunhos").upsert({
+      aula_id: data.aulaId,
+      curso_id: aula.curso_id,
+      material: data.material,
+      criado_por: context.userId,
+      atualizado_em: new Date().toISOString(),
+    });
+    if (error) console.error("[ia] não guardou o material", error.message);
+    return { ok: !error };
   });
