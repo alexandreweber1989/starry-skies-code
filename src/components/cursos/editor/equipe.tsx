@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useAuth } from "@/lib/auth-context";
 import { cursosDb, mensagemErro, type Curso, type MembroEquipe } from "@/lib/cursos/db";
 
 /** Busca de pessoas para escolher como professor (mesma lista da matrícula). */
@@ -23,6 +24,8 @@ export function useBuscaPessoas(busca: string, ativo = true) {
 /** Quem ensina no curso: quem criou já é professor; o admin (ou professor) inclui outros. */
 export function EquipeCurso({ curso }: { curso: Curso }) {
   const qc = useQueryClient();
+  const { user, isAdmin } = useAuth();
+  const podePassar = isAdmin || curso.criado_por === user?.id;
   const [busca, setBusca] = useState("");
   const equipe = useQuery({
     queryKey: ["cursos", "equipe", curso.id],
@@ -42,6 +45,14 @@ export function EquipeCurso({ curso }: { curso: Curso }) {
     qc.invalidateQueries({ queryKey: ["cursos"] });
   }
 
+  async function passar(p: MembroEquipe) {
+    if (!window.confirm(`Passar o curso para ${p.nome}? Ele(a) vira o responsável e aparece no certificado.`)) return;
+    const { error } = await cursosDb().rpc("passar_responsavel", { _curso: curso.id, _user: p.user_id });
+    if (error) return toast.error(mensagemErro(error));
+    toast.success(`${p.nome} agora é o responsável pelo curso.`);
+    qc.invalidateQueries({ queryKey: ["cursos"] });
+  }
+
   const ids = new Set((equipe.data ?? []).map((p) => p.user_id));
 
   return (
@@ -52,6 +63,7 @@ export function EquipeCurso({ curso }: { curso: Curso }) {
         </h3>
         <p className="text-xs text-muted-foreground">
           Quem criou o curso já é o professor. Inclua outros professores: eles editam as aulas e fazem a chamada.
+          {isAdmin && " Como admin, você faz tudo o que o professor faz em qualquer curso, sem precisar estar na lista."}
         </p>
       </div>
       <ul className="space-y-2">
@@ -61,7 +73,19 @@ export function EquipeCurso({ curso }: { curso: Curso }) {
               {p.avatar_url && <AvatarImage src={p.avatar_url} alt="" />}
               <AvatarFallback>{p.nome.slice(0, 1).toUpperCase()}</AvatarFallback>
             </Avatar>
-            <span className="min-w-0 flex-1 truncate text-sm">{p.nome}</span>
+            <span className="min-w-0 flex-1 truncate text-sm">
+              {p.nome}
+              {p.user_id === curso.criado_por && (
+                <span className="ml-2 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">
+                  Responsável
+                </span>
+              )}
+            </span>
+            {podePassar && p.user_id !== curso.criado_por && (
+              <Button variant="ghost" size="sm" className="h-10 rounded-full" onClick={() => passar(p)}>
+                Tornar responsável
+              </Button>
+            )}
             {p.user_id !== curso.criado_por && (
               <Button
                 variant="ghost"

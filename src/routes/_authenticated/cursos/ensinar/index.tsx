@@ -1,3 +1,4 @@
+import { carregarNomes } from "@/lib/perfis-nomes";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Lock, PenSquare, Plus } from "lucide-react";
@@ -40,7 +41,14 @@ function useCursosQueEnsino() {
       ]);
       if (error) throw error;
       const meus = new Set((vinculos ?? []).map((v: { curso_id: string }) => v.curso_id));
-      return ((cursos ?? []) as Curso[]).filter((c) => isAdmin || c.criado_por === user!.id || meus.has(c.id));
+      const lista = ((cursos ?? []) as Curso[]).filter((c) => isAdmin || c.criado_por === user!.id || meus.has(c.id));
+      // Admin vê todos os cursos: mostra de quem é cada um.
+      const responsavel: Record<string, string> = {};
+      if (isAdmin) {
+        const nomes = await carregarNomes(lista.map((c) => c.criado_por)).catch(() => new Map());
+        for (const [id, n] of nomes) if (n.full_name) responsavel[id] = n.full_name;
+      }
+      return lista.map((c) => ({ ...c, responsavel: responsavel[c.criado_por] ?? null }));
     },
   });
 }
@@ -73,9 +81,10 @@ function Ensinar() {
       if (error) throw error;
       // primeiro módulo já criado, para o professor começar a pôr aulas
       await cursosDb().from("modulos").insert({ curso_id: data.id, titulo: "Módulo 1", ordem: 1 });
-      // Admin criando para outra pessoa: ela vira a professora do curso.
+      // Admin criando para um professor: o curso passa a ser dele (responsável). O admin
+      // continua podendo editar tudo, como em qualquer curso.
       if (isAdmin && professor && professor.id !== user!.id) {
-        const r = await cursosDb().rpc("definir_professor", { _curso: data.id, _user: professor.id, _incluir: true });
+        const r = await cursosDb().rpc("passar_responsavel", { _curso: data.id, _user: professor.id });
         if (r.error) toast.error(mensagemErro(r.error));
       }
       qc.invalidateQueries({ queryKey: ["cursos"] });
@@ -146,6 +155,7 @@ function Ensinar() {
                   </span>
                   <div className="font-semibold leading-snug line-clamp-2">{c.titulo}</div>
                   <div className="text-xs text-muted-foreground">
+                    {isAdmin && c.criado_por !== user?.id && c.responsavel ? `De ${c.responsavel} · ` : ""}
                     Atualizado em {new Date(c.updated_at).toLocaleDateString("pt-BR")}
                   </div>
                 </div>
@@ -230,7 +240,10 @@ function Ensinar() {
                     )}
                   </>
                 )}
-                <p className="text-xs text-muted-foreground">Vazio: você é o professor. Dá para incluir outros depois.</p>
+                <p className="text-xs text-muted-foreground">
+                  Vazio: você é o professor. Escolhendo alguém, o curso fica no nome dessa pessoa e você continua
+                  podendo editar tudo.
+                </p>
               </div>
             )}
             <DialogFooter>
