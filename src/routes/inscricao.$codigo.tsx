@@ -96,8 +96,18 @@ function Inscricao() {
             <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-600" aria-hidden />
             <h1 className="font-serif text-2xl">Pré-inscrição feita!</h1>
             <p className="text-sm text-muted-foreground">
-              Assim que a sua conta na plataforma for criada com este e-mail, você entra automaticamente em{" "}
+              Assim que a sua conta na plataforma for criada e o e-mail confirmado, você entra automaticamente em{" "}
               <strong>{curso.data.titulo}</strong>.
+            </p>
+            <p className="text-sm text-muted-foreground">
+              Já tem conta na plataforma?{" "}
+              <Link
+                to="/auth"
+                onClick={() => guardarVolta(`/inscricao/${codigo}`)}
+                className="inline-flex min-h-11 items-center font-medium text-foreground underline"
+              >
+                Entre para concluir a inscrição
+              </Link>
             </p>
           </div>
         ) : (

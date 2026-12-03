@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
 import { cursosDb } from "./db";
 
 /**
@@ -40,31 +41,50 @@ export function eErroDeRede(e: unknown) {
 }
 
 let enviando = false;
-/** Envia o que ficou guardado. Devolve quantas foram enviadas. */
-export async function enviarFila(): Promise<number> {
-  if (enviando || (typeof navigator !== "undefined" && !navigator.onLine)) return 0;
+
+export interface ResultadoFila {
+  enviadas: number;
+  /** Marcações que o banco recusou (saem da fila e o professor é avisado). */
+  recusadas: { mensagem: string }[];
+}
+
+/** Sessão vencida depois de horas sem internet: renova e tenta de novo, sem descartar. */
+function eErroDeSessao(e: unknown) {
+  const msg = String((e as { message?: string; code?: string })?.message ?? "");
+  const code = String((e as { code?: string })?.code ?? "");
+  return /JWT|token|401|not authenticated/i.test(msg) || code === "PGRST301";
+}
+
+/** Envia o que ficou guardado. */
+export async function enviarFila(): Promise<ResultadoFila> {
+  const r: ResultadoFila = { enviadas: 0, recusadas: [] };
+  if (enviando || (typeof navigator !== "undefined" && !navigator.onLine)) return r;
   enviando = true;
-  let enviadas = 0;
+  let renovou = false;
   try {
     for (const m of ler()) {
-      const { error } = await cursosDb().rpc("marcar_presenca", {
-        _encontro: m.encontroId,
-        _aluno: m.alunoId,
-        _status: m.status,
-      });
-      if (error && eErroDeRede(error)) break;
-      // Enviada (ou recusada pelo banco: não adianta insistir) → sai da fila.
+      const enviar = () =>
+        cursosDb().rpc("marcar_presenca", { _encontro: m.encontroId, _aluno: m.alunoId, _status: m.status });
+      let { error } = await enviar();
+      if (error && eErroDeSessao(error) && !renovou) {
+        renovou = true;
+        await supabase.auth.refreshSession().catch(() => null);
+        ({ error } = await enviar());
+      }
+      // Sem rede ou sem sessão: fica na fila para a próxima tentativa.
+      if (error && (eErroDeRede(error) || eErroDeSessao(error))) break;
       gravar(ler().filter((x) => !(x.encontroId === m.encontroId && x.alunoId === m.alunoId && x.em === m.em)));
-      if (!error) enviadas++;
+      if (error) r.recusadas.push({ mensagem: (error as { message?: string }).message ?? "recusada" });
+      else r.enviadas++;
     }
   } finally {
     enviando = false;
   }
-  return enviadas;
+  return r;
 }
 
 /** Quantas marcações esperam conexão; envia sozinho quando a internet volta. */
-export function useFilaPresenca(aoEnviar?: (n: number) => void) {
+export function useFilaPresenca(aoEnviar?: (r: ResultadoFila) => void) {
   const [pendentes, setPendentes] = useState(0);
   const [online, setOnline] = useState(true);
   useEffect(() => {
@@ -74,7 +94,7 @@ export function useFilaPresenca(aoEnviar?: (n: number) => void) {
     };
     const voltou = () => {
       atualizar();
-      void enviarFila().then((n) => n > 0 && aoEnviar?.(n));
+      void enviarFila().then((r) => (r.enviadas > 0 || r.recusadas.length > 0) && aoEnviar?.(r));
     };
     atualizar();
     voltou();

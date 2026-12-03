@@ -90,8 +90,15 @@ function Chamada() {
   const [qrNoCelular, setQrNoCelular] = useState(false);
   const [projetar, setProjetar] = useState(false);
   const qc = useQueryClient();
-  const fila = useFilaPresenca((n) => {
-    toast.success(`${n} marcação(ões) feitas sem internet foram enviadas.`);
+  const fila = useFilaPresenca((r) => {
+    if (r.enviadas > 0) toast.success(`${r.enviadas} marcação(ões) feitas sem internet foram enviadas.`);
+    if (r.recusadas.length > 0) {
+      toast.error(
+        `${r.recusadas.length} marcação(ões) feitas sem internet não foram aceitas: ${r.recusadas[0].mensagem}. Confira a lista e marque de novo.`,
+        { duration: 10000 },
+      );
+    }
+    // Sempre recarrega: a lista volta a mostrar o que de fato ficou gravado.
     qc.invalidateQueries({ queryKey: ["cursos"] });
   });
 

@@ -14,7 +14,9 @@ export function useBuscaPessoas(busca: string, ativo = true) {
     queryKey: ["cursos", "pessoas", busca],
     enabled: ativo && busca.trim().length >= 2,
     queryFn: async () => {
-      const { data, error } = await cursosDb().rpc("pessoas_para_matricular", { _busca: busca.trim() });
+      const { data, error } = await cursosDb().rpc("pessoas_para_matricular", {
+        _busca: busca.trim(),
+      });
       if (error) throw error;
       return (data ?? []) as { id: string; nome: string; avatar_url: string | null }[];
     },
@@ -38,7 +40,11 @@ export function EquipeCurso({ curso }: { curso: Curso }) {
   const pessoas = useBuscaPessoas(busca);
 
   async function definir(userId: string, incluir: boolean) {
-    const { error } = await cursosDb().rpc("definir_professor", { _curso: curso.id, _user: userId, _incluir: incluir });
+    const { error } = await cursosDb().rpc("definir_professor", {
+      _curso: curso.id,
+      _user: userId,
+      _incluir: incluir,
+    });
     if (error) return toast.error(mensagemErro(error));
     toast.success(incluir ? "Professor adicionado ao curso." : "Professor removido.");
     setBusca("");
@@ -46,8 +52,16 @@ export function EquipeCurso({ curso }: { curso: Curso }) {
   }
 
   async function passar(p: MembroEquipe) {
-    if (!window.confirm(`Passar o curso para ${p.nome}? Ele(a) vira o responsável e aparece no certificado.`)) return;
-    const { error } = await cursosDb().rpc("passar_responsavel", { _curso: curso.id, _user: p.user_id });
+    if (
+      !window.confirm(
+        `Passar o curso para ${p.nome}? Ele(a) vira o responsável e aparece no certificado.`,
+      )
+    )
+      return;
+    const { error } = await cursosDb().rpc("passar_responsavel", {
+      _curso: curso.id,
+      _user: p.user_id,
+    });
     if (error) return toast.error(mensagemErro(error));
     toast.success(`${p.nome} agora é o responsável pelo curso.`);
     qc.invalidateQueries({ queryKey: ["cursos"] });
@@ -56,14 +70,19 @@ export function EquipeCurso({ curso }: { curso: Curso }) {
   const ids = new Set((equipe.data ?? []).map((p) => p.user_id));
 
   return (
-    <section className="space-y-3 rounded-2xl border border-border p-4" aria-labelledby="equipe-curso">
+    <section
+      className="space-y-3 rounded-2xl border border-border p-4"
+      aria-labelledby="equipe-curso"
+    >
       <div>
         <h3 id="equipe-curso" className="text-sm font-semibold">
           Quem ensina
         </h3>
         <p className="text-xs text-muted-foreground">
-          Quem criou o curso já é o professor. Inclua outros professores: eles editam as aulas e fazem a chamada.
-          {isAdmin && " Como admin, você faz tudo o que o professor faz em qualquer curso, sem precisar estar na lista."}
+          Quem criou o curso já é o professor. Inclua outros professores: eles editam as aulas e
+          fazem a chamada.
+          {isAdmin &&
+            " Como admin, você faz tudo o que o professor faz em qualquer curso, sem precisar estar na lista."}
         </p>
       </div>
       <ul className="space-y-2">
@@ -82,11 +101,16 @@ export function EquipeCurso({ curso }: { curso: Curso }) {
               )}
             </span>
             {podePassar && p.user_id !== curso.criado_por && (
-              <Button variant="ghost" size="sm" className="h-10 rounded-full" onClick={() => passar(p)}>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-10 rounded-full"
+                onClick={() => passar(p)}
+              >
                 Tornar responsável
               </Button>
             )}
-            {p.user_id !== curso.criado_por && (
+            {podePassar && p.user_id !== curso.criado_por && (
               <Button
                 variant="ghost"
                 size="icon"
@@ -100,17 +124,19 @@ export function EquipeCurso({ curso }: { curso: Curso }) {
           </li>
         ))}
       </ul>
-      <div className="relative">
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          value={busca}
-          onChange={(e) => setBusca(e.target.value)}
-          placeholder="Buscar pessoa para incluir como professor"
-          className="h-11 pl-9"
-          aria-label="Buscar professor"
-        />
-      </div>
-      {busca.trim().length >= 2 && (
+      {podePassar && (
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            value={busca}
+            onChange={(e) => setBusca(e.target.value)}
+            placeholder="Buscar pessoa para incluir como professor"
+            className="h-11 pl-9"
+            aria-label="Buscar professor"
+          />
+        </div>
+      )}
+      {podePassar && busca.trim().length >= 2 && (
         <ul className="max-h-56 overflow-y-auto rounded-xl border border-border">
           {(pessoas.data ?? [])
             .filter((p) => !ids.has(p.id))
@@ -126,7 +152,9 @@ export function EquipeCurso({ curso }: { curso: Curso }) {
                 </button>
               </li>
             ))}
-          {pessoas.data?.length === 0 && <li className="px-3 py-2 text-sm text-muted-foreground">Ninguém encontrado.</li>}
+          {pessoas.data?.length === 0 && (
+            <li className="px-3 py-2 text-sm text-muted-foreground">Ninguém encontrado.</li>
+          )}
         </ul>
       )}
     </section>

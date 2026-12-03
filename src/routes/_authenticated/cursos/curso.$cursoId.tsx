@@ -89,6 +89,10 @@ function PaginaCurso() {
   const aceitaLivre = curso.modos_inscricao.includes("livre");
   const aceitaPedido = curso.modos_inscricao.includes("aprovacao");
   const porTurma = curso.modos_inscricao.includes("turma");
+  // Curso com aulas presenciais: o certificado sai quando o professor encerra a turma.
+  const temPresencial = (data.aulas ?? []).some((a) => a.presencial);
+  const minimo = curso.frequencia_minima ?? 75;
+  const aguardaEncerramento = temPresencial && !curso.encerrado_em;
   const totalMin = curso.carga_horaria_min || publicadas.reduce((s, a) => s + a.duracao_min, 0);
 
   async function onInscrever() {
@@ -214,6 +218,13 @@ function PaginaCurso() {
                 </span>
               </div>
             )}
+            {matriculado && sit && curso.emite_certificado && aguardaEncerramento && matricula?.status !== "concluida" && (
+              <p className="text-sm text-muted-foreground">
+                {sit.percentual >= minimo
+                  ? `Você já tem ${Math.round(sit.percentual)}% das aulas. O certificado sai quando o professor encerrar a turma.`
+                  : `Para o certificado: ${minimo}% das aulas (presenciais contam pela presença). Ele sai quando o professor encerrar a turma.`}
+              </p>
+            )}
           </div>
 
           {curso.descricao && (
@@ -336,7 +347,10 @@ function PaginaCurso() {
               <Award className="mb-2 h-6 w-6" aria-hidden />
               <h2 className="font-semibold">Certificado de conclusão</h2>
               <p className="mt-1 text-sm text-amber-900/80">
-                Ao concluir {curso.frequencia_minima ?? 75}% das aulas, você recebe um certificado em PDF assinado pela liderança, com QR code de validação.
+                Ao concluir {minimo}% das aulas, você recebe um certificado em PDF assinado pela liderança, com QR code
+                de validação.
+                {aguardaEncerramento &&
+                  " Como este curso tem aulas presenciais, o certificado sai quando o professor encerrar a turma. Falta justificada também conta."}
               </p>
             </section>
           )}

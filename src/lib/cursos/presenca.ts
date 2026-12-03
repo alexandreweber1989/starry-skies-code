@@ -179,8 +179,9 @@ export function useAbrirFecharChamada() {
       rpc<Encontro>(abrir ? "abrir_chamada" : "fechar_chamada", { _encontro: encontroId }),
     onSuccess: (_e, v) => {
       invalidar();
-      // Abriu: avisa a turma que a aula começou. Fechou: avisa quem faltou.
-      avisarTurma(v.abrir ? "aula_comecou" : "faltou", v.encontroId);
+      // Abriu: avisa a turma que a aula começou. O aviso de falta NÃO sai aqui: a rotina diária
+      // manda só 10 h depois de a chamada fechar, para o professor marcar os atrasados antes.
+      if (v.abrir) avisarTurma("aula_comecou", v.encontroId);
     },
   });
 }
@@ -213,6 +214,7 @@ export function useMarcarPresenca() {
       }
     },
     onMutate: ({ encontroId, alunoId, status }) => {
+      const anterior = qc.getQueryData<LinhaChamada[]>(chavesPresenca.chamada(encontroId));
       // Mostra na lista na hora (vale também sem internet).
       qc.setQueryData<LinhaChamada[]>(chavesPresenca.chamada(encontroId), (lista) =>
         lista?.map((l) =>
@@ -221,6 +223,12 @@ export function useMarcarPresenca() {
             : l,
         ),
       );
+      return { anterior };
+    },
+    onError: (_e, v, ctx) => {
+      // O banco recusou: a lista volta ao que estava (não mostra presença que não foi gravada).
+      if (ctx?.anterior) qc.setQueryData(chavesPresenca.chamada(v.encontroId), ctx.anterior);
+      invalidar();
     },
     onSuccess: (r) => {
       if (!r.offline) invalidar();
