@@ -3,7 +3,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 const schema = z.object({
-  tipo: z.enum(["aula_comecou", "material_liberado", "faltou"]),
+  tipo: z.enum(["aula_comecou", "material_liberado"]),
   refId: z.string().uuid(),
 });
 
@@ -19,12 +19,14 @@ export const avisarCurso = createServerFn({ method: "POST" })
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const cursos = (supabaseAdmin as any).schema("cursos");
     const tabela = data.tipo === "material_liberado" ? "aulas" : "encontros";
-    const { data: linha } = await cursos.from(tabela).select("curso_id").eq("id", data.refId).maybeSingle();
+    const { data: linha, error: erroLinha } = await cursos.from(tabela).select("curso_id").eq("id", data.refId).maybeSingle();
+    if (erroLinha) throw new Error("Não foi possível conferir a aula agora.");
     if (!linha) throw new Error("Aula não encontrada.");
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { data: prof } = await (context.supabase as any)
+    const { data: prof, error: erroProf } = await (context.supabase as any)
       .schema("cursos")
       .rpc("e_professor", { _curso: linha.curso_id, _u: context.userId });
+    if (erroProf) throw new Error("Não foi possível conferir a permissão agora.");
     if (!prof) throw new Error("Só o professor do curso pode avisar a turma.");
 
     const { enviarAvisoCurso } = await import("./avisos.server");
