@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { MAX_TEXTO_IA } from "@/lib/transcricao";
 
 const entrada = z.object({
   aulaId: z.string().uuid(),
@@ -8,7 +9,10 @@ const entrada = z.object({
   material: z
     .string()
     .min(40, "Cole pelo menos algumas frases do material da aula.")
-    .max(150_000, "O texto é muito longo: cole até umas 40 páginas por vez."),
+    .max(
+      MAX_TEXTO_IA,
+      "O texto é longo demais para a IA de uma vez (mais de 3 horas de fala). Divida em duas partes.",
+    ),
 });
 
 export interface MaterialGerado {
@@ -75,7 +79,12 @@ para membros de todas as idades.`;
  */
 export const gerarMaterialDaAula = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator((input: unknown) => entrada.parse(input))
+  .validator((input: unknown) => {
+    // mensagem simples para a tela (em vez da lista técnica do zod)
+    const r = entrada.safeParse(input);
+    if (!r.success) throw new Error(r.error.issues[0]?.message ?? "Dados inválidos.");
+    return r.data;
+  })
   .handler(async ({ data, context }): Promise<MaterialGerado> => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const cursos = (context.supabase as any).schema("cursos");
