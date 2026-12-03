@@ -52,7 +52,9 @@ const ESQUEMA = {
 } as const;
 
 const SISTEMA = `Você organiza o resumo de uma pregação de uma igreja batista a partir das anotações fiéis do
-vídeo (com o minuto de cada assunto entre colchetes). O resumo é para quem não assistiu entender a mensagem
+vídeo (com o minuto de cada assunto entre colchetes) OU da transcrição do vídeo (texto falado, às vezes com
+marcas de tempo como "12:30" e erros de reconhecimento de voz: corrija só a grafia óbvia, sem mudar o sentido).
+O resumo é para quem não assistiu entender a mensagem
 e para quem assistiu revisar e aprofundar. Escreva em português do Brasil:
 - "title": o título como o pregador anunciou; se não anunciou, o tema central em poucas palavras.
 - "theme": uma frase com a mensagem central.
@@ -84,7 +86,7 @@ export async function resumirPregacao(anotacoes: string, tituloVideo: string) {
       messages: [
         {
           role: "user",
-          content: `Título do vídeo no YouTube: ${tituloVideo}\n\nAnotações fiéis do vídeo:\n\n${anotacoes}`,
+          content: `Título do vídeo no YouTube: ${tituloVideo}\n\nAnotações ou transcrição do vídeo:\n\n${anotacoes}`,
         },
       ],
     });

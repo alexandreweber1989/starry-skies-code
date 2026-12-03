@@ -40,8 +40,10 @@ const ESQUEMA = {
 } as const;
 
 const SISTEMA = `Você ajuda professores de uma igreja batista a preparar o material de estudo de uma aula.
-O material enviado pode ser anotações do professor, roteiro, slides ou as anotações fiéis de uma
-gravação/live da aula (com o minuto de cada assunto entre colchetes, ex.: [12:30]).
+O material enviado pode ser anotações do professor, roteiro, slides, as anotações fiéis de uma
+gravação/live da aula (com o minuto de cada assunto entre colchetes, ex.: [12:30]) ou a transcrição
+do vídeo (texto falado, às vezes com marcas de tempo como "12:30" e erros de reconhecimento de voz:
+corrija só a grafia óbvia, sem mudar o sentido).
 
 O resumo serve a dois públicos: quem NÃO assistiu precisa entender a aula só lendo, e quem esteve
 presente precisa aprofundar e revisar. Escreva:

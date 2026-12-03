@@ -113,6 +113,7 @@ function PregacoesPage() {
   const [tagsText, setTagsText] = useState("");
   const [ytLoading, setYtLoading] = useState(false);
   const ia = useProgressoIa();
+  const [transcricao, setTranscricao] = useState("");
   // último link processado: sair do campo não repete a leitura (e o gasto) do mesmo vídeo
   const ultimoLink = useRef("");
   const previewRef = useRef<SVGSVGElement>(null);
@@ -168,6 +169,38 @@ function PregacoesPage() {
   });
 
   // Puxa capa, título e aciona o processamento (transcrição e resumo).
+  type ResumoIa = Awaited<ReturnType<typeof import("@/lib/pregacoes.functions").resumirPregacao>>;
+  function aplicarResumo(aiResult: ResumoIa | null | undefined) {
+    if (!aiResult) return;
+    setDraft((d) => ({
+      ...d,
+      title: aiResult.title || d.title,
+      theme: aiResult.theme || d.theme,
+      base_verse: aiResult.base_verse || d.base_verse,
+      summary: aiResult.summary || d.summary,
+      points: aiResult.points?.length ? aiResult.points : d.points,
+      tags: [...new Set([...(d.tags || []), ...(aiResult.verses || [])])].slice(0, 10),
+    }));
+    toast.success("Resumo pronto. Confira antes de publicar.");
+  }
+
+  // Resumo a partir da transcrição colada (quando a IA não consegue assistir ao vídeo).
+  async function resumirTranscricao() {
+    const texto = transcricao.trim();
+    if (texto.length < 200 || ia.ocupado) return;
+    try {
+      const { resumirPregacao } = await import("@/lib/pregacoes.functions");
+      const r = await ia.rodar({
+        escrever: () =>
+          resumirPregacao({ data: { anotacoes: texto, titulo: (draft.title ?? "").slice(0, 300) } }),
+        rotuloEscrita: "Escrever o resumo, os tópicos e os versículos",
+      });
+      aplicarResumo(r);
+    } catch (err) {
+      toast.error((err as Error)?.message || "Não foi possível resumir agora.");
+    }
+  }
+
   async function fetchYouTube() {
     const url = draft.youtube_url?.trim();
     if (!url || ytLoading || ia.ocupado) return;
@@ -201,21 +234,12 @@ function PregacoesPage() {
         rotuloEscrita: "Escrever o resumo, os tópicos e os versículos",
       });
 
-      if (aiResult) {
-        setDraft((d) => ({
-          ...d,
-          title: aiResult.title || d.title,
-          theme: aiResult.theme || d.theme,
-          base_verse: aiResult.base_verse || d.base_verse,
-          summary: aiResult.summary || d.summary,
-          points: aiResult.points?.length ? aiResult.points : d.points,
-          tags: [...new Set([...(d.tags || []), ...(aiResult.verses || [])])].slice(0, 10),
-        }));
-        toast.success("Resumo pronto a partir do vídeo. Confira antes de publicar.");
-      }
+      aplicarResumo(aiResult);
     } catch (err) {
       console.error(err);
-      toast.error(`Capa carregada, mas o resumo não foi gerado: ${(err as Error)?.message ?? "erro no processamento."}`);
+      toast.error(
+        `Capa carregada, mas o resumo não foi gerado: ${(err as Error)?.message ?? "erro no processamento."} Você pode colar a transcrição do vídeo logo abaixo do link.`,
+      );
     } finally {
       setYtLoading(false);
     }
@@ -502,6 +526,32 @@ function PregacoesPage() {
                 Cole o link: a IA assiste à pregação (vídeo Público) e monta o resumo e os tópicos com o que foi dito.
               </p>
               {ia.estado && <ProgressoIa estado={ia.estado} />}
+              <details className="rounded-lg border border-border bg-background/40 p-3">
+                <summary className="cursor-pointer text-sm font-medium">
+                  Ou cole a transcrição do vídeo
+                </summary>
+                <div className="mt-2 space-y-2">
+                  <p className="text-xs text-muted-foreground">
+                    No YouTube: abra o vídeo, clique em “…mais” na descrição e em “Mostrar transcrição”. Copie o
+                    texto inteiro e cole aqui. A IA monta o resumo e os tópicos só com o que foi falado.
+                  </p>
+                  <Textarea
+                    rows={6}
+                    value={transcricao}
+                    onChange={(e) => setTranscricao(e.target.value)}
+                    aria-label="Transcrição da pregação"
+                    placeholder="Cole aqui a transcrição completa…"
+                    disabled={ia.ocupado}
+                  />
+                  <Button
+                    variant="outline"
+                    disabled={ia.ocupado || ytLoading || transcricao.trim().length < 200}
+                    onClick={() => void resumirTranscricao()}
+                  >
+                    <Sparkles className="h-4 w-4 mr-2" /> Resumir a partir da transcrição
+                  </Button>
+                </div>
+              </details>
               {draft.cover_image_url ? (
                 <img
                   src={draft.cover_image_url}
