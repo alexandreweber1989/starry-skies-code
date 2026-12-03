@@ -1,5 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, Eye, EyeOff, Hourglass, ListVideo, Pencil, Plus, Radio, Trash2, Unlock, Users } from "lucide-react";
+import { useServerFn } from "@tanstack/react-start";
+import { ArrowDown, ArrowUp, CalendarArrowUp, Eye, EyeOff, Hourglass, ListVideo, Pencil, Plus, Radio, Trash2, Unlock, Users } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import {
@@ -20,10 +21,12 @@ import { ICONE_TIPO } from "@/components/cursos/ui";
 import { cursosDb, mensagemErro, type Aula, type Modulo } from "@/lib/cursos/db";
 import type { CursoCompleto } from "@/lib/cursos/queries";
 import { avisarTurma } from "@/lib/cursos/avisos";
+import { datasVideosYoutube } from "@/lib/cursos/youtube.functions";
+import { cn } from "@/lib/utils";
 import { AulaDialog } from "./aula-dialog";
 import { ImportarPlaylist } from "./importar-playlist";
 
-type Confirmacao = { titulo: string; texto: string; acao: () => Promise<void> } | null;
+type Confirmacao = { titulo: string; texto: string; acao: () => Promise<void>; botao?: string; perigo?: boolean } | null;
 
 export function EditorConteudo({ dados }: { dados: CursoCompleto }) {
   const qc = useQueryClient();
@@ -33,6 +36,7 @@ export function EditorConteudo({ dados }: { dados: CursoCompleto }) {
   const [confirmar, setConfirmar] = useState<Confirmacao>(null);
   const [importar, setImportar] = useState(false);
   const atualizar = () => qc.invalidateQueries({ queryKey: ["cursos"] });
+  const consultarDatas = useServerFn(datasVideosYoutube);
 
   async function mover<T extends { id: string }>(tabela: "modulos" | "aulas", lista: T[], i: number, dir: -1 | 1) {
     const j = i + dir;
@@ -43,6 +47,24 @@ export function EditorConteudo({ dados }: { dados: CursoCompleto }) {
     const erro = r.find((x: { error: unknown }) => x.error);
     if (erro) toast.error(mensagemErro(erro.error));
     atualizar();
+  }
+
+  /** Ordena as aulas do módulo pela data (live: dia da transmissão; vídeo: publicação). Sem data vão para o fim. */
+  async function ordenarPorData(doModulo: Aula[]) {
+    const ids = doModulo.map((a) => a.youtube_id).filter((x): x is string => !!x);
+    const datasYt = ids.length ? ((await consultarDatas({ data: { ids } })) ?? {}) : {};
+    const dataDe = (a: Aula) => {
+      const d = a.live_inicio ?? (a.youtube_id ? datasYt[a.youtube_id] : null);
+      return d ? new Date(d).getTime() : Number.POSITIVE_INFINITY;
+    };
+    const nova = doModulo
+      .map((a, k) => ({ a, k }))
+      .sort((x, y) => dataDe(x.a) - dataDe(y.a) || x.k - y.k)
+      .map((x) => x.a);
+    const r = await Promise.all(nova.map((x, k) => cursosDb().from("aulas").update({ ordem: k + 1 }).eq("id", x.id)));
+    const erro = r.find((x: { error: unknown }) => x.error);
+    if (erro) throw erro.error;
+    toast.success("Aulas ordenadas pela data.");
   }
 
   async function salvarModulo() {
@@ -60,7 +82,6 @@ export function EditorConteudo({ dados }: { dados: CursoCompleto }) {
   async function alternarPublicada(a: Aula) {
     const { error } = await cursosDb().from("aulas").update({ publicada: !a.publicada }).eq("id", a.id);
     if (error) return toast.error(mensagemErro(error));
-    if (!a.publicada && a.conteudo_liberado !== false) avisarTurma("material_liberado", a.id);
     atualizar();
   }
 
@@ -99,6 +120,27 @@ export function EditorConteudo({ dados }: { dados: CursoCompleto }) {
                 >
                   <ArrowDown className="h-4 w-4" />
                 </Button>
+                {doModulo.length > 1 && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-10 w-10"
+                    aria-label="Ordenar aulas pela data"
+                    title="Ordenar aulas pela data"
+                    onClick={() =>
+                      setConfirmar({
+                        titulo: "Ordenar aulas pela data?",
+                        texto:
+                          "As aulas deste módulo ficam da mais antiga para a mais nova: lives pelo dia em que foram transmitidas e vídeos pelo dia em que foram publicados no YouTube. Aulas sem data (texto, presencial) vão para o fim, na ordem atual.",
+                        botao: "Ordenar",
+                        perigo: false,
+                        acao: () => ordenarPorData(doModulo),
+                      })
+                    }
+                  >
+                    <CalendarArrowUp className="h-4 w-4" />
+                  </Button>
+                )}
                 <Button variant="ghost" size="icon" className="h-10 w-10" aria-label="Renomear módulo" onClick={() => setModuloEdit({ modulo: m, titulo: m.titulo })}>
                   <Pencil className="h-4 w-4" />
                 </Button>
@@ -149,7 +191,9 @@ export function EditorConteudo({ dados }: { dados: CursoCompleto }) {
                           <span className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-muted-foreground">
                             <Radio className="h-3 w-3" aria-hidden />
                             {a.live_status === "gravada"
-                              ? "Live gravada"
+                              ? a.live_inicio
+                                ? `Live gravada de ${new Date(a.live_inicio).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}`
+                                : "Live gravada"
                               : a.live_status === "ao_vivo"
                                 ? "Ao vivo agora"
                                 : a.live_inicio
@@ -285,7 +329,7 @@ export function EditorConteudo({ dados }: { dados: CursoCompleto }) {
           <AlertDialogFooter>
             <AlertDialogCancel className="h-11 rounded-full">Cancelar</AlertDialogCancel>
             <AlertDialogAction
-              className="h-11 rounded-full bg-red-600 hover:bg-red-700"
+              className={cn("h-11 rounded-full", confirmar?.perigo !== false && "bg-red-600 hover:bg-red-700")}
               onClick={async () => {
                 try {
                   await confirmar?.acao();
@@ -297,7 +341,7 @@ export function EditorConteudo({ dados }: { dados: CursoCompleto }) {
                 }
               }}
             >
-              Excluir
+              {confirmar?.botao ?? "Excluir"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

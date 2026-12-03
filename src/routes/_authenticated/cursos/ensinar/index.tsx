@@ -35,11 +35,12 @@ function useCursosQueEnsino() {
     enabled: !!user,
     queryFn: async () => {
       const db = cursosDb();
-      const [{ data: cursos, error }, { data: vinculos }] = await Promise.all([
+      const [{ data: cursos, error }, { data: vinculos, error: eVinc }] = await Promise.all([
         db.from("cursos").select("*").order("updated_at", { ascending: false }),
         db.from("curso_professores").select("curso_id").eq("user_id", user!.id),
       ]);
       if (error) throw error;
+      if (eVinc) throw eVinc;
       const meus = new Set((vinculos ?? []).map((v: { curso_id: string }) => v.curso_id));
       const lista = ((cursos ?? []) as Curso[]).filter((c) => isAdmin || c.criado_por === user!.id || meus.has(c.id));
       // Admin vê todos os cursos: mostra de quem é cada um.
@@ -80,7 +81,8 @@ function Ensinar() {
         .single();
       if (error) throw error;
       // primeiro módulo já criado, para o professor começar a pôr aulas
-      await cursosDb().from("modulos").insert({ curso_id: data.id, titulo: "Módulo 1", ordem: 1 });
+      const { error: eMod } = await cursosDb().from("modulos").insert({ curso_id: data.id, titulo: "Módulo 1", ordem: 1 });
+      if (eMod) toast.error("Curso criado, mas o primeiro módulo não: " + mensagemErro(eMod));
       // Admin criando para um professor: o curso passa a ser dele (responsável). O admin
       // continua podendo editar tudo, como em qualquer curso.
       if (isAdmin && professor && professor.id !== user!.id) {

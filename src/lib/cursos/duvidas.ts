@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { cursosDb } from "./db";
+import { avisarDuvida } from "./avisos.functions";
 
 /** Dúvidas por aula. Migration: supabase/migrations/20261202230000_cursos_ia_duvidas_trilhas_inscricao.sql */
 export interface Duvida {
@@ -48,12 +49,18 @@ export function useAcoesDuvida() {
   return {
     perguntar: useMutation({
       mutationFn: (v: { aulaId: string; texto: string }) => rpc<string>("perguntar", { _aula: v.aulaId, _texto: v.texto }),
-      onSuccess: invalidar,
+      onSuccess: (id) => {
+        invalidar();
+        void avisarDuvida({ data: { tipo: "duvida_nova", duvidaId: id } }).catch(() => undefined);
+      },
     }),
     responder: useMutation({
       mutationFn: (v: { id: string; resposta: string }) =>
         rpc<null>("responder_duvida", { _duvida: v.id, _resposta: v.resposta }),
-      onSuccess: invalidar,
+      onSuccess: (_r, v) => {
+        invalidar();
+        void avisarDuvida({ data: { tipo: "duvida_respondida", duvidaId: v.id } }).catch(() => undefined);
+      },
     }),
     apagar: useMutation({
       mutationFn: (id: string) => rpc<null>("apagar_duvida", { _duvida: id }),

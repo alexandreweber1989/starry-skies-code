@@ -94,6 +94,11 @@ export function AulaDialog({
       if (v.live === "upcoming" || v.live === "live") {
         n.tipo = "ao_vivo";
         if (v.inicio && !n.live_inicio) n.live_inicio = v.inicio;
+      } else if (v.foi_live && n.tipo !== "texto" && v.id !== aula?.youtube_id) {
+        // Live que já terminou: vira "Live gravada" com o dia e a hora em que foi transmitida.
+        n.tipo = "ao_vivo";
+        n.live_status = "gravada";
+        if (v.inicio && !n.live_inicio) n.live_inicio = v.inicio;
       }
       return n;
     });
@@ -211,7 +216,13 @@ export function AulaDialog({
                         {info.data.duracao_seg > 0 && (
                           <div className="text-muted-foreground">Duração: {formatarSegundos(info.data.duracao_seg)}</div>
                         )}
-                        <SeloVideo privacidade={info.data.privacidade} incorporavel={info.data.incorporavel} live={info.data.live} />
+                        <SeloVideo
+                          privacidade={info.data.privacidade}
+                          incorporavel={info.data.incorporavel}
+                          live={info.data.live}
+                          foiLive={info.data.foi_live}
+                          inicio={info.data.inicio}
+                        />
                       </>
                     )}
                   </div>
@@ -407,9 +418,14 @@ function Materiais({ aulaId, cursoId }: { aulaId: string; cursoId: string }) {
   }
 
   async function remover(m: Material) {
-    if (m.caminho) await supabase.storage.from("cursos-materiais").remove([m.caminho]);
+    // Primeiro o registro; o arquivo só sai se o registro saiu (senão sobraria um link quebrado).
     const { error } = await cursosDb().from("materiais").delete().eq("id", m.id);
     if (error) return toast.error(mensagemErro(error));
+    // Só apaga o arquivo se ele é deste curso (numa turma copiada pode ser o da turma original).
+    if (m.caminho && m.caminho.startsWith(`${cursoId}/`)) {
+      const { error: eArq } = await supabase.storage.from("cursos-materiais").remove([m.caminho]);
+      if (eArq) console.warn("[Cursos] arquivo não removido:", eArq.message);
+    }
     qc.invalidateQueries({ queryKey: chave });
   }
 

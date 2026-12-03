@@ -10,6 +10,7 @@ import { useAuth } from "@/lib/auth-context";
 import { mensagemErro } from "@/lib/cursos/db";
 import { presencaPublica } from "@/lib/cursos/presenca";
 import { guardarVolta } from "@/lib/voltar-apos-login";
+import { informarLocalSeNecessario } from "@/lib/cursos/local";
 
 /**
  * Página que o QR code da chamada abre — pública, funciona logado ou não.
@@ -86,7 +87,8 @@ function PresencaPublica() {
       .confirmarComPasse(p)
       .then((r) =>
         r.ok
-          ? setEstado({ tipo: "confirmado", aula: r.aula, curso: r.curso, ja: r.ja })
+          ? (void informarLocalSeNecessario(),
+            setEstado({ tipo: "confirmado", aula: r.aula, curso: r.curso, ja: r.ja }))
           : setEstado({ tipo: "erro", mensagem: r.mensagem ?? "Não foi possível confirmar." }),
       )
       .catch((err) => setEstado({ tipo: "erro", mensagem: mensagemErro(err) }));

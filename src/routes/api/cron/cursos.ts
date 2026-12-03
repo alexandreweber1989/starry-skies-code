@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "node:crypto";
 import { createFileRoute } from "@tanstack/react-router";
 
 /**
@@ -14,7 +15,10 @@ export const Route = createFileRoute("/api/cron/cursos")({
         const segredo = process.env["CRON_SECRET"];
         const auth = request.headers.get("authorization") ?? "";
         const agente = request.headers.get("user-agent") ?? "";
-        const autorizado = segredo ? auth === `Bearer ${segredo}` : agente.includes("vercel-cron");
+        const esperado = `Bearer ${segredo ?? ""}`;
+        const autorizado = segredo
+          ? auth.length === esperado.length && timingSafeEqual(Buffer.from(auth), Buffer.from(esperado))
+          : agente.includes("vercel-cron");
         if (!autorizado) {
           return new Response(JSON.stringify({ error: "Não autorizado." }), {
             status: 401,

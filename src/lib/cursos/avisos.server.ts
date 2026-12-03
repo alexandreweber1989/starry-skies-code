@@ -156,3 +156,46 @@ async function alertasPastorais() {
   }
   return enviados;
 }
+
+/** Dúvida nova (avisa quem ensina) ou respondida (avisa quem perguntou). Uma vez cada. */
+export async function enviarAvisoDuvida(tipo: "duvida_nova" | "duvida_respondida", duvidaId: string) {
+  const { data, error } = await db().rpc("destinatarios_duvida", { _tipo: tipo, _duvida: duvidaId });
+  if (error) throw error;
+  const lista = (data ?? []) as { user_id: string; curso_id: string; aula_id: string; titulo_aula: string; autor: string }[];
+  if (lista.length === 0) return { pessoas: 0 };
+  const { data: marcados, error: erroMarca } = await db()
+    .from("avisos_enviados")
+    .upsert(
+      lista.map((d) => ({ tipo, ref_id: duvidaId, user_id: d.user_id })),
+      { onConflict: "tipo,ref_id,user_id", ignoreDuplicates: true },
+    )
+    .select("user_id");
+  if (erroMarca) throw erroMarca;
+  const ids = ((marcados ?? []) as { user_id: string }[]).map((m) => m.user_id);
+  if (ids.length === 0) return { pessoas: 0 };
+  const d = lista[0];
+  try {
+    await enviarPush(
+      ids,
+      tipo === "duvida_nova"
+        ? {
+            title: "Nova dúvida na aula",
+            body: `${d.autor} perguntou em "${d.titulo_aula}".`,
+            url: `/cursos/aula/${d.aula_id}`,
+            type: "event",
+            tag: `curso-duvida-${duvidaId}`,
+          }
+        : {
+            title: "Sua dúvida foi respondida",
+            body: `O professor respondeu sua pergunta em "${d.titulo_aula}".`,
+            url: `/cursos/aula/${d.aula_id}`,
+            type: "event",
+            tag: `curso-duvida-${duvidaId}`,
+          },
+      { audience: `curso:${d.curso_id}` },
+    );
+  } catch (e) {
+    console.warn("[Cursos] Aviso de dúvida não entregue:", (e as Error).message);
+  }
+  return { pessoas: ids.length };
+}

@@ -17,7 +17,7 @@ import {
   UsersRound,
   X,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -31,7 +31,7 @@ import {
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { EstadoVazio } from "@/components/cursos/ui";
 import { QrComCodigo } from "@/components/cursos/qr-com-codigo";
-import { mensagemErro } from "@/lib/cursos/db";
+import { cursosDb, mensagemErro } from "@/lib/cursos/db";
 import {
   formatarDataHora,
   ROTULO_PRESENCA,
@@ -47,7 +47,9 @@ import {
   useVisitantes,
   type LinhaChamada,
 } from "@/lib/cursos/presenca";
-import { useEProfessor } from "@/lib/cursos/queries";
+import { useCurso, useEProfessor } from "@/lib/cursos/queries";
+import { avisarTurma } from "@/lib/cursos/avisos";
+import { definirLocalDaAula } from "@/lib/cursos/local";
 import { cn } from "@/lib/utils";
 import { useFilaPresenca } from "@/lib/cursos/fila-offline";
 
@@ -89,7 +91,23 @@ function Chamada() {
   const [listaAberta, setListaAberta] = useState(false);
   const [qrNoCelular, setQrNoCelular] = useState(false);
   const [projetar, setProjetar] = useState(false);
+  const [marcandoLocal, setMarcandoLocal] = useState(false);
+  const cursoDados = useCurso(cursoId, { completo: true });
+  const aulaDaChamada = (cursoDados.data?.aulas ?? []).find((a) => a.id === encontro.data?.aula_id);
   const qc = useQueryClient();
+  // Curso que confere localização: ao abrir a chamada, o aparelho do professor marca o local.
+  const tentouLocal = useRef(false);
+  useEffect(() => {
+    const en = encontro.data;
+    if (tentouLocal.current || !cursoDados.data?.curso.exige_local || !en) return;
+    if (en.local_lat != null || !en.chamada_aberta_em || en.chamada_fechada_em) return;
+    tentouLocal.current = true;
+    void definirLocalDaAula(en.id)
+      .then((ok) => {
+        if (ok) void qc.invalidateQueries({ queryKey: ["cursos"] });
+      })
+      .catch(() => undefined);
+  }, [cursoDados.data, encontro.data, qc]);
   const fila = useFilaPresenca((r) => {
     if (r.enviadas > 0) toast.success(`${r.enviadas} marcação(ões) feitas sem internet foram enviadas.`);
     if (r.recusadas.length > 0) {
@@ -119,8 +137,36 @@ function Chamada() {
   }
 
   const e = encontro.data;
+
+  async function liberarMaterial() {
+    if (!aulaDaChamada) return;
+    const { error } = await cursosDb().from("aulas").update({ conteudo_liberado: true }).eq("id", aulaDaChamada.id);
+    if (error) return toast.error(mensagemErro(error));
+    toast.success("Material liberado. Os alunos vão receber um aviso.");
+    avisarTurma("material_liberado", aulaDaChamada.id);
+    qc.invalidateQueries({ queryKey: ["cursos"] });
+  }
+
+  async function marcarLocal() {
+    setMarcandoLocal(true);
+    try {
+      const ok = await definirLocalDaAula(encontroId);
+      if (ok) {
+        toast.success("Local da aula marcado. Os alunos longe da sala aparecem com um aviso.");
+        qc.invalidateQueries({ queryKey: ["cursos"] });
+      } else {
+        toast.error("Não consegui pegar a localização. Ative a localização do aparelho e tente de novo.");
+      }
+    } catch (err) {
+      toast.error(mensagemErro(err));
+    } finally {
+      setMarcandoLocal(false);
+    }
+  }
+  const pedeLocal = !!cursoDados.data?.curso.exige_local;
   const linhas = chamada.data ?? [];
-  const visit = visitantes.data ?? [];
+  // Visitante que já criou conta aparece na lista normal (não conta duas vezes).
+  const visit = (visitantes.data ?? []).filter((v) => !v.user_id);
   const presentes = linhas.filter((l) => l.status === "presente").length + visit.length;
   const total = linhas.length + visit.length;
 
@@ -128,12 +174,20 @@ function Chamada() {
     abrirFechar.mutate(
       { encontroId, abrir },
       {
-        onSuccess: () =>
+        onSuccess: () => {
           toast.success(
             abrir
               ? "Chamada aberta. Os alunos já podem confirmar."
               : "Chamada encerrada. Pode seguir com a aula — atrasados você marca na lista.",
-          ),
+          );
+          // Aula presencial com o material ainda trancado: oferece liberar já.
+          if (!abrir && aulaDaChamada?.presencial && aulaDaChamada.conteudo_liberado === false) {
+            toast("Liberar o material desta aula para os alunos?", {
+              duration: 15000,
+              action: { label: "Liberar agora", onClick: () => void liberarMaterial() },
+            });
+          }
+        },
         onError: (err) => toast.error(mensagemErro(err)),
       },
     );
@@ -144,6 +198,7 @@ function Chamada() {
       encontroId={encontroId}
       linhas={linhas}
       visitantes={visit}
+      pedeLocal={pedeLocal}
       carregando={chamada.isLoading}
     />
   );
@@ -155,6 +210,14 @@ function Chamada() {
           {!fila.online
             ? `Sem internet. As marcações na mão ficam guardadas neste aparelho${fila.pendentes ? ` (${fila.pendentes})` : ""} e são enviadas quando a conexão voltar.`
             : `Enviando ${fila.pendentes} marcação(ões) feitas sem internet…`}
+        </div>
+      )}
+      {pedeLocal && aberta && encontro.data?.local_lat == null && (
+        <div className="flex flex-wrap items-center justify-center gap-3 bg-primary/10 px-4 py-2 text-center text-sm">
+          <span>📍 Este curso confere a localização. Marque o local da aula com este aparelho, aqui na sala.</span>
+          <Button size="sm" className="h-10 rounded-full" onClick={marcarLocal} disabled={marcandoLocal}>
+            {marcandoLocal ? "Localizando…" : "Marcar o local da aula"}
+          </Button>
         </div>
       )}
       {/* Cabeçalho */}
@@ -454,8 +517,10 @@ function ListaPresenca({
   linhas,
   visitantes,
   carregando,
+  pedeLocal,
 }: {
   encontroId: string;
+  pedeLocal?: boolean;
   linhas: LinhaChamada[];
   visitantes: { id: string; nome: string; telefone: string | null }[];
   carregando: boolean;
@@ -480,7 +545,7 @@ function ListaPresenca({
       {linhas.length > 0 && (
         <ul className="divide-y divide-border rounded-2xl border border-border">
           {ordenadas.map((l) => (
-            <LinhaAluno key={l.aluno_id} linha={l} encontroId={encontroId} />
+            <LinhaAluno key={l.aluno_id} linha={l} encontroId={encontroId} pedeLocal={pedeLocal} />
           ))}
         </ul>
       )}
@@ -514,15 +579,27 @@ function ListaPresenca({
   );
 }
 
-function LinhaAluno({ linha, encontroId }: { linha: LinhaChamada; encontroId: string }) {
+function LinhaAluno({
+  linha,
+  encontroId,
+  pedeLocal,
+}: {
+  linha: LinhaChamada;
+  encontroId: string;
+  pedeLocal?: boolean;
+}) {
   const marcar = useMarcarPresenca();
 
   function definir(status: "presente" | "falta" | "justificada") {
+    const desmarcar = linha.status === status && !!linha.metodo;
+    // Apagar uma confirmação feita pelo próprio aluno (QR/código) pede confirmação.
+    if (desmarcar && linha.metodo !== "manual" && !window.confirm(`Desmarcar a presença que ${linha.nome} confirmou?`))
+      return;
     marcar.mutate(
       {
         encontroId,
         alunoId: linha.aluno_id,
-        status: linha.status === status && linha.metodo ? null : status,
+        status: desmarcar ? null : status,
       },
       { onError: (err) => toast.error(mensagemErro(err)) },
     );
@@ -539,7 +616,7 @@ function LinhaAluno({ linha, encontroId }: { linha: LinhaChamada; encontroId: st
       s: "justificada" as const,
       Icone: CircleSlash,
       rotulo: "Justificada",
-      ativo: "bg-amber-500 text-white border-amber-500",
+      ativo: "bg-amber-600 text-white border-amber-600",
     },
     {
       s: "falta" as const,
@@ -570,8 +647,16 @@ function LinhaAluno({ linha, encontroId }: { linha: LinhaChamada; encontroId: st
           {ROTULO_PRESENCA[linha.status]}
           {linha.metodo && linha.status !== "pendente" ? ` ${METODO[linha.metodo] ?? ""}` : ""}
         </div>
+        {linha.status === "presente" && linha.local_ok === false && (
+          <div className="text-xs font-medium text-amber-800">
+            📍 Longe da sala{linha.local_dist_m ? ` (~${linha.local_dist_m} m)` : ""}
+          </div>
+        )}
+        {linha.status === "presente" && pedeLocal && linha.local_ok == null && (linha.metodo === "qr" || linha.metodo === "codigo") && (
+          <div className="text-xs text-muted-foreground">📍 Sem localização</div>
+        )}
       </div>
-      <div className="flex shrink-0 gap-1">
+      <div className="flex shrink-0 gap-2">
         {botoes.map(({ s, Icone, rotulo, ativo }) => (
           <button
             key={s}
@@ -582,7 +667,7 @@ function LinhaAluno({ linha, encontroId }: { linha: LinhaChamada; encontroId: st
             aria-label={`${rotulo}: ${linha.nome}`}
             title={rotulo}
             className={cn(
-              "grid h-10 w-10 place-items-center rounded-full border border-border transition-colors disabled:opacity-60",
+              "grid h-11 w-11 place-items-center rounded-full border border-border transition-colors disabled:opacity-60",
               linha.status === s ? ativo : "text-muted-foreground hover:bg-muted",
             )}
           >

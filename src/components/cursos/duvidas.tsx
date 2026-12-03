@@ -42,9 +42,12 @@ export function DuvidasDaAula({ aulaId, professor }: { aulaId: string; professor
               {(d.minha || professor) && (
                 <button
                   type="button"
-                  className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-muted-foreground hover:text-red-600"
+                  className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-muted-foreground hover:text-red-600"
                   aria-label="Apagar dúvida"
-                  onClick={() => apagar.mutate(d.id)}
+                  onClick={() => {
+                    if (!window.confirm("Apagar esta dúvida?")) return;
+                    apagar.mutate(d.id, { onError: (e) => toast.error(mensagemErro(e)) });
+                  }}
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
@@ -67,7 +70,18 @@ export function DuvidasDaAula({ aulaId, professor }: { aulaId: string; professor
                   size="sm"
                   className="h-10 rounded-full"
                   disabled={!respostas[d.id]?.trim()}
-                  onClick={() => responder.mutate({ id: d.id, resposta: respostas[d.id] })}
+                  onClick={() =>
+                    responder.mutate(
+                      { id: d.id, resposta: respostas[d.id] },
+                      {
+                        onSuccess: () => {
+                          toast.success("Resposta enviada. O aluno vai receber um aviso.");
+                          setRespostas((x) => ({ ...x, [d.id]: "" }));
+                        },
+                        onError: (e) => toast.error(mensagemErro(e)),
+                      },
+                    )
+                  }
                 >
                   Responder
                 </Button>
@@ -130,7 +144,13 @@ export function DuvidasPendentes({ cursoId }: { cursoId: string }) {
                 onClick={() =>
                   responder.mutate(
                     { id: d.id, resposta: respostas[d.id] },
-                    { onSuccess: () => toast.success("Resposta enviada.") },
+                    {
+                      onSuccess: () => {
+                        toast.success("Resposta enviada. O aluno vai receber um aviso.");
+                        setRespostas((x) => ({ ...x, [d.id]: "" }));
+                      },
+                      onError: (e) => toast.error(mensagemErro(e)),
+                    },
                   )
                 }
               >
