@@ -4,26 +4,32 @@
  * base do resumo da aula (cursos) e do resumo das pregações: nada é escrito a partir do
  * título ou de "conhecimento geral".
  *
- * Vídeos longos são lidos em partes de 40 minutos, em paralelo, e as partes são juntadas
- * na ordem. O Google só permite que a IA leia vídeos PÚBLICOS (não listado/privado: não).
+ * O vídeo é lido em partes de 30 minutos. Cada parte é um pedido separado vindo do
+ * navegador, para a tela mostrar o progresso de verdade (parte 1 de 4, 2 de 4…) e para
+ * nenhum pedido passar do tempo-limite da Vercel. O servidor prepara a leitura, assina
+ * uma autorização e só aceita partes de um vídeo que ele mesmo liberou.
+ * O Google só permite que a IA leia vídeos PÚBLICOS (não listado/privado: não).
  * Só no servidor.
  */
+import { createHmac, timingSafeEqual } from "node:crypto";
+import {
+  MAX_SEG,
+  PARTE_SEG,
+  mmss,
+  planejarTrechos,
+  type LeituraVideo,
+  type PreparoLeitura,
+} from "@/lib/video-trechos";
 
 const MODELO = "gemini-2.5-flash";
-const PARTE_SEG = 40 * 60;
-const MAX_SEG = 4 * 3600;
+/** a autorização de leitura vale 30 minutos */
+const VALIDADE_MS = 30 * 60 * 1000;
 
-function mmss(seg: number) {
-  const h = Math.floor(seg / 3600);
-  const m = Math.floor((seg % 3600) / 60);
-  const s = Math.floor(seg % 60);
-  const mm = String(m).padStart(2, "0");
-  const ss = String(s).padStart(2, "0");
-  return h ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
-}
+type Contexto = "aula" | "pregação";
 
-function instrucoes(inicio: number, fim: number, contexto: string) {
-  return `Você está assistindo ao trecho de ${mmss(inicio)} até ${mmss(fim)} de um vídeo de ${contexto} de uma igreja batista.
+function instrucoes(inicio: number, fim: number, contexto: Contexto) {
+  const tipo = contexto === "aula" ? "uma aula / estudo bíblico" : "uma pregação";
+  return `Você está assistindo ao trecho de ${mmss(inicio)} até ${mmss(fim)} de um vídeo de ${tipo} de uma igreja batista.
 
 Escreva ANOTAÇÕES FIÉIS e detalhadas do que é ensinado neste trecho, em português do Brasil, na ordem em que acontece.
 
@@ -43,15 +49,84 @@ Regras obrigatórias:
 Responda somente com as anotações, sem introdução.`;
 }
 
-async function anotarTrecho(
+/** Confere no YouTube se a IA consegue assistir ao vídeo e devolve os dados dele. */
+export async function videoParaIa(videoId: string) {
+  const { buscarVideos } = await import("@/lib/cursos/youtube.server");
+  let video;
+  try {
+    video = (await buscarVideos([videoId])).get(videoId);
+  } catch {
+    throw new Error("Não foi possível consultar o vídeo no YouTube agora. Tente de novo.");
+  }
+  if (!video) throw new Error("O vídeo não foi encontrado no YouTube (ele pode estar Privado).");
+  if (video.privacidade !== "public") {
+    throw new Error(
+      "A IA só consegue assistir a vídeos Públicos. Deixe o vídeo Público no YouTube ou cole as anotações no campo de texto.",
+    );
+  }
+  if (video.live === "live" || video.live === "upcoming") {
+    throw new Error(
+      "A live ainda não terminou. Assim que ela virar gravação, a IA consegue assistir.",
+    );
+  }
+  return video;
+}
+
+function chave() {
+  const k = process.env["GOOGLE_API_KEY"];
+  if (!k) throw new Error("A leitura de vídeos não está configurada (GOOGLE_API_KEY).");
+  return k;
+}
+
+function assinatura(escopo: string, l: Omit<LeituraVideo, "token">) {
+  return createHmac("sha256", chave())
+    .update(`leitura-video|${escopo}|${l.videoId}|${l.duracao}|${l.exp}`)
+    .digest("hex");
+}
+
+/**
+ * Libera a leitura de um vídeo. `escopo` amarra a autorização a quem pediu
+ * (ex.: "aula:<id>:<usuário>"), para ela não servir em outro lugar.
+ */
+export function prepararLeitura(
+  escopo: string,
+  video: { id: string; titulo: string; duracao_seg: number },
+): PreparoLeitura {
+  const base = {
+    videoId: video.id,
+    duracao: Math.max(0, Math.floor(video.duracao_seg || 0)),
+    exp: Date.now() + VALIDADE_MS,
+  };
+  return {
+    leitura: { ...base, token: assinatura(escopo, base) },
+    titulo: video.titulo,
+    trechos: planejarTrechos(base.duracao),
+    cortado: base.duracao > MAX_SEG,
+  };
+}
+
+/** Confere a autorização e se a parte pedida é uma parte válida do vídeo. */
+export function conferirLeitura(escopo: string, l: LeituraVideo, inicio: number, fim: number) {
+  const esperado = Buffer.from(assinatura(escopo, l), "hex");
+  const recebido = Buffer.from(l.token, "hex");
+  if (esperado.length !== recebido.length || !timingSafeEqual(esperado, recebido)) {
+    throw new Error("Leitura do vídeo não autorizada. Comece de novo.");
+  }
+  if (Date.now() > l.exp) throw new Error("A leitura do vídeo expirou. Comece de novo.");
+  const limite = Math.min(Math.max(l.duracao, 60), MAX_SEG);
+  if (inicio < 0 || fim <= inicio || fim - inicio > PARTE_SEG || fim > limite) {
+    throw new Error("Parte do vídeo inválida.");
+  }
+}
+
+/** A IA assiste a uma parte do vídeo e devolve as anotações dela. */
+export async function anotarTrecho(
   videoId: string,
   inicio: number,
   fim: number,
-  contexto: string,
+  contexto: Contexto,
 ): Promise<string> {
-  const apiKey = process.env["GOOGLE_API_KEY"];
-  if (!apiKey) throw new Error("A leitura de vídeos não está configurada (GOOGLE_API_KEY).");
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODELO}:generateContent?key=${apiKey}`;
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODELO}:generateContent?key=${chave()}`;
   const corpo = {
     contents: [
       {
@@ -90,6 +165,7 @@ async function anotarTrecho(
   const partes = j?.candidates?.[0]?.content?.parts ?? [];
 
   const texto = partes
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     .map((p: any) => (typeof p?.text === "string" ? p.text : ""))
     .join("")
     .trim();
@@ -99,35 +175,4 @@ async function anotarTrecho(
     throw new Error("A IA não conseguiu ler este trecho do vídeo. Tente de novo.");
   }
   return texto;
-}
-
-/**
- * Anotações de um vídeo inteiro (até 4 horas). `duracaoSeg` vem da YouTube Data API.
- * `contexto`: "aula" ou "pregação", só para orientar a IA.
- */
-export async function anotarVideoYoutube(
-  videoId: string,
-  duracaoSeg: number,
-  contexto: "aula" | "pregação",
-) {
-  const total = Math.min(Math.max(duracaoSeg || 0, 60), MAX_SEG);
-  const trechos: [number, number][] = [];
-  for (let ini = 0; ini < total; ini += PARTE_SEG)
-    trechos.push([ini, Math.min(ini + PARTE_SEG, total)]);
-  const textos = await Promise.all(
-    trechos.map(([a, b]) =>
-      anotarTrecho(
-        videoId,
-        a,
-        b,
-        contexto === "aula" ? "uma aula / estudo bíblico" : "uma pregação",
-      ),
-    ),
-  );
-  const juntas = textos
-    .map((t, i) =>
-      trechos.length > 1 ? `### Trecho ${mmss(trechos[i][0])}–${mmss(trechos[i][1])}\n${t}` : t,
-    )
-    .join("\n\n");
-  return { anotacoes: juntas, cortado: (duracaoSeg || 0) > MAX_SEG };
 }

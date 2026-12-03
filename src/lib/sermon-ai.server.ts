@@ -4,9 +4,9 @@
  * 2. a IA da Anthropic (Claude) organiza essas anotações em tema, resumo, tópicos e versículos,
  *    sem acrescentar nada que não foi dito.
  * Antes, o resumo era "adivinhado" pelo título do vídeo; agora vem do que foi falado.
+ * A leitura do vídeo (passo 1) é feita parte a parte pelo navegador, para mostrar o progresso;
+ * aqui fica só o passo 2.
  */
-import { anotarVideoYoutube } from "@/lib/video-anotacoes.server";
-
 const ESQUEMA = {
   type: "object",
   properties: {
@@ -66,29 +66,10 @@ Regra mais importante: seja 100% fiel às anotações. Não invente nem complete
 versículo, história, aplicação). Trechos marcados [inaudível] ou [incerto] não devem ser adivinhados.
 Ignore louvor, avisos, ofertas e intervalos.`;
 
-export async function generateSermonSummary(youtubeUrl: string) {
-  const { buscarVideos, extrairVideoId } = await import("@/lib/cursos/youtube.server");
-  const videoId = extrairVideoId(youtubeUrl);
-  if (!videoId) throw new Error("ID do vídeo não encontrado no link.");
-
-  const video = (await buscarVideos([videoId])).get(videoId);
-  if (!video) throw new Error("O vídeo não foi encontrado no YouTube (ele pode estar Privado).");
-  if (video.privacidade !== "public") {
-    throw new Error(
-      "A IA só consegue assistir a vídeos Públicos. Torne o vídeo Público ou preencha o resumo à mão.",
-    );
-  }
-  if (video.live === "live" || video.live === "upcoming") {
-    throw new Error(
-      "A live ainda não terminou. Assim que ela virar gravação, a IA consegue assistir.",
-    );
-  }
+export async function resumirPregacao(anotacoes: string, tituloVideo: string) {
   if (!process.env["ANTHROPIC_API_KEY"]) {
     throw new Error("A IA ainda não está ativada (ANTHROPIC_API_KEY na Vercel).");
   }
-
-  const { anotacoes } = await anotarVideoYoutube(videoId, video.duracao_seg, "pregação");
-
   const { default: Anthropic } = await import("@anthropic-ai/sdk");
   const { jsonSchemaOutputFormat } = await import("@anthropic-ai/sdk/helpers/json-schema");
   const client = new Anthropic();
@@ -103,7 +84,7 @@ export async function generateSermonSummary(youtubeUrl: string) {
       messages: [
         {
           role: "user",
-          content: `Título do vídeo no YouTube: ${video.titulo}\n\nAnotações fiéis do vídeo:\n\n${anotacoes}`,
+          content: `Título do vídeo no YouTube: ${tituloVideo}\n\nAnotações fiéis do vídeo:\n\n${anotacoes}`,
         },
       ],
     });

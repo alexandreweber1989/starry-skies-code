@@ -130,44 +130,63 @@ export const gerarMaterialDaAula = createServerFn({ method: "POST" })
     }
   });
 
+const leituraSchema = z.object({
+  videoId: z.string().min(1).max(20),
+  duracao: z.number().int().min(0),
+  exp: z.number().int(),
+  token: z.string().regex(/^[0-9a-f]{64}$/),
+});
+
+async function aulaDoProfessor(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  supabase: any,
+  aulaId: string,
+  userId: string,
+) {
+  const cursos = supabase.schema("cursos");
+  const { data: aula } = await cursos.from("aulas").select("curso_id, youtube_id").eq("id", aulaId).maybeSingle();
+  if (!aula) throw new Error("Aula não encontrada.");
+  const { data: prof } = await cursos.rpc("e_professor", { _curso: aula.curso_id, _u: userId });
+  if (!prof) throw new Error("Só o professor do curso pode usar a IA nesta aula.");
+  return { cursos, aula: aula as { curso_id: string; youtube_id: string | null } };
+}
+
 /**
- * A IA assiste ao vídeo da aula (YouTube público) e devolve anotações fiéis do que foi dito,
- * com o minuto de cada assunto. O professor vê essas anotações e, em seguida, gera o resumo
- * e as perguntas a partir delas (gerarMaterialDaAula). Conta no limite diário de IA.
+ * 1º passo da IA assistindo ao vídeo da aula (YouTube público): confere o vídeo, conta no
+ * limite diário de IA e devolve as partes a ler. O navegador pede cada parte a
+ * `anotarTrechoDaAula` e mostra o progresso; depois gera o resumo com `gerarMaterialDaAula`.
  */
-export const anotarVideoDaAula = createServerFn({ method: "POST" })
+export const prepararVideoDaAula = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((input: unknown) => z.object({ aulaId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const cursos = (context.supabase as any).schema("cursos");
-    const { data: aula } = await cursos.from("aulas").select("curso_id, youtube_id").eq("id", data.aulaId).maybeSingle();
-    if (!aula) throw new Error("Aula não encontrada.");
-    const { data: prof } = await cursos.rpc("e_professor", { _curso: aula.curso_id, _u: context.userId });
-    if (!prof) throw new Error("Só o professor do curso pode usar a IA nesta aula.");
+    const { cursos, aula } = await aulaDoProfessor(context.supabase, data.aulaId, context.userId);
     if (!aula.youtube_id) throw new Error("Esta aula não tem vídeo do YouTube. Salve o link do vídeo primeiro.");
 
-    const { buscarVideos } = await import("./youtube.server");
-    let video;
-    try {
-      video = (await buscarVideos([aula.youtube_id])).get(aula.youtube_id);
-    } catch {
-      throw new Error("Não foi possível consultar o vídeo no YouTube agora. Tente de novo.");
-    }
-    if (!video) throw new Error("O vídeo não foi encontrado no YouTube (ele pode estar Privado).");
-    if (video.privacidade !== "public") {
-      throw new Error(
-        "A IA só consegue assistir a vídeos Públicos. Este vídeo está “Não listado”: cole o roteiro ou as anotações da aula no campo de texto.",
-      );
-    }
-    if (video.live === "live" || video.live === "upcoming") {
-      throw new Error("A live ainda não terminou. Assim que ela virar gravação, a IA consegue assistir.");
-    }
+    const { videoParaIa, prepararLeitura } = await import("@/lib/video-anotacoes.server");
+    const video = await videoParaIa(aula.youtube_id);
 
     const { error: erroCota } = await cursos.rpc("reservar_uso_ia", { _aula: data.aulaId });
     if (erroCota) throw new Error(erroCota.message);
 
-    const { anotarVideoYoutube } = await import("@/lib/video-anotacoes.server");
-    const r = await anotarVideoYoutube(aula.youtube_id, video.duracao_seg, "aula");
-    return { ...r, titulo: video.titulo };
+    return prepararLeitura(`aula:${data.aulaId}:${context.userId}`, video);
+  });
+
+/** 2º passo: a IA assiste a uma parte (até 30 min) do vídeo da aula e devolve as anotações. */
+export const anotarTrechoDaAula = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((input: unknown) =>
+    z
+      .object({
+        aulaId: z.string().uuid(),
+        leitura: leituraSchema,
+        inicio: z.number().int().min(0),
+        fim: z.number().int().min(1),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const { conferirLeitura, anotarTrecho } = await import("@/lib/video-anotacoes.server");
+    conferirLeitura(`aula:${data.aulaId}:${context.userId}`, data.leitura, data.inicio, data.fim);
+    return { texto: await anotarTrecho(data.leitura.videoId, data.inicio, data.fim, "aula") };
   });
