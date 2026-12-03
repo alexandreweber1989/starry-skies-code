@@ -38,15 +38,19 @@ export function SeloVideo({
   privacidade,
   incorporavel,
   live,
+  foiLive,
+  inicio,
   className,
 }: {
   privacidade: string;
   incorporavel: boolean;
   live?: string;
+  foiLive?: boolean;
+  inicio?: string | null;
   className?: string;
 }) {
   const ruim = privacidade === "private" || !incorporavel;
-  const Icone = ruim ? AlertTriangle : live === "live" || live === "upcoming" ? Radio : privacidade === "unlisted" ? EyeOff : CheckCircle2;
+  const Icone = ruim ? AlertTriangle : live === "live" || live === "upcoming" || foiLive ? Radio : privacidade === "unlisted" ? EyeOff : CheckCircle2;
   const texto =
     privacidade === "private"
       ? "Privado — não toca. No YouTube Studio, mude para “Não listado”."
@@ -56,7 +60,9 @@ export function SeloVideo({
           ? "Live agendada"
           : live === "live"
             ? "Ao vivo agora"
-            : `${PRIVACIDADE_ROTULO[privacidade] ?? privacidade} — vai tocar normalmente`;
+            : foiLive
+              ? `Live gravada${inicio ? ` de ${dataHoraLive(inicio)}` : ""} — vai tocar normalmente`
+              : `${PRIVACIDADE_ROTULO[privacidade] ?? privacidade} — vai tocar normalmente`;
   return (
     <span
       className={cn(
@@ -77,4 +83,12 @@ export function formatarSegundos(s: number) {
   const m = Math.floor((s % 3600) / 60);
   const seg = s % 60;
   return h ? `${h}:${String(m).padStart(2, "0")}:${String(seg).padStart(2, "0")}` : `${m}:${String(seg).padStart(2, "0")}`;
+}
+
+/** "03/12/2026 às 19:30" no horário de Brasília */
+export function dataHoraLive(iso: string) {
+  const d = new Date(iso);
+  const data = d.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
+  const hora = d.toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
+  return `${data} às ${hora}`;
 }

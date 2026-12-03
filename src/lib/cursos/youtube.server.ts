@@ -15,10 +15,14 @@ export interface VideoInfo {
   privacidade: Privacidade;
   incorporavel: boolean;
   live: SituacaoLive;
-  /** início programado (lives) */
+  /** live agendada/no ar: início programado; live que já terminou: quando começou de fato */
   inicio: string | null;
   /** quando a live terminou de fato */
   fim: string | null;
+  /** foi uma transmissão ao vivo que já terminou (vira aula "Live gravada" com a data dela) */
+  foi_live: boolean;
+  /** quando o vídeo foi publicado no canal */
+  publicado_em: string | null;
 }
 
 /** ISO 8601 (PT1H2M3S) → segundos */
@@ -51,6 +55,8 @@ function capa(sn: any): string | null {
 
 function paraVideoInfo(item: any): VideoInfo {
   const live = (item.snippet?.liveBroadcastContent ?? "none") as SituacaoLive;
+  const ld = item.liveStreamingDetails;
+  const foiLive = live === "none" && !!ld?.actualStartTime;
   return {
     id: item.id,
     titulo: item.snippet?.title ?? "",
@@ -59,8 +65,10 @@ function paraVideoInfo(item: any): VideoInfo {
     privacidade: (item.status?.privacyStatus ?? "desconhecida") as Privacidade,
     incorporavel: item.status?.embeddable !== false,
     live,
-    inicio: item.liveStreamingDetails?.scheduledStartTime ?? item.liveStreamingDetails?.actualStartTime ?? null,
-    fim: item.liveStreamingDetails?.actualEndTime ?? null,
+    inicio: (foiLive ? ld?.actualStartTime : (ld?.scheduledStartTime ?? ld?.actualStartTime)) ?? null,
+    fim: ld?.actualEndTime ?? null,
+    foi_live: foiLive,
+    publicado_em: item.snippet?.publishedAt ?? null,
   };
 }
 
@@ -88,6 +96,8 @@ export interface ItemPlaylist {
   privacidade: Privacidade;
   incorporavel: boolean;
   live: SituacaoLive;
+  foi_live: boolean;
+  inicio: string | null;
 }
 
 export async function lerPlaylist(playlistId: string) {
@@ -130,6 +140,8 @@ export async function lerPlaylist(playlistId: string) {
       privacidade: d?.privacidade ?? "private",
       incorporavel: d?.incorporavel ?? false,
       live: d?.live ?? "none",
+      foi_live: d?.foi_live ?? false,
+      inicio: d?.inicio ?? null,
     };
   });
 

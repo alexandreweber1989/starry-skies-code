@@ -148,7 +148,9 @@ export function EditorConteudo({ dados }: { dados: CursoCompleto }) {
                           <span className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-muted-foreground">
                             <Radio className="h-3 w-3" aria-hidden />
                             {a.live_status === "gravada"
-                              ? "Live gravada"
+                              ? a.live_inicio
+                                ? `Live gravada de ${new Date(a.live_inicio).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}`
+                                : "Live gravada"
                               : a.live_status === "ao_vivo"
                                 ? "Ao vivo agora"
                                 : a.live_inicio

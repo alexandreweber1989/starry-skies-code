@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { cursosDb, mensagemErro, type Aula, type Modulo } from "@/lib/cursos/db";
 import { lerPlaylistYoutube } from "@/lib/cursos/youtube.functions";
 import { cn } from "@/lib/utils";
-import { PRIVACIDADE_ROTULO, SeloVideo, formatarSegundos } from "./video-info";
+import { PRIVACIDADE_ROTULO, SeloVideo, dataHoraLive, formatarSegundos } from "./video-info";
 
 type Resultado = NonNullable<Awaited<ReturnType<typeof lerPlaylistYoutube>>>;
 type Item = Extract<Resultado, { encontrada: true }>["itens"][number];
@@ -78,7 +78,9 @@ export function ImportarPlaylist({
         curso_id: cursoId,
         modulo_id: moduloId,
         titulo: i.titulo.slice(0, 200),
-        tipo: "video",
+        // live que já terminou entra como "Live gravada" com o dia em que foi transmitida
+        tipo: i.foi_live ? "ao_vivo" : "video",
+        ...(i.foi_live ? { live_status: "gravada", live_inicio: i.inicio } : {}),
         youtube_id: i.id,
         duracao_seg: i.duracao_seg || null,
         duracao_min: i.duracao_seg ? Math.ceil(i.duracao_seg / 60) : 0,
@@ -195,6 +197,7 @@ export function ImportarPlaylist({
                         <span className="line-clamp-2 text-sm">{i.titulo}</span>
                         <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                           {i.duracao_seg > 0 && formatarSegundos(i.duracao_seg)}
+                          {i.foi_live && i.inicio && <span>Live de {dataHoraLive(i.inicio)}</span>}
                           {ja ? (
                             <span className="rounded bg-muted px-1.5 py-0.5">já está no curso</span>
                           ) : (
