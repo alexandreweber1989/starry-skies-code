@@ -187,7 +187,7 @@ function PregacoesPage() {
       }
 
       // 2. Processamento (Transcrição e Resumo)
-      toast.info("Processando transcrição e resumo... Isso pode levar alguns segundos.");
+      toast.info("A IA está assistindo à pregação para montar o resumo. Isso leva de 1 a 3 minutos.");
       const { processSermon } = await import("@/lib/pregacoes.functions");
       const aiResult = await processSermon({ data: { youtubeUrl: url } });
 
@@ -201,11 +201,11 @@ function PregacoesPage() {
           points: aiResult.points?.length ? aiResult.points : d.points,
           tags: [...new Set([...(d.tags || []), ...(aiResult.verses || [])])].slice(0, 10),
         }));
-        toast.success("Pregação processada com sucesso!");
+        toast.success("Resumo pronto a partir do vídeo. Confira antes de publicar.");
       }
     } catch (err) {
       console.error(err);
-      toast.error("Capa carregada, mas houve um erro no processamento.");
+      toast.error(`Capa carregada, mas o resumo não foi gerado: ${(err as Error)?.message ?? "erro no processamento."}`);
     } finally {
       setYtLoading(false);
     }
@@ -476,7 +476,7 @@ function PregacoesPage() {
                 </Button>
               </div>
               <p className="text-xs text-muted-foreground">
-                Cole o link para baixar a transcrição e gerar um resumo completo via IA.
+                Cole o link: a IA assiste à pregação (vídeo Público) e monta o resumo e os tópicos com o que foi dito.
               </p>
               {draft.cover_image_url ? (
                 <img
