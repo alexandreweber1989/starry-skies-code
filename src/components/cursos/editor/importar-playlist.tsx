@@ -69,7 +69,16 @@ export function ImportarPlaylist({
 
   async function importar() {
     if (!res?.encontrada || !moduloId) return;
-    const escolhidos = res.itens.filter((i) => marcados.has(i.id));
+    // Em ordem de data (live: dia da transmissão; vídeo: publicação), da mais antiga para a mais nova.
+    const dataDe = (i: (typeof res.itens)[number]) => {
+      const d = i.foi_live ? (i.inicio ?? i.publicado_em) : i.publicado_em;
+      return d ? new Date(d).getTime() : Number.POSITIVE_INFINITY;
+    };
+    const escolhidos = res.itens
+      .filter((i) => marcados.has(i.id))
+      .map((i, k) => ({ i, k }))
+      .sort((a, b) => dataDe(a.i) - dataDe(b.i) || a.k - b.k)
+      .map((x) => x.i);
     if (!escolhidos.length) return;
     setSalvando(true);
     try {

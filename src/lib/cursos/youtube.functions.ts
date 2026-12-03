@@ -34,6 +34,30 @@ export const infoVideoYoutube = createServerFn({ method: "POST" })
     }
   });
 
+/**
+ * Data de cada vídeo para ordenar as aulas: live → quando foi transmitida; vídeo comum → quando foi publicado.
+ */
+export const datasVideosYoutube = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((input: unknown) =>
+    z.object({ ids: z.array(z.string().regex(/^[A-Za-z0-9_-]{11}$/)).min(1).max(200) }).parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    await exigirQuemEnsina(context);
+    const { buscarVideos } = await import("./youtube.server");
+    try {
+      const mapa = await buscarVideos([...new Set(data.ids)]);
+      const datas: Record<string, string> = {};
+      for (const [id, v] of mapa) {
+        const d = v.foi_live || v.live !== "none" ? (v.inicio ?? v.publicado_em) : v.publicado_em;
+        if (d) datas[id] = d;
+      }
+      return datas;
+    } catch (e) {
+      erroAmigavel(e);
+    }
+  });
+
 /** Lista os vídeos de uma playlist (pública ou não listada) para importar como aulas. */
 export const lerPlaylistYoutube = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

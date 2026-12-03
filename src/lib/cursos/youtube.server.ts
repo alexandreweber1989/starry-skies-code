@@ -98,6 +98,7 @@ export interface ItemPlaylist {
   live: SituacaoLive;
   foi_live: boolean;
   inicio: string | null;
+  publicado_em: string | null;
 }
 
 export async function lerPlaylist(playlistId: string) {
@@ -142,6 +143,7 @@ export async function lerPlaylist(playlistId: string) {
       live: d?.live ?? "none",
       foi_live: d?.foi_live ?? false,
       inicio: d?.inicio ?? null,
+      publicado_em: d?.publicado_em ?? null,
     };
   });
 
