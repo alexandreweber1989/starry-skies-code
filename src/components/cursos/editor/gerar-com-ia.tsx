@@ -82,9 +82,9 @@ export function GerarComIa({
     <div className="space-y-3 rounded-2xl border border-primary/30 bg-primary/5 p-4">
       <p className="text-sm font-medium">Material da aula</p>
       <p className="text-xs text-muted-foreground">
-        {temVideo ? "Deixe a IA assistir ao vídeo da aula ou cole" : "Cole"} anotações, roteiro ou
-        texto dos slides. A IA escreve um resumo por tópicos e 5 perguntas de revisão fiéis ao que
-        foi ensinado; você revisa e edita antes de salvar e liberar.
+        {temVideo ? "Deixe a IA assistir ao vídeo da aula ou cole" : "Cole"} a transcrição do vídeo,
+        anotações, roteiro ou texto dos slides. A IA escreve um resumo por tópicos e 5 perguntas de
+        revisão fiéis ao que foi ensinado; você revisa e edita antes de salvar e liberar.
       </p>
       {temVideo && (
         <div className="space-y-1">
@@ -98,8 +98,9 @@ export function GerarComIa({
             Assistir ao vídeo e montar o resumo
           </Button>
           <p className="text-xs text-muted-foreground">
-            Só funciona com vídeo Público no YouTube. As anotações do vídeo aparecem no campo abaixo
-            para você conferir.
+            Só funciona com vídeo Público no YouTube. Se não der certo, use a transcrição: no
+            YouTube, clique em “…mais” na descrição e em “Mostrar transcrição”, copie tudo e cole no
+            campo abaixo.
           </p>
         </div>
       )}

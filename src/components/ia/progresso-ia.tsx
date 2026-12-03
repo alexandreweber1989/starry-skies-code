@@ -62,7 +62,7 @@ function tempo(ms: number) {
 }
 
 function erroPermanente(msg: string) {
-  return /Público|limite|autorizada|expirou|inválida|Acesso negado/i.test(msg);
+  return /Público|limite|autorizada|expirou|inválida|Acesso negado|Google/i.test(msg);
 }
 
 export interface RodarIa<T> {

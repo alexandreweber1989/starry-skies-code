@@ -119,6 +119,46 @@ export function conferirLeitura(escopo: string, l: LeituraVideo, inicio: number,
   }
 }
 
+/**
+ * Mensagem com o motivo REAL da recusa do Google (antes, tudo virava "precisa estar Público",
+ * o que escondia a causa). O texto do Google não contém a chave.
+ */
+function explicarErroGoogle(status: number, corpo: string) {
+  let motivo = "";
+  let razao = "";
+  try {
+    const j = JSON.parse(corpo);
+    motivo = String(j?.error?.message ?? "").slice(0, 300);
+    razao = String(j?.error?.details?.find?.((d: { reason?: string }) => d?.reason)?.reason ?? "");
+  } catch {
+    motivo = corpo.slice(0, 200);
+  }
+  const tudo = `${razao} ${motivo}`;
+  const detalhe = motivo ? ` (Google: ${motivo})` : "";
+  // falha passageira do lado do Google: a tela tenta de novo (mensagem sem "Google" de propósito)
+  if (status >= 500)
+    return `A IA não conseguiu assistir ao vídeo agora (erro ${status}). Tente de novo em alguns minutos.`;
+  if (status === 429)
+    return `O limite de leitura de vídeos do Google acabou por agora. Tente mais tarde.${detalhe}`;
+  if (/SERVICE_DISABLED|has not been used|is disabled/i.test(tudo)) {
+    return `A chave do Google não tem a API do Gemini ativada. Um administrador precisa ativá-la no Google Cloud.${detalhe}`;
+  }
+  if (
+    /API_KEY_SERVICE_BLOCKED|are blocked|API_KEY_HTTP_REFERRER_BLOCKED|API_KEY_IP_ADDRESS_BLOCKED/i.test(
+      tudo,
+    )
+  ) {
+    return `A chave do Google está restrita e não permite usar o Gemini. Um administrador precisa liberar o Gemini nessa chave.${detalhe}`;
+  }
+  if (/API_KEY_INVALID|API key not valid/i.test(tudo)) {
+    return `A chave do Google (GOOGLE_API_KEY) é inválida. Avise o administrador.${detalhe}`;
+  }
+  if (/location is not supported|User location/i.test(tudo)) {
+    return `O Google não libera a leitura de vídeos a partir da região do servidor.${detalhe}`;
+  }
+  return `O Google recusou a leitura do vídeo (erro ${status}). Use a transcrição do vídeo no campo de texto.${detalhe}`;
+}
+
 /** A IA assiste a uma parte do vídeo e devolve as anotações dela. */
 export async function anotarTrecho(
   videoId: string,
@@ -154,12 +194,7 @@ export async function anotarTrecho(
   if (!r.ok) {
     const texto = await r.text();
     console.error("[video-anotacoes] Gemini", r.status, texto.slice(0, 500));
-    if (r.status === 429)
-      throw new Error("O limite diário de leitura de vídeos acabou. Tente amanhã.");
-    if (r.status === 400 || r.status === 403 || r.status === 404) {
-      throw new Error("A IA não conseguiu abrir este vídeo. Ele precisa estar Público no YouTube.");
-    }
-    throw new Error("A IA não conseguiu assistir ao vídeo agora. Tente de novo em alguns minutos.");
+    throw new Error(explicarErroGoogle(r.status, texto));
   }
   const j = await r.json();
   const partes = j?.candidates?.[0]?.content?.parts ?? [];
