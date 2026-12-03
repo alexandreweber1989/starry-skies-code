@@ -3,32 +3,81 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 /**
- * Interface para o processamento de pregações.
- * Extrai transcrição do YouTube e gera resumo estruturado.
+ * Resumo de pregações a partir do vídeo, em 3 passos chamados pelo navegador (para a tela
+ * mostrar uma barra de progresso de verdade):
+ * 1. prepararPregacao: confere o vídeo e devolve as partes a ler;
+ * 2. anotarTrechoPregacao: a IA assiste a cada parte e anota o que foi pregado;
+ * 3. resumirPregacao: a IA organiza as anotações em tema, resumo, tópicos e versículos.
+ * Só administradores.
  */
 
-const processSermonSchema = z.object({
-  youtubeUrl: z.string().url(),
+async function exigirAdmin(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  supabase: any,
+  userId: string,
+) {
+  const { data: isAdmin, error } = await supabase.rpc("has_role", {
+    _user_id: userId,
+    _role: "admin_geral",
+  });
+  if (error || !isAdmin) throw new Error("Acesso negado.");
+}
+
+const leituraSchema = z.object({
+  videoId: z.string().min(1).max(20),
+  duracao: z.number().int().min(0),
+  exp: z.number().int(),
+  token: z.string().regex(/^[0-9a-f]{64}$/),
 });
 
-export const processSermon = createServerFn({ method: "POST" })
+export const prepararPregacao = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator((input: unknown) => processSermonSchema.parse(input))
+  .validator((input: unknown) => z.object({ youtubeUrl: z.string().url() }).parse(input))
   .handler(async ({ data, context }) => {
-    // 1. Verificar se o usuário é admin
-    const { data: isAdmin, error: roleError } = await context.supabase.rpc("has_role", {
-      _user_id: context.userId,
-      _role: "admin_geral",
-    });
-    if (roleError || !isAdmin) throw new Error("Acesso negado.");
+    await exigirAdmin(context.supabase, context.userId);
+    const { extrairVideoId } = await import("@/lib/cursos/youtube.server");
+    const videoId = extrairVideoId(data.youtubeUrl);
+    if (!videoId) throw new Error("ID do vídeo não encontrado no link.");
+    if (!process.env["ANTHROPIC_API_KEY"]) {
+      throw new Error("A IA ainda não está ativada (ANTHROPIC_API_KEY na Vercel).");
+    }
+    const { videoParaIa, prepararLeitura } = await import("@/lib/video-anotacoes.server");
+    const video = await videoParaIa(videoId);
+    return prepararLeitura(`pregacao:${context.userId}`, video);
+  });
 
+export const anotarTrechoPregacao = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((input: unknown) =>
+    z
+      .object({
+        leitura: leituraSchema,
+        inicio: z.number().int().min(0),
+        fim: z.number().int().min(1),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    await exigirAdmin(context.supabase, context.userId);
+    const { conferirLeitura, anotarTrecho } = await import("@/lib/video-anotacoes.server");
+    conferirLeitura(`pregacao:${context.userId}`, data.leitura, data.inicio, data.fim);
+    return { texto: await anotarTrecho(data.leitura.videoId, data.inicio, data.fim, "pregação") };
+  });
+
+export const resumirPregacao = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((input: unknown) =>
+    z
+      .object({ anotacoes: z.string().min(1).max(200_000), titulo: z.string().max(300) })
+      .parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    await exigirAdmin(context.supabase, context.userId);
+    const { resumirPregacao: resumir } = await import("./sermon-ai.server");
     try {
-      // Importação dinâmica para manter o bundle do cliente limpo
-      const { generateSermonSummary } = await import("./sermon-ai.server");
-      
-      return await generateSermonSummary(data.youtubeUrl);
+      return await resumir(data.anotacoes, data.titulo);
     } catch (error) {
-      console.error("Erro no processamento da pregação:", error);
-      throw new Error(error instanceof Error ? error.message : "Falha ao processar pregação.");
+      console.error("Erro no resumo da pregação:", error);
+      throw new Error(error instanceof Error ? error.message : "Falha ao resumir a pregação.");
     }
   });

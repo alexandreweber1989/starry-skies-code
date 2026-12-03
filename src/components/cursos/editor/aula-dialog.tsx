@@ -295,6 +295,7 @@ export function AulaDialog({
           {aula && (
             <GerarComIa
               aulaId={aula.id}
+              temVideo={!!aula.youtube_id}
               onGerado={(resumo, perguntas) =>
                 setF((x) => ({
                   ...x,

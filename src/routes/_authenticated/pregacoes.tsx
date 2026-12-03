@@ -28,6 +28,7 @@ import type { Json } from "@/integrations/supabase/types";
 import { useAuth } from "@/lib/auth-context";
 import { PageHeader, PageBody } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
+import { ProgressoIa, useProgressoIa } from "@/components/ia/progresso-ia";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -111,6 +112,9 @@ function PregacoesPage() {
   const [draft, setDraft] = useState<SermonDraft>(blankDraft);
   const [tagsText, setTagsText] = useState("");
   const [ytLoading, setYtLoading] = useState(false);
+  const ia = useProgressoIa();
+  // último link processado: sair do campo não repete a leitura (e o gasto) do mesmo vídeo
+  const ultimoLink = useRef("");
   const previewRef = useRef<SVGSVGElement>(null);
 
   const { data: sermons, isPending } = useQuery({
@@ -166,7 +170,7 @@ function PregacoesPage() {
   // Puxa capa, título e aciona o processamento (transcrição e resumo).
   async function fetchYouTube() {
     const url = draft.youtube_url?.trim();
-    if (!url) return;
+    if (!url || ytLoading || ia.ocupado) return;
     const id = youtubeId(url);
     if (!id) {
       toast.error("Link do YouTube inválido.");
@@ -186,10 +190,16 @@ function PregacoesPage() {
         setDraft((d) => ({ ...d, title: d.title?.trim() ? d.title : data.title }));
       }
 
-      // 2. Processamento (Transcrição e Resumo)
-      toast.info("Processando transcrição e resumo... Isso pode levar alguns segundos.");
-      const { processSermon } = await import("@/lib/pregacoes.functions");
-      const aiResult = await processSermon({ data: { youtubeUrl: url } });
+      // 2. A IA assiste ao vídeo parte a parte e monta o resumo (com barra de progresso).
+      const { prepararPregacao, anotarTrechoPregacao, resumirPregacao } = await import("@/lib/pregacoes.functions");
+      const aiResult = await ia.rodar({
+        preparar: () => prepararPregacao({ data: { youtubeUrl: url } }),
+        lerTrecho: async (p, [inicio, fim]) =>
+          (await anotarTrechoPregacao({ data: { leitura: p.leitura, inicio, fim } })).texto,
+        escrever: (anotacoes, p) =>
+          resumirPregacao({ data: { anotacoes: anotacoes ?? "", titulo: (p?.titulo ?? "").slice(0, 300) } }),
+        rotuloEscrita: "Escrever o resumo, os tópicos e os versículos",
+      });
 
       if (aiResult) {
         setDraft((d) => ({
@@ -201,11 +211,11 @@ function PregacoesPage() {
           points: aiResult.points?.length ? aiResult.points : d.points,
           tags: [...new Set([...(d.tags || []), ...(aiResult.verses || [])])].slice(0, 10),
         }));
-        toast.success("Pregação processada com sucesso!");
+        toast.success("Resumo pronto a partir do vídeo. Confira antes de publicar.");
       }
     } catch (err) {
       console.error(err);
-      toast.error("Capa carregada, mas houve um erro no processamento.");
+      toast.error(`Capa carregada, mas o resumo não foi gerado: ${(err as Error)?.message ?? "erro no processamento."}`);
     } finally {
       setYtLoading(false);
     }
@@ -467,17 +477,31 @@ function PregacoesPage() {
                 <Input
                   value={draft.youtube_url}
                   onChange={(e) => set({ youtube_url: e.target.value })}
-                  onBlur={() => draft.youtube_url?.trim() && fetchYouTube()}
+                  onBlur={() => {
+                    const link = draft.youtube_url?.trim();
+                    if (link && link !== ultimoLink.current) {
+                      ultimoLink.current = link;
+                      void fetchYouTube();
+                    }
+                  }}
                   placeholder="https://youtu.be/..."
                 />
-                <Button variant="outline" disabled={ytLoading} onClick={() => fetchYouTube()}>
+                <Button
+                  variant="outline"
+                  disabled={ytLoading || ia.ocupado}
+                  onClick={() => {
+                    ultimoLink.current = draft.youtube_url?.trim() ?? "";
+                    void fetchYouTube();
+                  }}
+                >
                   {ytLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4 mr-2" />}
                   {ytLoading ? "Processando..." : "Buscar e Resumir"}
                 </Button>
               </div>
               <p className="text-xs text-muted-foreground">
-                Cole o link para baixar a transcrição e gerar um resumo completo via IA.
+                Cole o link: a IA assiste à pregação (vídeo Público) e monta o resumo e os tópicos com o que foi dito.
               </p>
+              {ia.estado && <ProgressoIa estado={ia.estado} />}
               {draft.cover_image_url ? (
                 <img
                   src={draft.cover_image_url}
