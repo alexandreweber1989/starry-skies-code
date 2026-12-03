@@ -4,7 +4,9 @@ import { toast } from "sonner";
 import { ProgressoIa, useProgressoIa } from "@/components/ia/progresso-ia";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { TamanhoTexto } from "@/components/ia/tamanho-texto";
 import type { Pergunta } from "@/lib/cursos/db";
+import { MAX_TEXTO_IA, limparTranscricao } from "@/lib/transcricao";
 import {
   anotarTrechoDaAula,
   gerarMaterialDaAula,
@@ -55,9 +57,18 @@ export function GerarComIa({
   }
 
   async function gerarDoTexto() {
+    // transcrição do YouTube: tira as linhas de tempo repetidas (o texto cai pela metade)
+    const texto = limparTranscricao(material);
+    if (texto !== material) setMaterial(texto);
+    if (texto.length > MAX_TEXTO_IA) {
+      toast.error(
+        "O texto é longo demais para a IA de uma vez (mais de 3 horas de fala). Divida em duas partes.",
+      );
+      return;
+    }
     try {
       const r = await ia.rodar({
-        escrever: () => gerarMaterialDaAula({ data: { aulaId, material } }),
+        escrever: () => gerarMaterialDaAula({ data: { aulaId, material: texto } }),
         rotuloEscrita: ROTULO_ESCRITA,
       });
       aplicar(r);
@@ -112,6 +123,7 @@ export function GerarComIa({
         aria-label="Material da aula"
         disabled={ia.ocupado}
       />
+      <TamanhoTexto texto={material} />
       <div className="flex flex-wrap gap-2">
         <Button
           type="button"

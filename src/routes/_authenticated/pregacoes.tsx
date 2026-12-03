@@ -29,6 +29,8 @@ import { useAuth } from "@/lib/auth-context";
 import { PageHeader, PageBody } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
 import { ProgressoIa, useProgressoIa } from "@/components/ia/progresso-ia";
+import { TamanhoTexto } from "@/components/ia/tamanho-texto";
+import { MAX_TEXTO_IA, limparTranscricao } from "@/lib/transcricao";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -186,8 +188,16 @@ function PregacoesPage() {
 
   // Resumo a partir da transcrição colada (quando a IA não consegue assistir ao vídeo).
   async function resumirTranscricao() {
-    const texto = transcricao.trim();
+    // transcrição do YouTube: tira as linhas de tempo repetidas (o texto cai pela metade)
+    const texto = limparTranscricao(transcricao);
     if (texto.length < 200 || ia.ocupado) return;
+    if (texto !== transcricao) setTranscricao(texto);
+    if (texto.length > MAX_TEXTO_IA) {
+      toast.error(
+        "O texto é longo demais para a IA de uma vez (mais de 3 horas de fala). Divida em duas partes.",
+      );
+      return;
+    }
     try {
       const { resumirPregacao } = await import("@/lib/pregacoes.functions");
       const r = await ia.rodar({
@@ -543,6 +553,7 @@ function PregacoesPage() {
                     placeholder="Cole aqui a transcrição completa…"
                     disabled={ia.ocupado}
                   />
+                  <TamanhoTexto texto={transcricao} />
                   <Button
                     variant="outline"
                     disabled={ia.ocupado || ytLoading || transcricao.trim().length < 200}

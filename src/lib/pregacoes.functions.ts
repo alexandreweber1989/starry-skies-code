@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { MAX_TEXTO_IA } from "@/lib/transcricao";
 
 /**
  * Resumo de pregações a partir do vídeo, em 3 passos chamados pelo navegador (para a tela
@@ -66,11 +67,23 @@ export const anotarTrechoPregacao = createServerFn({ method: "POST" })
 
 export const resumirPregacao = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator((input: unknown) =>
-    z
-      .object({ anotacoes: z.string().min(1).max(200_000), titulo: z.string().max(300) })
-      .parse(input),
-  )
+  .validator((input: unknown) => {
+    // mensagem simples para a tela (em vez da lista técnica do zod)
+    const r = z
+      .object({
+        anotacoes: z
+          .string()
+          .min(1, "Cole a transcrição primeiro.")
+          .max(
+            MAX_TEXTO_IA,
+            "O texto é longo demais para a IA de uma vez (mais de 3 horas de fala). Divida em duas partes.",
+          ),
+        titulo: z.string().max(300),
+      })
+      .safeParse(input);
+    if (!r.success) throw new Error(r.error.issues[0]?.message ?? "Dados inválidos.");
+    return r.data;
+  })
   .handler(async ({ data, context }) => {
     await exigirAdmin(context.supabase, context.userId);
     const { resumirPregacao: resumir } = await import("./sermon-ai.server");
