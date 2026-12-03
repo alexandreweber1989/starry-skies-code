@@ -67,6 +67,8 @@ export function AulaDialog({
   const [f, setF] = useState<Rascunho>(VAZIO);
   const [link, setLink] = useState("");
   const [salvando, setSalvando] = useState(false);
+  // o formulário recebeu resumo/perguntas da IA: ao salvar, o rascunho guardado é apagado
+  const [usouIa, setUsouIa] = useState(false);
 
   useEffect(() => {
     if (!aberto) return;
@@ -126,6 +128,11 @@ export function AulaDialog({
         ? await cursosDb().from("aulas").update(linha).eq("id", aula.id)
         : await cursosDb().from("aulas").insert({ ...linha, modulo_id: moduloId, curso_id: cursoId, ordem: proximaOrdem });
       if (r.error) throw r.error;
+      if (aula && usouIa) {
+        // já está na aula: o rascunho da IA não precisa mais ficar guardado
+        await cursosDb().from("ia_rascunhos").delete().eq("aula_id", aula.id);
+        qc.removeQueries({ queryKey: ["cursos", "ia-rascunho", aula.id] });
+      }
       toast.success(aula ? "Aula atualizada." : "Aula criada.");
       qc.invalidateQueries({ queryKey: ["cursos"] });
       onFechar();
@@ -296,13 +303,14 @@ export function AulaDialog({
             <GerarComIa
               aulaId={aula.id}
               temVideo={!!aula.youtube_id}
-              onGerado={(resumo, perguntas) =>
+              onGerado={(resumo, perguntas) => {
+                setUsouIa(true);
                 setF((x) => ({
                   ...x,
                   conteudo: x.conteudo?.trim() ? `${x.conteudo.trim()}\n\n${resumo}` : resumo,
                   questionario: perguntas,
-                }))
-              }
+                }));
+              }}
             />
           )}
 
