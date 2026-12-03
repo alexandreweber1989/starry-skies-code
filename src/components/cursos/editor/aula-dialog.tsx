@@ -407,9 +407,14 @@ function Materiais({ aulaId, cursoId }: { aulaId: string; cursoId: string }) {
   }
 
   async function remover(m: Material) {
-    if (m.caminho) await supabase.storage.from("cursos-materiais").remove([m.caminho]);
+    // Primeiro o registro; o arquivo só sai se o registro saiu (senão sobraria um link quebrado).
     const { error } = await cursosDb().from("materiais").delete().eq("id", m.id);
     if (error) return toast.error(mensagemErro(error));
+    // Só apaga o arquivo se ele é deste curso (numa turma copiada pode ser o da turma original).
+    if (m.caminho && m.caminho.startsWith(`${cursoId}/`)) {
+      const { error: eArq } = await supabase.storage.from("cursos-materiais").remove([m.caminho]);
+      if (eArq) console.warn("[Cursos] arquivo não removido:", eArq.message);
+    }
     qc.invalidateQueries({ queryKey: chave });
   }
 

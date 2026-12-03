@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Search, UserPlus, UsersRound } from "lucide-react";
+import { Check, Search, UserMinus, UserPlus, UsersRound } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -33,6 +33,14 @@ export function EditorAlunos({ curso }: { curso: Curso }) {
   const qc = useQueryClient();
   const lista = (alunos.data ?? []).filter((a) => !["cancelada", "pendente", "recusada"].includes(a.status));
   const pedidos = (alunos.data ?? []).filter((a) => a.status === "pendente");
+
+  async function remover(alunoId: string, nome: string) {
+    if (!window.confirm(`Remover ${nome} do curso? A pessoa sai da turma e da chamada (o histórico fica guardado).`)) return;
+    const { error } = await cursosDb().rpc("remover_aluno", { _curso: curso.id, _aluno: alunoId });
+    if (error) return toast.error(mensagemErro(error));
+    toast.success(`${nome} saiu do curso.`);
+    qc.invalidateQueries({ queryKey: ["cursos"] });
+  }
 
   async function responder(alunoId: string, aprovar: boolean) {
     const { error } = await cursosDb().rpc("responder_matricula", {
@@ -121,6 +129,18 @@ export function EditorAlunos({ curso }: { curso: Curso }) {
                     {a.ultimo_acesso ? `Último acesso em ${new Date(a.ultimo_acesso).toLocaleDateString("pt-BR")}` : "Ainda não começou"}
                   </div>
                 </div>
+                {a.status === "ativa" && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-11 w-11 shrink-0 text-muted-foreground hover:text-red-600"
+                    aria-label={`Remover ${a.nome} do curso`}
+                    title="Remover do curso"
+                    onClick={() => remover(a.aluno_id, a.nome)}
+                  >
+                    <UserMinus className="h-4 w-4" />
+                  </Button>
+                )}
               </li>
             );
           })}

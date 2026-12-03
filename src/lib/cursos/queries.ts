@@ -214,9 +214,10 @@ export function useConcluirAula() {
 }
 
 export async function salvarPosicao(aulaId: string, segundos: number, maxAssistido?: number) {
-  await cursosDb().rpc("salvar_posicao", {
+  const { error } = await cursosDb().rpc("salvar_posicao", {
     _aula: aulaId,
     _segundos: Math.floor(segundos),
     _max: maxAssistido == null ? null : Math.floor(maxAssistido),
   });
+  if (error) throw error;
 }

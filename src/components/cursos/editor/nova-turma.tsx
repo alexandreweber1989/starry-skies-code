@@ -28,11 +28,12 @@ function nomeSugerido(titulo: string) {
  * é copiado para a pasta dela (assim os alunos da turma nova conseguem abrir).
  */
 async function copiarArquivos(novoCurso: string) {
-  const { data } = await cursosDb()
+  const { data, error } = await cursosDb()
     .from("materiais")
     .select("id, aula_id, caminho")
     .eq("curso_id", novoCurso)
     .eq("tipo", "arquivo");
+  if (error) throw error;
   const lista = (data ?? []) as { id: string; aula_id: string; caminho: string | null }[];
   let falhas = 0;
   for (const m of lista) {
@@ -44,7 +45,11 @@ async function copiarArquivos(novoCurso: string) {
       falhas++;
       continue;
     }
-    await cursosDb().from("materiais").update({ caminho: destino }).eq("id", m.id);
+    const { error: eUp } = await cursosDb().from("materiais").update({ caminho: destino }).eq("id", m.id);
+    if (eUp) {
+      falhas++;
+      await supabase.storage.from("cursos-materiais").remove([destino]);
+    }
   }
   return falhas;
 }

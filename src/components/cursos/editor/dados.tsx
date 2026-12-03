@@ -57,6 +57,8 @@ export function EditorDados({ curso }: { curso: Curso }) {
           emite_certificado: f.emite_certificado,
           permite_pular: f.permite_pular,
           pre_requisito: f.pre_requisito ?? null,
+          exige_local: !!f.exige_local,
+          local_raio_m: Math.min(5000, Math.max(50, Math.round(f.local_raio_m ?? 300))),
           frequencia_minima: Math.min(100, Math.max(1, Math.round(f.frequencia_minima ?? 75))),
           ...(isAdmin ? { destaque: f.destaque } : {}),
         })
@@ -240,6 +242,40 @@ export function EditorDados({ curso }: { curso: Curso }) {
           </span>
           <Switch checked={f.emite_certificado} onCheckedChange={(v) => set("emite_certificado", v)} />
         </label>
+        <label className="flex min-h-[56px] items-center justify-between gap-4 border-t border-border px-4 py-3">
+          <span className="text-sm">
+            Conferir a localização na presença
+            <span className="block text-xs text-muted-foreground">
+              O celular do professor marca o local da aula. Quem confirmar longe da sala (ou sem localização) aparece
+              com um aviso na chamada — a presença não é bloqueada.
+            </span>
+          </span>
+          <Switch checked={!!f.exige_local} onCheckedChange={(v) => set("exige_local", v)} />
+        </label>
+        {f.exige_local && (
+          <label className="flex min-h-[56px] items-center justify-between gap-4 border-t border-border px-4 py-3">
+            <span className="text-sm">
+              Distância aceita
+              <span className="block text-xs text-muted-foreground">
+                Dentro de prédios o GPS erra bastante: 300 m costuma funcionar bem.
+              </span>
+            </span>
+            <span className="flex items-center gap-1">
+              <Input
+                type="number"
+                inputMode="numeric"
+                min={50}
+                max={5000}
+                step={50}
+                className="h-11 w-24 text-right"
+                value={f.local_raio_m ?? 300}
+                onChange={(e) => set("local_raio_m", Number(e.target.value) || 300)}
+                aria-label="Distância aceita em metros"
+              />
+              <span className="text-sm text-muted-foreground">m</span>
+            </span>
+          </label>
+        )}
         <label className="flex min-h-[56px] items-center justify-between gap-4 border-t border-border px-4 py-3">
           <span className="text-sm">
             Frequência mínima para o certificado

@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { cursosDb } from "./db";
 import { avisarTurma } from "./avisos";
 import { eErroDeRede, guardarMarcacao } from "./fila-offline";
+import { informarLocalSeNecessario } from "./local";
 
 export interface Encontro {
   id: string;
@@ -18,6 +19,9 @@ export interface Encontro {
   created_at: string;
   /** Aula do conteúdo do curso que está sendo dada (opcional). */
   aula_id?: string | null;
+  /** Ponto da aula (curso que pede localização), marcado pelo celular do professor. */
+  local_lat?: number | null;
+  local_lng?: number | null;
 }
 
 export type StatusPresenca = "presente" | "falta" | "justificada" | "pendente";
@@ -27,8 +31,11 @@ export interface LinhaChamada {
   nome: string;
   avatar_url: string | null;
   status: StatusPresenca;
-  metodo: "qr" | "codigo" | "manual" | null;
+  metodo: "qr" | "codigo" | "manual" | "visitante" | null;
   marcado_em: string | null;
+  /** Localização (curso que pede): true = na sala, false = longe, null = não informou. */
+  local_ok?: boolean | null;
+  local_dist_m?: number | null;
 }
 
 export interface LinhaFrequencia {
@@ -251,6 +258,7 @@ export function useConfirmarPresenca() {
       if (r.ok) {
         invalidar();
         qc.invalidateQueries({ queryKey: ["cursos", "matriculas"] });
+        void informarLocalSeNecessario();
       }
     },
   });

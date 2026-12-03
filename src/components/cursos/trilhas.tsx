@@ -136,6 +136,7 @@ export function GerenciarTrilhas() {
     const { error } = await p;
     if (error) toast.error(mensagemErro(error));
     atualizar();
+    return !error;
   }
 
   async function mover(t: Trilha, i: number, d: -1 | 1) {
@@ -143,11 +144,13 @@ export function GerenciarTrilhas() {
     const j = i + d;
     if (j < 0 || j >= lista.length) return;
     [lista[i], lista[j]] = [lista[j], lista[i]];
-    await Promise.all(
+    const r = await Promise.all(
       lista.map((c, k) =>
         cursosDb().from("trilha_cursos").update({ ordem: k + 1 }).eq("trilha_id", t.id).eq("curso_id", c.curso_id),
       ),
     );
+    const erro = (r as { error: unknown }[]).find((x) => x.error);
+    if (erro) toast.error(mensagemErro(erro.error));
     atualizar();
   }
 
@@ -167,8 +170,9 @@ export function GerenciarTrilhas() {
         onSubmit={(e) => {
           e.preventDefault();
           if (nova.trim().length < 2) return;
-          void executar(cursosDb().from("trilhas").insert({ titulo: nova.trim(), ordem: (trilhas.data?.length ?? 0) + 1 }));
-          setNova("");
+          void executar(
+            cursosDb().from("trilhas").insert({ titulo: nova.trim(), ordem: (trilhas.data?.length ?? 0) + 1 }),
+          ).then((ok) => ok && setNova(""));
         }}
       >
         <Input value={nova} onChange={(e) => setNova(e.target.value)} placeholder="Nome da nova trilha" className="h-11" />

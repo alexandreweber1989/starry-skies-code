@@ -5,7 +5,10 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 const entrada = z.object({
   aulaId: z.string().uuid(),
   /** Anotações, roteiro, texto dos slides ou transcrição da gravação. */
-  material: z.string().min(40, "Cole pelo menos algumas frases do material da aula.").max(120_000),
+  material: z
+    .string()
+    .min(40, "Cole pelo menos algumas frases do material da aula.")
+    .max(60_000, "O texto é muito longo: cole até umas 15 páginas por vez."),
 });
 
 export interface MaterialGerado {
@@ -67,13 +70,17 @@ export const gerarMaterialDaAula = createServerFn({ method: "POST" })
       );
     }
 
+    // Limite de uso (20 por dia por pessoa): conta antes de chamar a IA.
+    const { error: erroCota } = await cursos.rpc("reservar_uso_ia", { _aula: data.aulaId });
+    if (erroCota) throw new Error(erroCota.message);
+
     const { default: Anthropic } = await import("@anthropic-ai/sdk");
     const { jsonSchemaOutputFormat } = await import("@anthropic-ai/sdk/helpers/json-schema");
     const client = new Anthropic();
     try {
       const resposta = await client.messages.parse({
         model: "claude-opus-5-5",
-        max_tokens: 16000,
+        max_tokens: 6000,
         system: SISTEMA,
         output_config: { effort: "medium", format: jsonSchemaOutputFormat(ESQUEMA) },
         messages: [

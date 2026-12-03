@@ -113,6 +113,7 @@ function PaginaAula() {
   const [parabens, setParabens] = useState(false);
   const [video, setVideo] = useState<{ max: number; duracao: number } | null>(null);
   const ultimoAviso = useRef(0);
+  const avisouProgresso = useRef(false);
 
   const matricula = matriculas.data?.find((m) => m.curso_id === cursoId);
   const matriculado = matricula?.status === "ativa" || matricula?.status === "concluida";
@@ -322,7 +323,14 @@ function PaginaAula() {
                       titulo={a.titulo}
                       onProgresso={(p) => {
                         setVideo({ max: p.max, duracao: p.duracao });
-                        if (matriculado) void salvarPosicao(a.id, p.posicao, p.max);
+                        if (matriculado)
+                          salvarPosicao(a.id, p.posicao, p.max).catch((e) => {
+                            if (avisouProgresso.current) return;
+                            avisouProgresso.current = true;
+                            toast.error(
+                              `Seu progresso não está sendo salvo (${mensagemErro(e)}). Recarregue a página ou entre de novo.`,
+                            );
+                          });
                       }}
                       onBloqueio={() => {
                         if (Date.now() - ultimoAviso.current < 4000) return;

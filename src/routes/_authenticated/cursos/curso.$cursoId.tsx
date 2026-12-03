@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
   ArrowLeft,
@@ -16,9 +17,17 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { BarraProgresso, Capa, EstadoVazio, ICONE_TIPO } from "@/components/cursos/ui";
 import { Markdown } from "@/components/cursos/markdown";
-import { formatarDuracao, mensagemErro, NIVEL_ROTULO } from "@/lib/cursos/db";
+import { cursosDb, formatarDuracao, mensagemErro, NIVEL_ROTULO } from "@/lib/cursos/db";
+import { useAuth } from "@/lib/auth-context";
 import { materialTrancado, situacaoDasAulas } from "@/lib/cursos/liberacao";
-import { useCurso, useEProfessor, useInscrever, useMeuProgresso, useMinhasMatriculas } from "@/lib/cursos/queries";
+import {
+  useCancelarInscricao,
+  useCurso,
+  useEProfessor,
+  useInscrever,
+  useMeuProgresso,
+  useMinhasMatriculas,
+} from "@/lib/cursos/queries";
 import { MinhaFrequencia } from "@/components/cursos/minha-frequencia";
 import { cn } from "@/lib/utils";
 
@@ -43,6 +52,34 @@ function PaginaCurso() {
   const matriculas = useMinhasMatriculas();
   const progresso = useMeuProgresso();
   const inscrever = useInscrever();
+  const cancelar = useCancelarInscricao();
+  const { user } = useAuth();
+  // Status desta matrícula, inclusive "recusada" (a lista geral só traz as ativas/pendentes).
+  const minhaSituacao = useQuery({
+    queryKey: ["cursos", "minha-situacao", cursoId, user?.id],
+    enabled: !!user && !!cursoId,
+    queryFn: async () => {
+      const { data, error } = await cursosDb()
+        .from("matriculas")
+        .select("status")
+        .eq("curso_id", cursoId)
+        .eq("aluno_id", user!.id)
+        .maybeSingle();
+      if (error) throw error;
+      return (data?.status as string | undefined) ?? null;
+    },
+  });
+  const recusada = minhaSituacao.data === "recusada";
+
+  async function sairDoCurso() {
+    if (!window.confirm("Sair deste curso? Seu progresso fica guardado se você voltar.")) return;
+    try {
+      await cancelar.mutateAsync(cursoId);
+      toast.success("Você saiu do curso.");
+    } catch (e) {
+      toast.error(mensagemErro(e));
+    }
+  }
 
   const matricula = matriculas.data?.find((m) => m.curso_id === cursoId && m.status !== "cancelada");
   const matriculado = matricula?.status === "ativa" || matricula?.status === "concluida";
@@ -131,7 +168,22 @@ function PaginaCurso() {
       );
     }
     if (matricula?.status === "pendente") {
-      return <p className="rounded-full bg-muted px-4 py-3 text-sm">Sua inscrição está aguardando aprovação.</p>;
+      return (
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="rounded-full bg-muted px-4 py-3 text-sm">Sua inscrição está aguardando aprovação.</p>
+          <Button variant="ghost" className="h-11 rounded-full" onClick={sairDoCurso} disabled={cancelar.isPending}>
+            Desistir do pedido
+          </Button>
+        </div>
+      );
+    }
+    if (recusada) {
+      return (
+        <p className="rounded-2xl bg-muted px-4 py-3 text-sm">
+          Desta vez sua inscrição não foi aceita. Converse com o professor do curso — ele pode explicar e combinar a
+          próxima turma.
+        </p>
+      );
     }
     if (aceitaLivre) {
       return (
@@ -217,6 +269,15 @@ function PaginaCurso() {
                   {sit.feitas}/{sit.total} aulas
                 </span>
               </div>
+            )}
+            {matricula?.status === "ativa" && !professor && (
+              <button
+                type="button"
+                onClick={sairDoCurso}
+                className="min-h-11 text-sm text-muted-foreground underline-offset-4 hover:underline"
+              >
+                Sair do curso
+              </button>
             )}
             {matriculado && sit && curso.emite_certificado && aguardaEncerramento && matricula?.status !== "concluida" && (
               <p className="text-sm text-muted-foreground">

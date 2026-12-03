@@ -60,7 +60,6 @@ export function EditorConteudo({ dados }: { dados: CursoCompleto }) {
   async function alternarPublicada(a: Aula) {
     const { error } = await cursosDb().from("aulas").update({ publicada: !a.publicada }).eq("id", a.id);
     if (error) return toast.error(mensagemErro(error));
-    if (!a.publicada && a.conteudo_liberado !== false) avisarTurma("material_liberado", a.id);
     atualizar();
   }
 

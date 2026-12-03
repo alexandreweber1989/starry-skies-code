@@ -47,6 +47,9 @@ export interface Curso {
   encerrado_em?: string | null;
   /** Curso de onde esta turma foi copiada. */
   turma_de?: string | null;
+  /** Conferir a localização do aluno ao confirmar presença (só sinaliza, não bloqueia). */
+  exige_local?: boolean;
+  local_raio_m?: number;
   /** Curso que precisa estar concluído antes (trilha de formação). */
   pre_requisito?: string | null;
   criado_por: string;
