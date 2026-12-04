@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 import {
   CATEGORY_CLASS,
   CATEGORY_LABEL,
-  SCOPE_LABEL,
+  publicoDoAviso,
   formatData,
   isVigente,
   type Announcement,
@@ -50,7 +50,7 @@ export function AvisoCard({
           {CATEGORY_LABEL[aviso.category]}
         </span>
         <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
-          {SCOPE_LABEL[aviso.scope]}
+          {publicoDoAviso(aviso)}
         </span>
         {aviso.is_pinned && (
           <span className="flex items-center gap-1 text-[11px] font-mono uppercase tracking-[0.18em] text-primary">

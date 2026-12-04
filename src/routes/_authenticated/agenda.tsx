@@ -1,7 +1,10 @@
 import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarDays, Plus, CheckCircle2, Sparkles } from "lucide-react";
+import { CalendarDays, Plus, CheckCircle2, Sparkles, ShieldCheck } from "lucide-react";
+import { useServerFn } from "@tanstack/react-start";
+import { decidirEvento } from "@/lib/agenda.functions";
+import { usePodeCriarEvento } from "@/lib/publicos";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth-context";
@@ -22,7 +25,8 @@ import {
 } from "@/components/ui/select";
 import {
   KIND_LABEL,
-  SCOPE_LABEL,
+  audienceLabel,
+  formatEventDateTime,
   type ChurchEvent,
   type RsvpStatus,
 } from "@/lib/agenda";
@@ -50,13 +54,18 @@ export const Route = createFileRoute("/_authenticated/agenda")({
 
 function AgendaPage() {
   const qc = useQueryClient();
-  const { user, isAdmin, isMinistryAdmin, isMesaLeader, profile } = useAuth();
-  const myChurchId = (profile?.church_id ?? null) as string | null;
+  const { user, isAdmin } = useAuth();
+  const podeCriar = usePodeCriarEvento(user?.id);
+  const decidir = useServerFn(decidirEvento);
+  const [aba, setAba] = useState(() =>
+    typeof window === "undefined"
+      ? "proximos"
+      : new URLSearchParams(window.location.search).get("aba") ?? "proximos",
+  );
 
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<ChurchEvent | null>(null);
   const [search, setSearch] = useState("");
-  const [scopeFilter, setScopeFilter] = useState<string>("todos");
   const [kindFilter, setKindFilter] = useState<string>("todos");
 
   const eventsQuery = useQuery({
@@ -65,7 +74,7 @@ function AgendaPage() {
       const { data, error } = await supabase
         .from("events")
         .select(
-          "*, church:churches(name), ministry:ministries(name, color), rede:redes(name, color), mesa:mesas(name)",
+          "*, ministry:ministries(name, color), rede:redes(name, color), mesa:mesas(name), responsavel:profiles!events_responsavel_id_fkey(id, full_name), event_audiences(tipo, ref_id, rotulo), event_organizers(user_id)",
         )
         .order("starts_at", { ascending: true });
       if (error) throw error;
@@ -111,10 +120,34 @@ function AgendaPage() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const decisao = useMutation({
+    mutationFn: async ({ e, aprovar }: { e: ChurchEvent; aprovar: boolean }) => {
+      let motivo: string | undefined;
+      if (!aprovar) {
+        const m = prompt(`O que precisa ajustar em "${e.title}"? (opcional)`);
+        if (m === null) return null;
+        motivo = m.trim() || undefined;
+      }
+      return await decidir({ data: { eventId: e.id, aprovar, motivo } });
+    },
+    onSuccess: (r, v) => {
+      if (!r) return;
+      qc.invalidateQueries({ queryKey: ["agenda-events"] });
+      toast.success(
+        v.aprovar
+          ? `Evento aprovado e publicado${r.pessoas ? `. Avisamos ${r.pessoas} pessoas.` : "."}`
+          : "Evento devolvido para ajustes. Quem criou foi avisado.",
+      );
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  // Gere o evento: admin, quem criou, o responsável e a equipe de organização.
   const canManage = (e: ChurchEvent) =>
     isAdmin ||
-    (!!e.ministry_id && isMinistryAdmin(e.ministry_id)) ||
-    (!!e.mesa_id && isMesaLeader(e.mesa_id));
+    (!!user && e.created_by === user.id) ||
+    (!!user && e.responsavel_id === user.id) ||
+    (e.event_organizers ?? []).some((o) => o.user_id === user?.id);
 
   const events = eventsQuery.data ?? [];
   const rsvps = rsvpQuery.data ?? [];
@@ -138,13 +171,7 @@ function AgendaPage() {
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
     return events.filter((e) => {
-      // Evento de uma igreja específica só aparece para membros daquela igreja
-      // (o admin geral vê todos). Eventos "todas as igrejas", ministério, rede e
-      // mesa continuam visíveis normalmente.
-      if (!isAdmin && e.scope === "congregacao" && e.church_id && e.church_id !== myChurchId) {
-        return false;
-      }
-      if (scopeFilter !== "todos" && e.scope !== scopeFilter) return false;
+      // Quem vê cada evento já vem filtrado pelo banco (só o público escolhido).
       if (kindFilter !== "todos" && e.kind !== kindFilter) return false;
       if (!term) return true;
       return (
@@ -153,7 +180,7 @@ function AgendaPage() {
         (e.location ?? "").toLowerCase().includes(term)
       );
     });
-  }, [events, search, scopeFilter, kindFilter, isAdmin, myChurchId]);
+  }, [events, search, kindFilter]);
 
   const now = Date.now();
   const upcoming = filtered.filter((e) => new Date(e.starts_at).getTime() >= now);
@@ -161,7 +188,10 @@ function AgendaPage() {
     .filter((e) => new Date(e.starts_at).getTime() < now)
     .reverse();
   const mine = upcoming.filter((e) => myRsvpByEvent.get(e.id) === "vou");
-  const pendingRsvp = upcoming.filter((e) => e.requires_rsvp && !myRsvpByEvent.has(e.id));
+  const pendingRsvp = upcoming.filter(
+    (e) => e.status === "publicado" && e.requires_rsvp && !myRsvpByEvent.has(e.id),
+  );
+  const aguardando = events.filter((e) => e.status === "pendente");
 
   const renderList = (list: ChurchEvent[], empty: string) =>
     list.length === 0 ? (
@@ -196,15 +226,17 @@ function AgendaPage() {
         title="Agenda da Igreja"
         description="Cultos, ensaios, encontros de rede e de mesa. Cada evento tem público definido e confirmação de presença."
         actions={
-          <Button
-            className="evt-cta"
-            onClick={() => {
-              setEditing(null);
-              setFormOpen(true);
-            }}
-          >
-            <Plus className="h-4 w-4" /> Novo evento
-          </Button>
+          podeCriar.data?.criar ? (
+            <Button
+              className="evt-cta"
+              onClick={() => {
+                setEditing(null);
+                setFormOpen(true);
+              }}
+            >
+              <Plus className="h-4 w-4" /> Novo evento
+            </Button>
+          ) : undefined
         }
       />
       <PageBody>
@@ -236,15 +268,6 @@ function AgendaPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
-          <Select value={scopeFilter} onValueChange={setScopeFilter}>
-            <SelectTrigger className="sm:w-48"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="todos">Todos os públicos</SelectItem>
-              {Object.entries(SCOPE_LABEL).map(([v, l]) => (
-                <SelectItem key={v} value={v}>{l}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
           <Select value={kindFilter} onValueChange={setKindFilter}>
             <SelectTrigger className="sm:w-44"><SelectValue /></SelectTrigger>
             <SelectContent>
@@ -256,14 +279,78 @@ function AgendaPage() {
           </Select>
         </div>
 
-        <Tabs defaultValue="proximos" className="mt-8">
+        <Tabs value={aba} onValueChange={setAba} className="mt-8">
           <TabsList className="w-full flex overflow-x-auto justify-start sm:justify-center scrollbar-none">
+            {(isAdmin || aguardando.length > 0) && (
+              <TabsTrigger value="aprovar">
+                Aguardando aprovação{aguardando.length ? ` (${aguardando.length})` : ""}
+              </TabsTrigger>
+            )}
             <TabsTrigger value="proximos">Próximos</TabsTrigger>
             <TabsTrigger value="meus">Meus eventos</TabsTrigger>
             <TabsTrigger value="pendentes">Pendentes</TabsTrigger>
             <TabsTrigger value="calendario">Calendário</TabsTrigger>
             <TabsTrigger value="passados">Realizados</TabsTrigger>
           </TabsList>
+
+          <TabsContent value="aprovar" className="mt-6">
+            <PanelSection
+              label="Aprovação"
+              title={isAdmin ? "Eventos enviados por professores" : "Seus eventos aguardando aprovação"}
+            >
+              {aguardando.length === 0 ? (
+                <EmptyLine>Nenhum evento aguardando aprovação.</EmptyLine>
+              ) : (
+                <ul className="grid gap-3">
+                  {aguardando.map((e) => (
+                    <li key={e.id} className="border border-border rounded-sm p-4 space-y-3">
+                      <div>
+                        <p className="font-medium">{e.title}</p>
+                        <p className="text-sm text-muted-foreground">
+                          {formatEventDateTime(e.starts_at)}
+                          {e.location ? ` · ${e.location}` : ""}
+                        </p>
+                        <p className="text-sm text-muted-foreground">Para: {audienceLabel(e)}</p>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {isAdmin && (
+                          <>
+                            <Button
+                              className="h-11"
+                              disabled={decisao.isPending}
+                              onClick={() => decisao.mutate({ e, aprovar: true })}
+                            >
+                              <ShieldCheck className="h-4 w-4" /> Aprovar e publicar
+                            </Button>
+                            <Button
+                              variant="outline"
+                              className="h-11"
+                              disabled={decisao.isPending}
+                              onClick={() => decisao.mutate({ e, aprovar: false })}
+                            >
+                              Devolver para ajustes
+                            </Button>
+                          </>
+                        )}
+                        {canManage(e) && (
+                          <Button
+                            variant="ghost"
+                            className="h-11"
+                            onClick={() => {
+                              setEditing(e);
+                              setFormOpen(true);
+                            }}
+                          >
+                            Ver e editar
+                          </Button>
+                        )}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </PanelSection>
+          </TabsContent>
 
           <TabsContent value="proximos" className="mt-6">
             <PanelSection label="Agenda" title="Próximos eventos">
@@ -272,8 +359,9 @@ function AgendaPage() {
                 : upcoming.length === 0 ? (
                     <div className="border border-dashed border-border p-8 text-center">
                       <p className="text-sm text-muted-foreground">
-                        Nenhum evento futuro com esses filtros. Crie o primeiro compromisso da agenda.
+                        Nenhum evento futuro para você por enquanto.
                       </p>
+                      {podeCriar.data?.criar && (
                       <Button
                         className="evt-cta mt-4"
                         onClick={() => {
@@ -283,6 +371,7 @@ function AgendaPage() {
                       >
                         <Plus className="h-4 w-4" /> Novo evento
                       </Button>
+                      )}
                     </div>
                   )
                 : renderList(upcoming, "Nenhum evento futuro com esses filtros.")}

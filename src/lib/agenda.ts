@@ -1,7 +1,8 @@
 /** Tipos e utilitários do módulo de Eventos & Agenda. */
+import { resumoPublicos, type Publico } from "@/lib/publicos";
 
 export type EventScope = "igreja" | "congregacao" | "ministerio" | "rede" | "mesa";
-export type EventStatus = "rascunho" | "publicado" | "cancelado" | "concluido";
+export type EventStatus = "rascunho" | "pendente" | "publicado" | "cancelado" | "concluido";
 export type EventKind =
   | "culto"
   | "ensaio"
@@ -35,6 +36,12 @@ export interface ChurchEvent {
     type: "push" | "email" | "both";
   };
   created_by: string | null;
+  responsavel_id?: string | null;
+  notificar?: boolean;
+  /** público escolhido por quem criou */
+  event_audiences?: Publico[];
+  event_organizers?: { user_id: string }[];
+  responsavel?: { id: string; full_name: string } | null;
   church?: { name: string } | null;
   ministry?: { name: string; color: string | null } | null;
   rede?: { name: string; color: string | null } | null;
@@ -60,6 +67,7 @@ export const SCOPE_LABEL: Record<EventScope, string> = {
 
 export const STATUS_LABEL: Record<EventStatus, string> = {
   rascunho: "Rascunho",
+  pendente: "Aguardando aprovação",
   publicado: "Publicado",
   cancelado: "Cancelado",
   concluido: "Concluído",
@@ -73,6 +81,7 @@ export const RSVP_LABEL: Record<RsvpStatus, string> = {
 
 /** Rótulo do público-alvo do evento, já resolvido. */
 export function audienceLabel(e: ChurchEvent): string {
+  if (e.event_audiences && e.event_audiences.length) return resumoPublicos(e.event_audiences);
   if (e.scope === "congregacao") return e.church?.name ?? "Igreja";
   if (e.scope === "ministerio") return e.ministry?.name ?? "Ministério";
   if (e.scope === "rede") return e.rede?.name ?? "Rede";
