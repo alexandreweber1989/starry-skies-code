@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link2, Loader2, Paperclip, Trash2, Upload } from "lucide-react";
+import { Link2, Loader2, Paperclip, Sparkles, Trash2, Upload } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -69,12 +69,19 @@ export function AulaDialog({
   const [salvando, setSalvando] = useState(false);
   // o formulário recebeu resumo/perguntas da IA: ao salvar, o rascunho guardado é apagado
   const [usouIa, setUsouIa] = useState(false);
+  // aula nova salva sozinha (como rascunho) para a IA poder trabalhar nela
+  const [criada, setCriada] = useState<{ id: string; youtube_id: string | null } | null>(null);
+  const [preparandoIa, setPreparandoIa] = useState(false);
+  /** a aula já existe no banco: a que foi aberta para editar ou a que acabou de ser criada */
+  const salva = aula ?? criada;
 
   useEffect(() => {
     if (!aberto) return;
     const base = aula ? { ...aula, conteudo: aula.conteudo ?? "" } : VAZIO;
     setF(base);
     setLink(aula?.youtube_id ? `https://youtu.be/${aula.youtube_id}` : "");
+    setCriada(null);
+    setUsouIa(false);
   }, [aberto, aula]);
 
   const set = <K extends keyof Rascunho>(k: K, v: Rascunho[K]) => setF((x) => ({ ...x, [k]: v }));
@@ -106,32 +113,42 @@ export function AulaDialog({
     });
   }, [info.data]);
 
+  function validar() {
+    if (f.titulo.trim().length < 2) return "Dê um título para a aula.";
+    if (f.tipo === "video" && !idVideo) return "Cole o link do vídeo do YouTube.";
+    if (f.tipo === "ao_vivo" && !idVideo) return "Cole o link da live no YouTube.";
+    return null;
+  }
+
+  function montarLinha() {
+    return {
+      titulo: f.titulo.trim(),
+      tipo: f.tipo,
+      youtube_id: usaVideo ? idVideo : null,
+      conteudo: f.conteudo?.trim() || null,
+      duracao_min: f.duracao_min || 0,
+      duracao_seg: usaVideo && idVideo === salva?.youtube_id ? (f.duracao_seg ?? null) : usaVideo ? (info.data?.duracao_seg ?? f.duracao_seg ?? null) : null,
+      publicada: f.publicada,
+      questionario: f.questionario?.length ? f.questionario : null,
+      live_inicio: f.tipo === "ao_vivo" ? f.live_inicio : null,
+      ...(f.tipo === "ao_vivo" ? { live_status: f.live_status ?? "agendada" } : {}),
+    };
+  }
+
   async function salvar() {
-    if (f.titulo.trim().length < 2) return toast.error("Dê um título para a aula.");
-    if (f.tipo === "video" && !idVideo) return toast.error("Cole o link do vídeo do YouTube.");
-    if (f.tipo === "ao_vivo" && !idVideo) return toast.error("Cole o link da live no YouTube.");
+    const erro = validar();
+    if (erro) return toast.error(erro);
     setSalvando(true);
     try {
-      const linha = {
-        titulo: f.titulo.trim(),
-        tipo: f.tipo,
-        youtube_id: usaVideo ? idVideo : null,
-        conteudo: f.conteudo?.trim() || null,
-        duracao_min: f.duracao_min || 0,
-        duracao_seg: usaVideo && idVideo === aula?.youtube_id ? (f.duracao_seg ?? null) : usaVideo ? (info.data?.duracao_seg ?? null) : null,
-        publicada: f.publicada,
-        questionario: f.questionario?.length ? f.questionario : null,
-        live_inicio: f.tipo === "ao_vivo" ? f.live_inicio : null,
-        ...(f.tipo === "ao_vivo" ? { live_status: f.live_status ?? "agendada" } : {}),
-      };
-      const r = aula
-        ? await cursosDb().from("aulas").update(linha).eq("id", aula.id)
+      const linha = montarLinha();
+      const r = salva
+        ? await cursosDb().from("aulas").update(linha).eq("id", salva.id)
         : await cursosDb().from("aulas").insert({ ...linha, modulo_id: moduloId, curso_id: cursoId, ordem: proximaOrdem });
       if (r.error) throw r.error;
-      if (aula && usouIa) {
+      if (salva && usouIa) {
         // já está na aula: o rascunho da IA não precisa mais ficar guardado
-        await cursosDb().from("ia_rascunhos").delete().eq("aula_id", aula.id);
-        qc.removeQueries({ queryKey: ["cursos", "ia-rascunho", aula.id] });
+        await cursosDb().from("ia_rascunhos").delete().eq("aula_id", salva.id);
+        qc.removeQueries({ queryKey: ["cursos", "ia-rascunho", salva.id] });
       }
       toast.success(aula ? "Aula atualizada." : "Aula criada.");
       qc.invalidateQueries({ queryKey: ["cursos"] });
@@ -140,6 +157,32 @@ export function AulaDialog({
       toast.error(mensagemErro(e));
     } finally {
       setSalvando(false);
+    }
+  }
+
+  /**
+   * Aula nova: a IA precisa da aula no banco (para ler o vídeo, contar o limite e guardar o
+   * rascunho). Salva agora, sem publicar, e já abre o painel da IA na mesma janela.
+   */
+  async function prepararIa() {
+    const erro = validar();
+    if (erro) return toast.error(erro);
+    setPreparandoIa(true);
+    try {
+      const { data, error } = await cursosDb()
+        .from("aulas")
+        .insert({ ...montarLinha(), publicada: false, modulo_id: moduloId, curso_id: cursoId, ordem: proximaOrdem })
+        .select("id, youtube_id")
+        .single();
+      if (error) throw error;
+      setCriada(data as { id: string; youtube_id: string | null });
+      set("publicada", false);
+      qc.invalidateQueries({ queryKey: ["cursos"] });
+      toast.success("Aula salva como rascunho (ainda não publicada). Agora a IA pode montar o resumo.");
+    } catch (e) {
+      toast.error(mensagemErro(e));
+    } finally {
+      setPreparandoIa(false);
     }
   }
 
@@ -299,10 +342,30 @@ export function AulaDialog({
             <p className="text-xs text-muted-foreground">Use “##” para títulos, “-” para listas e “&gt;” para destacar um versículo.</p>
           </div>
 
-          {aula && (
+          {!salva && (
+            <div className="space-y-1">
+              <Button
+                type="button"
+                variant="outline"
+                className="h-11 rounded-full"
+                onClick={prepararIa}
+                disabled={preparandoIa || salvando}
+              >
+                <Sparkles className="h-4 w-4" aria-hidden />
+                {preparandoIa ? "Preparando…" : "Montar resumo e perguntas com IA"}
+              </Button>
+              <p className="text-xs text-muted-foreground">
+                A aula é salva como rascunho (sem publicar) e o campo para a transcrição abre aqui mesmo.
+              </p>
+            </div>
+          )}
+
+          {salva && (
             <GerarComIa
-              aulaId={aula.id}
-              temVideo={!!aula.youtube_id}
+              key={salva.id}
+              aulaId={salva.id}
+              temVideo={!!salva.youtube_id}
+              abrirLogo={!!criada}
               onGerado={(resumo, perguntas) => {
                 setUsouIa(true);
                 setF((x) => ({
@@ -352,8 +415,8 @@ export function AulaDialog({
             <Switch checked={f.publicada} onCheckedChange={(v) => set("publicada", v)} />
           </label>
 
-          {aula ? (
-            <Materiais aulaId={aula.id} cursoId={cursoId} />
+          {salva ? (
+            <Materiais aulaId={salva.id} cursoId={cursoId} />
           ) : (
             <p className="text-xs text-muted-foreground">Depois de criar a aula, você pode anexar PDFs e links.</p>
           )}

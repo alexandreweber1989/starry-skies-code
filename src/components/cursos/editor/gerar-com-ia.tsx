@@ -46,14 +46,17 @@ const ROTULO_ESCRITA = "Escrever o resumo, os tópicos e as perguntas";
 export function GerarComIa({
   aulaId,
   temVideo,
+  abrirLogo,
   onGerado,
 }: {
   aulaId: string;
   /** a aula salva tem link do YouTube: a IA pode assistir ao vídeo */
   temVideo?: boolean;
+  /** já começa aberto (aula nova que acabou de ser salva para a IA) */
+  abrirLogo?: boolean;
   onGerado: (resumo: string, perguntas: Pergunta[]) => void;
 }) {
-  const [aberto, setAberto] = useState(false);
+  const [aberto, setAberto] = useState(!!abrirLogo);
   const [material, setMaterial] = useState("");
   const ia = useProgressoIa();
   const qc = useQueryClient();
