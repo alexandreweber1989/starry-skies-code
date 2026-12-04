@@ -1,17 +1,13 @@
-import { useEffect, useMemo, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { notificarAviso } from "@/lib/avisos.functions";
 import { useAuth } from "@/lib/auth-context";
-import {
-  CATEGORY_LABEL,
-  SCOPE_LABEL,
-  type Announcement,
-  type AnnouncementCategory,
-  type AnnouncementScope,
-} from "@/lib/avisos";
+import { CATEGORY_LABEL, type Announcement, type AnnouncementCategory } from "@/lib/avisos";
+import { salvarPublicos, type Publico } from "@/lib/publicos";
+import { PublicoPicker } from "@/components/publicos/publico-picker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -33,27 +29,21 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-interface Opcao {
-  id: string;
-  name: string;
-}
-
 export interface AvisoFormProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   aviso: Announcement | null;
 }
 
-/** Editor de aviso: alcance, categoria, agendamento e publicação. */
+/** Editor de aviso: público, categoria, agendamento e publicação. */
 export function AvisoForm({ open, onOpenChange, aviso }: AvisoFormProps) {
   const qc = useQueryClient();
-  const { user, isAdmin, roles } = useAuth();
+  const { user } = useAuth();
 
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [category, setCategory] = useState<AnnouncementCategory>("aviso");
-  const [scope, setScope] = useState<AnnouncementScope>("geral");
-  const [targetId, setTargetId] = useState("");
+  const [publicos, setPublicos] = useState<Publico[]>([]);
   const [isPinned, setIsPinned] = useState(false);
   const [isPublished, setIsPublished] = useState(true);
   const [notificar, setNotificar] = useState(true);
@@ -65,98 +55,83 @@ export function AvisoForm({ open, onOpenChange, aviso }: AvisoFormProps) {
     setTitle(aviso?.title ?? "");
     setBody(aviso?.body ?? "");
     setCategory(aviso?.category ?? "aviso");
-    setScope(aviso?.scope ?? "geral");
-    setTargetId(
-      aviso?.church_id ?? aviso?.ministry_id ?? aviso?.rede_id ?? aviso?.mesa_id ?? "",
+    setPublicos(
+      (aviso?.announcement_audiences ?? []).map((p) => ({
+        tipo: p.tipo,
+        ref_id: p.ref_id,
+        rotulo: p.rotulo,
+      })),
     );
     setIsPinned(aviso?.is_pinned ?? false);
     setIsPublished(aviso?.is_published ?? true);
-    setNotificar(!aviso); // por padrão, notifica ao criar um aviso novo
+    setNotificar(true); // por padrão, notifica ao publicar
     setExpiresAt(aviso?.expires_at ? aviso.expires_at.slice(0, 16) : "");
   }, [open, aviso]);
-
-  const meusMinisterios = roles
-    .filter((r) => r.role === "admin_ministerio" && r.ministry_id)
-    .map((r) => r.ministry_id as string);
-  const minhasMesas = roles
-    .filter((r) => r.role === "lider_mesa" && r.mesa_id)
-    .map((r) => r.mesa_id as string);
-
-  /** Alcances que a pessoa realmente pode usar, conforme o RLS do banco. */
-  const escoposDisponiveis = useMemo<AnnouncementScope[]>(() => {
-    if (isAdmin) return ["geral", "igreja", "ministerio", "rede", "mesa"];
-    const lista: AnnouncementScope[] = [];
-    if (meusMinisterios.length) lista.push("ministerio");
-    if (minhasMesas.length) lista.push("mesa");
-    return lista;
-  }, [isAdmin, meusMinisterios.length, minhasMesas.length]);
-
-  useEffect(() => {
-    if (open && escoposDisponiveis.length && !escoposDisponiveis.includes(scope)) {
-      setScope(escoposDisponiveis[0]);
-    }
-  }, [open, escoposDisponiveis, scope]);
-
-  const { data: opcoes = [] } = useQuery({
-    queryKey: ["avisos", "alvos", scope, isAdmin],
-    enabled: open && scope !== "geral",
-    queryFn: async (): Promise<Opcao[]> => {
-      const table =
-        scope === "igreja" ? "churches" : scope === "ministerio" ? "ministries" : scope === "rede" ? "redes" : "mesas";
-      const { data, error } = await supabase.from(table).select("id, name").order("name");
-      if (error) throw error;
-      let lista = (data ?? []) as Opcao[];
-      if (!isAdmin && scope === "ministerio") lista = lista.filter((o) => meusMinisterios.includes(o.id));
-      if (!isAdmin && scope === "mesa") lista = lista.filter((o) => minhasMesas.includes(o.id));
-      return lista;
-    },
-  });
 
   const salvar = useMutation({
     mutationFn: async () => {
       if (!user) throw new Error("Sessão expirada. Entre novamente.");
       if (!title.trim()) throw new Error("Informe o título do aviso.");
       if (!body.trim()) throw new Error("Escreva o conteúdo do aviso.");
-      if (scope !== "geral" && !targetId) throw new Error("Escolha o destino do aviso.");
+      if (publicos.length === 0) throw new Error("Escolha para quem é o aviso.");
 
       const payload = {
         title: title.trim(),
         body: body.trim(),
         category,
-        scope,
-        church_id: scope === "igreja" ? targetId : null,
-        ministry_id: scope === "ministerio" ? targetId : null,
-        rede_id: scope === "rede" ? targetId : null,
-        mesa_id: scope === "mesa" ? targetId : null,
+        // colunas antigas: o público de verdade fica em announcement_audiences
+        scope: "geral",
+        church_id: null,
+        ministry_id: null,
+        rede_id: null,
+        mesa_id: null,
         is_pinned: isPinned,
         is_published: isPublished,
         published_at: isPublished ? (aviso?.published_at ?? new Date().toISOString()) : null,
         expires_at: expiresAt ? new Date(expiresAt).toISOString() : null,
       };
 
+      const db = supabase as any;
+      let id = aviso?.id;
       if (aviso) {
-        const { error } = await supabase.from("announcements").update(payload as any).eq("id", aviso.id);
+        const { error } = await db.from("announcements").update(payload).eq("id", aviso.id);
         if (error) throw error;
       } else {
-        const { error } = await supabase
+        // nasce como rascunho e só é publicado depois de gravar o público
+        const { data, error } = await db
           .from("announcements")
-          .insert({ ...payload, created_by: user.id } as any);
+          .insert({ ...payload, is_published: false, published_at: null, created_by: user.id })
+          .select("id")
+          .single();
+        if (error) {
+          throw new Error(
+            /row-level security/i.test(error.message)
+              ? "Você não tem permissão para publicar avisos."
+              : error.message,
+          );
+        }
+        id = data.id as string;
+      }
+      await salvarPublicos(
+        "announcement_audiences",
+        "announcement_id",
+        id!,
+        publicos,
+        aviso?.announcement_audiences ?? [],
+      );
+      if (!aviso && isPublished) {
+        const { error } = await db
+          .from("announcements")
+          .update({ is_published: true, published_at: payload.published_at })
+          .eq("id", id);
         if (error) throw error;
       }
 
       // Ao publicar um aviso NOVO, dispara a notificação no celular de quem está
       // no alcance. Não-fatal: uma falha de push não desfaz o aviso já salvo.
-      if (!aviso && isPublished && notificar) {
+      if ((!aviso || !aviso.is_published) && isPublished && (notificar || category === "urgente")) {
         try {
-          await notificarFn({
-            data: {
-              title: payload.title,
-              body: payload.body,
-              scope,
-              targetId: targetId || null,
-              category,
-            },
-          });
+          await notificarFn({ data: { avisoId: id! } });
         } catch (e) {
           console.warn("Falha ao enviar a notificação do aviso:", e);
         }
@@ -178,7 +153,7 @@ export function AvisoForm({ open, onOpenChange, aviso }: AvisoFormProps) {
             {aviso ? "Editar aviso" : "Novo aviso"}
           </DialogTitle>
           <DialogDescription>
-            O aviso aparece apenas para quem pertence ao alcance escolhido.
+            O aviso aparece apenas para quem está no público escolhido.
           </DialogDescription>
         </DialogHeader>
 
@@ -210,46 +185,12 @@ export function AvisoForm({ open, onOpenChange, aviso }: AvisoFormProps) {
               </Select>
             </div>
 
-            <div className="space-y-2">
-              <Label>Alcance</Label>
-              <Select
-                value={scope}
-                onValueChange={(v) => {
-                  setScope(v as AnnouncementScope);
-                  setTargetId("");
-                }}
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {escoposDisponiveis.map((s) => (
-                    <SelectItem key={s} value={s}>
-                      {SCOPE_LABEL[s]}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
           </div>
 
-          {scope !== "geral" && (
-            <div className="space-y-2">
-              <Label>Destino</Label>
-              <Select value={targetId} onValueChange={setTargetId}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Selecionar..." />
-                </SelectTrigger>
-                <SelectContent>
-                  {opcoes.map((o) => (
-                    <SelectItem key={o.id} value={o.id}>
-                      {o.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          )}
+          <div className="space-y-2">
+            <Label>Para quem é o aviso</Label>
+            <PublicoPicker value={publicos} onChange={setPublicos} />
+          </div>
 
           <div className="space-y-2">
             <Label>Expira em (opcional)</Label>
@@ -269,10 +210,14 @@ export function AvisoForm({ open, onOpenChange, aviso }: AvisoFormProps) {
               <Switch checked={isPublished} onCheckedChange={setIsPublished} />
               {isPublished ? "Publicar agora" : "Salvar como rascunho"}
             </label>
-            {!aviso && isPublished && (
+            {(!aviso || !aviso.is_published) && isPublished && (
               <label className="flex items-center gap-3 text-sm">
-                <Switch checked={notificar} onCheckedChange={setNotificar} />
-                Notificar no celular
+                <Switch
+                  checked={notificar || category === "urgente"}
+                  disabled={category === "urgente"}
+                  onCheckedChange={setNotificar}
+                />
+                {category === "urgente" ? "Urgente: sempre notifica no celular" : "Notificar no celular"}
               </label>
             )}
           </div>

@@ -107,7 +107,7 @@ export function EventCard({
             )}
           </div>
 
-          {event.requires_rsvp && !cancelled && (
+          {event.requires_rsvp && event.status === "publicado" && (
             <div className="mt-5 flex flex-wrap items-center gap-2">
               {RSVP_OPTIONS.map((opt) => (
                 <Button

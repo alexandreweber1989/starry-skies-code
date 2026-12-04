@@ -5,6 +5,7 @@ import { Megaphone, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth-context";
+import { usePodeCriarEvento } from "@/lib/publicos";
 import { PageBody, PageHeader } from "@/components/app-shell";
 import { EmptyLine } from "@/components/painel/ui";
 import { AvisoCard } from "@/components/avisos/aviso-card";
@@ -44,7 +45,7 @@ export const Route = createFileRoute("/_authenticated/avisos")({
 
 function AvisosPage() {
   const qc = useQueryClient();
-  const { user, isAdmin, roles } = useAuth();
+  const { user, isAdmin } = useAuth();
   const { data: avisos = [], isPending } = useAvisos();
   const { data: lidos } = useMinhasLeituras(user?.id);
   const marcarLido = useMarcarLido();
@@ -54,9 +55,9 @@ function AvisosPage() {
   const [busca, setBusca] = useState("");
   const [aba, setAba] = useState<"vigentes" | "nao-lidos" | "todos">("vigentes");
 
-  const podePublicar =
-    isAdmin ||
-    roles.some((r) => (r.role === "admin_ministerio" && r.ministry_id) || (r.role === "lider_mesa" && r.mesa_id));
+  // Publica avisos: admin, pastores, apascentadores e líderes de ministério.
+  const podeCriar = usePodeCriarEvento(user?.id);
+  const podePublicar = isAdmin || Boolean(podeCriar.data?.semAprovacao);
 
   const meus = useMemo(
     () => avisos.filter((a) => a.created_by === user?.id || isAdmin).map((a) => a.id),

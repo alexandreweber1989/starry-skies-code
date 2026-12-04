@@ -1,7 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/lib/auth-context";
+import { aposSalvarEvento } from "@/lib/agenda.functions";
+import { salvarPublicos, type Publico } from "@/lib/publicos";
+import { PublicoPicker } from "@/components/publicos/publico-picker";
+import { PessoaPicker, type PessoaEscolhida } from "@/components/pessoas/pessoa-picker";
 import { Button } from "@/components/ui/button";
 import { EventArt } from "@/components/agenda/event-art";
 import { ImagePlus, X } from "lucide-react";
@@ -25,13 +31,11 @@ import {
 } from "@/components/ui/select";
 import {
   KIND_LABEL,
-  SCOPE_LABEL,
   STATUS_LABEL,
   fromLocalInput,
   toLocalInput,
   type ChurchEvent,
   type EventKind,
-  type EventScope,
   type EventStatus,
 } from "@/lib/agenda";
 
@@ -39,8 +43,10 @@ interface FormState {
   title: string;
   description: string;
   kind: EventKind;
-  scope: EventScope;
-  target_id: string;
+  publicos: Publico[];
+  notificar: boolean;
+  responsavel: PessoaEscolhida[];
+  equipe: PessoaEscolhida[];
   starts_at: string;
   ends_at: string;
   location: string;
@@ -58,8 +64,10 @@ const EMPTY: FormState = {
   title: "",
   description: "",
   kind: "evento",
-  scope: "igreja",
-  target_id: "",
+  publicos: [],
+  notificar: true,
+  responsavel: [],
+  equipe: [],
   starts_at: "",
   ends_at: "",
   location: "",
@@ -78,17 +86,14 @@ function fromEvent(e: ChurchEvent): FormState {
     title: e.title,
     description: e.description ?? "",
     kind: e.kind,
-    scope: e.scope,
-    target_id:
-      e.scope === "congregacao"
-        ? e.church_id ?? ""
-        : e.scope === "ministerio"
-          ? e.ministry_id ?? ""
-          : e.scope === "rede"
-            ? e.rede_id ?? ""
-            : e.scope === "mesa"
-              ? e.mesa_id ?? ""
-              : "",
+    publicos: (e.event_audiences ?? []).map((p) => ({
+      tipo: p.tipo,
+      ref_id: p.ref_id,
+      rotulo: p.rotulo,
+    })),
+    notificar: e.notificar ?? true,
+    responsavel: e.responsavel ? [e.responsavel] : [],
+    equipe: [],
     starts_at: toLocalInput(e.starts_at),
     ends_at: toLocalInput(e.ends_at),
     location: e.location ?? "",
@@ -103,7 +108,11 @@ function fromEvent(e: ChurchEvent): FormState {
   };
 }
 
-/** Formulário de criação/edição de evento (admin geral, de ministério ou líder de mesa). */
+/**
+ * Formulário de criação/edição de evento. Quem cria escolhe o público (só as opções que o
+ * papel dele permite) e só esse público vê o evento. O admin também define o responsável
+ * e a equipe. Professor (sem papel de liderança) envia para aprovação de um admin.
+ */
 export function EventForm({
   open,
   onOpenChange,
@@ -114,6 +123,8 @@ export function EventForm({
   event?: ChurchEvent | null;
 }) {
   const qc = useQueryClient();
+  const { isAdmin, user } = useAuth();
+  const aposSalvar = useServerFn(aposSalvarEvento);
   const [form, setForm] = useState<FormState>(EMPTY);
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -122,23 +133,30 @@ export function EventForm({
     if (open) setForm(event ? fromEvent(event) : EMPTY);
   }, [open, event]);
 
-  const { data: targets } = useQuery({
-    queryKey: ["agenda-targets"],
-    queryFn: async () => {
-      const [chu, min, red, mes] = await Promise.all([
-        supabase.from("churches").select("id, name").order("name"),
-        supabase.from("ministries").select("id, name").eq("is_active", true).order("name"),
-        supabase.from("redes").select("id, name").eq("is_active", true).order("name"),
-        supabase.from("mesas").select("id, name").eq("is_active", true).order("name"),
-      ]);
-      return {
-        congregacao: chu.data ?? [],
-        ministerio: min.data ?? [],
-        rede: red.data ?? [],
-        mesa: mes.data ?? [],
-      };
+  // Equipe do evento (nomes), ao editar.
+  const equipeIds = (event?.event_organizers ?? []).map((o) => o.user_id);
+  const { data: equipeSalva } = useQuery({
+    queryKey: ["agenda-equipe", event?.id, equipeIds.join(",")],
+    enabled: open && equipeIds.length > 0,
+    queryFn: async (): Promise<PessoaEscolhida[]> => {
+      const { data } = await supabase.from("profiles").select("id, full_name").in("id", equipeIds);
+      return (data ?? []) as PessoaEscolhida[];
     },
   });
+  useEffect(() => {
+    if (open && equipeSalva) setForm((f) => ({ ...f, equipe: equipeSalva }));
+  }, [open, equipeSalva]);
+
+  const { data: semAprovacao = true } = useQuery({
+    queryKey: ["publicos", "sem-aprovacao", user?.id],
+    enabled: open && Boolean(user?.id),
+    queryFn: async () => {
+      const { data } = await (supabase as any).rpc("publica_sem_aprovacao", { _u: user!.id });
+      return Boolean(data);
+    },
+  });
+  const temCurso = form.publicos.some((p) => p.tipo === "curso");
+  const precisaAprovacao = !isAdmin && (!semAprovacao || temCurso);
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) =>
     setForm((f) => ({ ...f, [key]: value }));
@@ -176,18 +194,21 @@ export function EventForm({
       if (!form.title.trim()) throw new Error("Informe o título do evento.");
       const startsAt = fromLocalInput(form.starts_at);
       if (!startsAt) throw new Error("Informe a data e hora de início.");
-      if (form.scope !== "igreja" && !form.target_id)
-        throw new Error(`Selecione ${SCOPE_LABEL[form.scope].toLowerCase()} do evento.`);
+      if (form.publicos.length === 0) throw new Error("Escolha para quem é o evento.");
 
+      const umaMesa = form.publicos.length === 1 && form.publicos[0].tipo === "mesa";
+      const umMinisterio = form.publicos.length === 1 && form.publicos[0].tipo === "ministerio";
+      const umaRede = form.publicos.length === 1 && form.publicos[0].tipo === "rede";
       const payload: any = {
         title: form.title.trim(),
         description: form.description.trim() || null,
         kind: form.kind,
-        scope: form.scope,
-        church_id: form.scope === "congregacao" ? form.target_id : null,
-        ministry_id: form.scope === "ministerio" ? form.target_id : null,
-        rede_id: form.scope === "rede" ? form.target_id : null,
-        mesa_id: form.scope === "mesa" ? form.target_id : null,
+        // colunas antigas: mantidas só para telas que ainda as leem
+        scope: umaMesa ? "mesa" : umMinisterio ? "ministerio" : umaRede ? "rede" : "igreja",
+        ministry_id: umMinisterio ? form.publicos[0].ref_id : null,
+        rede_id: umaRede ? form.publicos[0].ref_id : null,
+        mesa_id: umaMesa ? form.publicos[0].ref_id : null,
+        notificar: form.notificar,
         starts_at: startsAt,
         ends_at: fromLocalInput(form.ends_at),
         location: form.location.trim() || null,
@@ -203,26 +224,78 @@ export function EventForm({
         },
       };
 
+      if (isAdmin) payload.responsavel_id = form.responsavel[0]?.id ?? null;
+
+      const db = supabase as any;
+      let id = event?.id;
       if (event) {
-        const { error } = await supabase.from("events").update(payload).eq("id", event.id);
+        const { error } = await db.from("events").update(payload).eq("id", event.id);
         if (error) throw error;
       } else {
-        const { data: auth } = await supabase.auth.getUser();
-        const { error } = await supabase
+        const { data, error } = await db
           .from("events")
-          .insert({ ...payload, created_by: auth.user?.id ?? null });
-        if (error) throw error;
+          .insert({ ...payload, created_by: user?.id ?? null })
+          .select("id")
+          .single();
+        if (error) {
+          throw new Error(
+            /row-level security/i.test(error.message)
+              ? "Você não tem permissão para criar eventos."
+              : error.message,
+          );
+        }
+        id = data.id as string;
+      }
+
+      await salvarPublicos(
+        "event_audiences",
+        "event_id",
+        id!,
+        form.publicos,
+        event?.event_audiences ?? [],
+      );
+
+      if (isAdmin) {
+        const antes = new Set(equipeIds);
+        const depois = new Set(form.equipe.map((p) => p.id));
+        const sair = [...antes].filter((x) => !depois.has(x));
+        const entrar = [...depois].filter((x) => !antes.has(x));
+        if (sair.length) {
+          await db.from("event_organizers").delete().eq("event_id", id).in("user_id", sair);
+        }
+        if (entrar.length) {
+          await db
+            .from("event_organizers")
+            .insert(entrar.map((user_id) => ({ event_id: id, user_id })));
+        }
+      }
+
+      // publica (avisa o público) ou pede aprovação; falha de push não desfaz o evento
+      try {
+        return await aposSalvar({ data: { eventId: id! } });
+      } catch {
+        return { status: "", pessoas: 0 };
       }
     },
-    onSuccess: () => {
+    onSuccess: (r) => {
       qc.invalidateQueries({ queryKey: ["agenda-events"] });
-      toast.success(event ? "Evento atualizado." : "Evento criado.");
+      if (r?.status === "pendente") {
+        toast.success("Evento enviado. Um administrador precisa aprovar para ele aparecer na agenda.");
+      } else if (r?.status === "publicado" && r.pessoas > 0) {
+        toast.success(`Evento publicado. Avisamos ${r.pessoas} pessoas.`);
+      } else {
+        toast.success(event ? "Evento atualizado." : "Evento criado.");
+      }
       onOpenChange(false);
     },
     onError: (e: Error) => toast.error(e.message),
   });
 
-  const targetOptions = form.scope === "igreja" ? [] : (targets?.[form.scope] ?? []);
+  const situacoes: EventStatus[] = event
+    ? ["rascunho", "publicado", "cancelado", "concluido"]
+    : ["rascunho", "publicado"];
+  const rotuloSituacao = (s: EventStatus) =>
+    s === "publicado" && precisaAprovacao ? "Enviar para aprovação" : STATUS_LABEL[s];
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -258,46 +331,70 @@ export function EventForm({
             </div>
             <div className="space-y-2">
               <Label>Situação</Label>
-              <Select value={form.status} onValueChange={(v) => set("status", v as EventStatus)}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {Object.entries(STATUS_LABEL).map(([v, l]) => (
-                    <SelectItem key={v} value={v}>{l}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-
-          <div className="grid sm:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label>Público</Label>
-              <Select
-                value={form.scope}
-                onValueChange={(v) => setForm((f) => ({ ...f, scope: v as EventScope, target_id: "" }))}
-              >
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {Object.entries(SCOPE_LABEL).map(([v, l]) => (
-                    <SelectItem key={v} value={v}>{l}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            {form.scope !== "igreja" && (
-              <div className="space-y-2">
-                <Label>{SCOPE_LABEL[form.scope]}</Label>
-                <Select value={form.target_id} onValueChange={(v) => set("target_id", v)}>
-                  <SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger>
+              {form.status === "pendente" ? (
+                <p className="rounded-sm border border-border px-3 py-2 text-sm">
+                  Aguardando aprovação de um administrador
+                </p>
+              ) : (
+                <Select value={form.status} onValueChange={(v) => set("status", v as EventStatus)}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    {targetOptions.map((t: { id: string; name: string }) => (
-                      <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
+                    {situacoes.map((v) => (
+                      <SelectItem key={v} value={v}>{rotuloSituacao(v)}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
+              )}
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label>Para quem é o evento</Label>
+            <p className="text-xs text-muted-foreground">
+              Só as pessoas dos públicos escolhidos veem o evento na agenda.
+            </p>
+            <PublicoPicker value={form.publicos} onChange={(v) => set("publicos", v)} />
+            {precisaAprovacao && (
+              <p className="text-xs text-muted-foreground">
+                Este evento passa pela aprovação de um administrador antes de aparecer na agenda.
+              </p>
             )}
           </div>
+
+          <label className="flex items-center justify-between gap-4 border border-border rounded-sm px-4 py-3">
+            <span>
+              <span className="block text-sm font-medium">Avisar o público no celular</span>
+              <span className="block text-xs text-muted-foreground">
+                Manda uma notificação quando o evento for publicado.
+              </span>
+            </span>
+            <Switch checked={form.notificar} onCheckedChange={(v) => set("notificar", v)} />
+          </label>
+
+          {isAdmin && (
+            <div className="grid sm:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Responsável pelo evento</Label>
+                <PessoaPicker
+                  rotulo="Responsável pelo evento"
+                  value={form.responsavel}
+                  onChange={(v) => set("responsavel", v)}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Equipe de organização</Label>
+                <PessoaPicker
+                  multiplo
+                  rotulo="Equipe de organização"
+                  value={form.equipe}
+                  onChange={(v) => set("equipe", v)}
+                />
+                <p className="text-xs text-muted-foreground">
+                  Responsável e equipe podem editar o evento e ver quem confirmou.
+                </p>
+              </div>
+            </div>
+          )}
 
           <div className="grid sm:grid-cols-2 gap-4">
             <div className="space-y-2">

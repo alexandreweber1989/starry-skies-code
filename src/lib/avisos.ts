@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { resumoPublicos, type Publico } from "@/lib/publicos";
 
 export type AnnouncementScope = "geral" | "igreja" | "ministerio" | "rede" | "mesa";
 export type AnnouncementCategory = "aviso" | "comunicado" | "urgente" | "acao";
@@ -21,6 +22,16 @@ export interface Announcement {
   created_by: string;
   created_at: string;
   updated_at: string;
+  /** público escolhido por quem escreveu */
+  announcement_audiences?: Publico[];
+}
+
+/** Para quem é o aviso, em texto curto. */
+export function publicoDoAviso(a: Announcement): string {
+  if (a.announcement_audiences && a.announcement_audiences.length) {
+    return resumoPublicos(a.announcement_audiences);
+  }
+  return SCOPE_LABEL[a.scope];
 }
 
 export const CATEGORY_LABEL: Record<AnnouncementCategory, string> = {
@@ -74,7 +85,7 @@ export function useAvisos() {
     queryFn: async (): Promise<Announcement[]> => {
       const { data, error } = await supabase
         .from("announcements")
-        .select("*")
+        .select("*, announcement_audiences(tipo, ref_id, rotulo)")
         .order("is_pinned", { ascending: false })
         .order("published_at", { ascending: false, nullsFirst: false })
         .order("created_at", { ascending: false });

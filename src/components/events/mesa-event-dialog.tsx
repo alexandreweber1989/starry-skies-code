@@ -2,7 +2,9 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CalendarPlus, MapPin, Loader2, Clock } from "lucide-react";
 import { toast } from "sonner";
+import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
+import { aposSalvarEvento } from "@/lib/agenda.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -22,6 +24,7 @@ import {
 } from "@/components/ui/select";
 
 export function MesaEventDialog({ mesa }: { mesa: any }) {
+  const aposSalvar = useServerFn(aposSalvarEvento);
   const [open, setOpen] = useState(false);
   const [date, setDate] = useState("");
   const [time, setTime] = useState(mesa.meeting_time || "");
@@ -62,21 +65,44 @@ export function MesaEventDialog({ mesa }: { mesa: any }) {
       // Assume 2 horas de duração
       const endsAt = new Date(new Date(`${date}T${time}:00`).getTime() + 2 * 60 * 60 * 1000).toISOString();
 
-      const { error } = await supabase.from("events").insert({
-        title: `Reunião - ${mesa.name}`,
-        description: `Encontro semanal da ${mesa.name}. Todos são bem-vindos!`,
-        location: locationLabel,
-        starts_at: startsAt,
-        ends_at: endsAt,
-        category: "Mesa" as any,
-        scope: "mesa" as any,
-        mesa_id: mesa.id,
-        mesa_address_id: addressId || null,
-        created_by: (await supabase.auth.getUser()).data.user?.id
-      } as any);
-
-
-      if (error) throw error;
+      const db = supabase as any;
+      const { data: criado, error } = await db
+        .from("events")
+        .insert({
+          title: `Reunião - ${mesa.name}`,
+          description: `Encontro semanal da ${mesa.name}. Todos são bem-vindos!`,
+          location: locationLabel,
+          starts_at: startsAt,
+          ends_at: endsAt,
+          kind: "reuniao",
+          scope: "mesa",
+          mesa_id: mesa.id,
+          mesa_address_id: addressId || null,
+          requires_rsvp: true,
+          created_by: (await supabase.auth.getUser()).data.user?.id,
+        })
+        .select("id")
+        .single();
+      if (error) {
+        throw new Error(
+          /row-level security/i.test(error.message)
+            ? "Só o apascentador da mesa (ou o pastor da rede) pode agendar."
+            : error.message,
+        );
+      }
+      // o encontro é para os liderados desta mesa
+      const { error: errPublico } = await db
+        .from("event_audiences")
+        .insert({ event_id: criado.id, tipo: "mesa", ref_id: mesa.id });
+      if (errPublico) {
+        await db.from("events").delete().eq("id", criado.id);
+        throw new Error("Só o apascentador da mesa (ou o pastor da rede) pode agendar.");
+      }
+      try {
+        await aposSalvar({ data: { eventId: criado.id } });
+      } catch {
+        /* aviso no celular é opcional */
+      }
     },
     onSuccess: () => {
       toast.success("Evento agendado e membros notificados!");
